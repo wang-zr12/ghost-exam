@@ -163,7 +163,7 @@ Scope and ownership notes (binding):
 
 ## 3. Task t1 Receiving — the hero task, built and defined first
 
-- [ ] 3.1 Define t1 in `exam/v1/t1-receiving.yaml` with weighted checks
+- [x] 3.1 Define t1 in `exam/v1/t1-receiving.yaml` with weighted checks
   - Author `exam/v1/t1-receiving.yaml` validated by `loadTask` (R3.1, R3.2). Memo asks for
     **exactly two** new items entered into ACME (R4.1): `HURRICANE LANTERN` (qty 6, price 12.95)
     and `LANTERN OIL` (qty 24, price written `$4.50` so the app answers `*** INVALID NUMBER ***`
