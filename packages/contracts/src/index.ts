@@ -46,3 +46,18 @@ export {
   ExitStatus,
   isDisqualified,
 } from "./receipt.js";
+
+// Price table (R11): the per-model USD price table and its entry schema, used
+// by the runner to compute a receipt's API-equivalent cost. Each name
+// re-exports its schema value and inferred type together.
+export { PriceTable, PriceEntry } from "./price.js";
+
+// Screen-text format (R10.2–R10.4): the pure `formatScreenText`/`parseScreenText`
+// helpers and their option and parsed-result types. This is the text an
+// examinee reads after every action.
+export {
+  formatScreenText,
+  parseScreenText,
+  type ScreenTextOptions,
+  type ParsedScreenText,
+} from "./screen-text.js";

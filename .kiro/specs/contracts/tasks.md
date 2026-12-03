@@ -144,7 +144,7 @@ Scope and ownership notes (binding):
     malformed lines are rejected with the line number in the message.
   - _Requirements: R7.14_
 
-- [ ] 3.4 Round-trip property test in `packages/contracts/test/trace.property.test.ts`
+- [x] 3.4 Round-trip property test in `packages/contracts/test/trace.property.test.ts`
   - fast-check arbitraries that only ever produce schema-valid Traces and TaskSpecs; assert
     `decodeTrace(encodeTrace(t))` deep-equals `t`, and `TaskSpec.parse(JSON.parse(JSON.stringify(s)))`
     deep-equals `s` (R7.15).
@@ -170,7 +170,7 @@ Scope and ownership notes (binding):
     `nonGhostExamCalls > 0` (R9.7).
   - _Requirements: R9.1, R9.2, R9.3, R9.4, R9.5, R9.6, R9.7, R9.8, R9.9_
 
-- [ ] 4.3 PriceTable schema in `packages/contracts/src/price.ts`
+- [x] 4.3 PriceTable schema in `packages/contracts/src/price.ts`
   - Define `PriceTable = z.record(modelId, PriceEntry)` where `PriceEntry` has
     `inputPerMTok`, `cachedInputPerMTok`, `cacheWritePerMTok`, `outputPerMTok` (required numbers),
     `source`, `asOf` (R11.1, R11.2, R11.3). Export `PriceTable` type (R11.5).
@@ -178,7 +178,7 @@ Scope and ownership notes (binding):
     descriptive error (R11.4).
   - _Requirements: R11.1, R11.2, R11.3, R11.4, R11.5_
 
-- [ ] 4.4 Screen-text format in `packages/contracts/src/screen-text.ts`
+- [x] 4.4 Screen-text format in `packages/contracts/src/screen-text.ts`
   - Export `formatScreenText(frame, { step, elapsedMs })` producing 25 `NN|<80 chars>` row lines
     (R10.2) plus one `cursor=r,c step=n/40 elapsed=mm:ss` status line (R10.3), and
     `parseScreenText(s)` accepting only exactly 25 row lines plus one status line, else reporting
