@@ -1,0 +1,29 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "integrity-guard-shell",
+      "description": "Block publishing, non-local pushes, .env reads and pre-work note reads via shell commands.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": { "type": "command", "command": "node scripts/hooks/guard.mjs" },
+      "timeout": 30
+    },
+    {
+      "name": "integrity-guard-write",
+      "description": "Block writes under runs/ (except index.json), frozen files, and writes outside the repo.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": { "type": "command", "command": "node scripts/hooks/guard.mjs" },
+      "timeout": 30
+    },
+    {
+      "name": "integrity-guard-read",
+      "description": "Block reading .env and pre-work notes (research/ and the guide) via the read tool.",
+      "trigger": "PreToolUse",
+      "matcher": "read",
+      "action": { "type": "command", "command": "node scripts/hooks/guard.mjs" },
+      "timeout": 30
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ghost-exam",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:slow": "vitest run --mode slow"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}

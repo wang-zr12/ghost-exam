@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "on-task-done-tests",
+      "description": "After a spec task runs, test the packages changed since HEAD and print a summary.",
+      "trigger": "PostTaskExecution",
+      "action": { "type": "command", "command": "node scripts/hooks/on-task-done.mjs" },
+      "timeout": 600
+    }
+  ]
+}

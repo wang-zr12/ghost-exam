@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "ghost-exam-context",
+      "description": "On session start, print branch, git status, lock presence and unchecked spec tasks into context.",
+      "trigger": "SessionStart",
+      "action": { "type": "command", "command": "node scripts/hooks/context.mjs" },
+      "timeout": 30
+    }
+  ]
+}

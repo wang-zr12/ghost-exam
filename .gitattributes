@@ -1,0 +1,24 @@
+# Default: normalize to LF in the repo.
+* text=auto eol=lf
+
+# DOS-side text must stay CRLF on disk and in the working tree.
+*.BAS  text eol=crlf
+*.BAT  text eol=crlf
+*.TXT  text eol=crlf
+*.DAT  text eol=crlf
+CONFIG.SYS   text eol=crlf
+AUTOEXEC.BAT text eol=crlf
+
+# Binary assets: never normalize.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.woff  binary
+*.woff2 binary
+*.wasm binary
+*.bin  binary
+*.img  binary
+*.ima  binary
+*.wav  binary
