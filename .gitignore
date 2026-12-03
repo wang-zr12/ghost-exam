@@ -1,0 +1,39 @@
+# Secrets & Environment Variables (NEVER commit API keys!)
+.env
+.env.*
+!.env.example
+
+# Note: Keep /.kiro tracked in Git (REQUIRED by Kiroween 2026 rules)
+
+# Pre-work docs (research, strategy, planning) — never commit
+research/
+KIROWEEN_2026_GUIDE.md
+
+# Local agent settings and build-phase entry points — never commit
+.claude/settings.local.json
+/AGENTS.md
+/CLAUDE.md
+
+# Node / Web
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
