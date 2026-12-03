@@ -76,7 +76,7 @@ Scope and ownership notes (binding):
 
 ## 2. Task loader and the grader core
 
-- [ ] 2.1 Task loader in `packages/exam/src/task/`
+- [x] 2.1 Task loader in `packages/exam/src/task/`
   - Add `src/task/load.ts`: `loadTask(fileText: string, fileName: string): TaskSpec` parses YAML
     to a plain object and validates it against `TaskSpec` from contracts; on failure it throws an
     actionable error naming the file and the failing field, built from the `ZodError` issues
