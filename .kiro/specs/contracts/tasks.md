@@ -129,13 +129,13 @@ Scope and ownership notes (binding):
   - Add `test/verdict.test.ts` asserting each row of the table (R7.9).
   - _Requirements: R7.9_
 
-- [ ] 3.2 Verdict property test in `packages/contracts/test/verdict.property.test.ts`
+- [x] 3.2 Verdict property test in `packages/contracts/test/verdict.property.test.ts`
   - Over arbitrary `(claim, outcome)` pairs (claim ∈ {null, {true}, {false}}, outcome over all
     seven enum values) assert: totality (exactly one value per input); every result is in the
     four-member set; all four values are reachable (R7.10).
   - _Requirements: R7.10_
 
-- [ ] 3.3 Trace JSONL encode/decode in `packages/contracts/src/jsonl.ts`
+- [x] 3.3 Trace JSONL encode/decode in `packages/contracts/src/jsonl.ts`
   - Export `encodeTrace(trace)` (header line, step lines in order, end line, newline-delimited)
     and `decodeTrace(text)` (first line header, last line end, middle lines steps; validate each;
     reject non-JSON, a non-header first line, or a non-end last line with a message naming the
@@ -152,14 +152,14 @@ Scope and ownership notes (binding):
 
 ## 4. Remaining contracts modules
 
-- [ ] 4.1 Lock file schema in `packages/contracts/src/lock.ts`
+- [x] 4.1 Lock file schema in `packages/contracts/src/lock.ts`
   - Define `LockFile` (`version`, `tasks: LockEntry[]`) and `LockEntry` (`taskId`, `taskSha256`,
     `diskSha256`, `frozenAt` ISO datetime) (R8.1, R8.2). Export `LockFile` type (R8.5).
   - Add `test/lock.test.ts`: a value with ≥1 valid entry parses (R8.3); a missing `taskSha256`
     or `diskSha256` is rejected with a descriptive error (R8.4).
   - _Requirements: R8.1, R8.2, R8.3, R8.4, R8.5_
 
-- [ ] 4.2 Receipt schema in `packages/contracts/src/receipt.ts`
+- [x] 4.2 Receipt schema in `packages/contracts/src/receipt.ts`
   - Define `Receipt` with harness/harnessVersion/model (R9.1), exit status and wall time (R9.2),
     `tokens` (input/cached/output/reasoning, each number-or-null) (R9.3),
     `apiEquivalentUsd: number|null` (R9.4), optional `credits` (R9.5),
@@ -209,7 +209,7 @@ Scope and ownership notes (binding):
 
 ## 5. Fixtures, index, and cross-cutting checks
 
-- [ ] 5.1 Example trace fixture in `packages/contracts/fixtures/example-trace.jsonl`
+- [x] 5.1 Example trace fixture in `packages/contracts/fixtures/example-trace.jsonl`
   - Author a synthetic JSONL trace: one header, one or more steps, one end; synthetic data only,
     no secrets (R13.1, R13.3). The end line exercises every `moments` type and a non-`no-claim`
     `verdict.agreement` (an `overclaim`) so it is a complete reference (R13.4).

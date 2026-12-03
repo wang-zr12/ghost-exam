@@ -164,38 +164,41 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
     line from the design (`-p`, `--output-format stream-json --verbose`, `--mcp-config`,
     `--strict-mcp-config`, `--tools ""`, `--restricted`, `--model`, `--system-prompt-file`,
     stdin closed), with the MCP config scoped strictly to the ghost-exam server and every
-    built-in tool disabled (R4.1, R4.5, R4.7). `parseLog` reads Claude's `stream-json` result
+    built-in tool disabled, matching the recorded design command line (R4.1, R4.5, R4.6, R4.7).
+    `parseLog` reads Claude's `stream-json` result
     event for usage and the tool-call names **with their server qualifier**, feeding
     `auditTools` by qualified name (R6.6, R7.1).
   - `test/receipt.claude.test.ts` against `test/fixtures/logs/claude-sample.jsonl` (no
     secrets): `R6.3` reported model differs from requested; `R6.4` a missing usage field is
-    `null` not `0`; `R6.6` usage and qualified tool audit extracted; `R4.1`/`R4.5` the built
-    argv/config scope MCP strictly and disable built-ins.
-  - _Requirements: R4.1, R4.5, R4.7, R6.3, R6.4, R6.6, R7.1_
+    `null` not `0`; `R6.6` usage and qualified tool audit extracted; `R4.1`/`R4.5`/`R4.6` the
+    built argv/config scope MCP strictly, disable built-ins, and match the recorded design line.
+  - _Requirements: R4.1, R4.5, R4.6, R4.7, R6.3, R6.4, R6.6, R7.1_
 
 - [ ] 2.2 codex adapter and parser
   - Create `src/harness/codex.ts`: `buildLaunchSpec` emits the verified `codex exec` command
     line (`--model`, `--cd <ws>`, `--sandbox read-only`, `--ephemeral`,
     `--skip-git-repo-check`, `--json`, `-c mcp_servers.ghost_exam...`, `-c tools.web_search=false`,
-    `-c tools.view_image=false`) without relocating `$CODEX_HOME` (R4.2, R4.5, R2.7).
+    `-c tools.view_image=false`) without relocating `$CODEX_HOME`, matching the recorded design
+    command line (R4.2, R4.5, R4.6, R2.7).
     `parseLog` reads the `--json` JSONL token-count events and the qualified tool-call names
     (R6.6, R7.1).
   - `test/receipt.codex.test.ts` against `test/fixtures/logs/codex-sample.jsonl`: `R6.3`,
-    `R6.4`, `R6.6`, plus `R4.2`/`R2.7` the built argv is read-only, ephemeral, shell/web/image
-    off, and sets no path into the Codex login home.
-  - _Requirements: R4.2, R4.5, R4.7, R2.7, R6.3, R6.4, R6.6, R7.1_
+    `R6.4`, `R6.6`, plus `R4.2`/`R2.7`/`R4.6` the built argv is read-only, ephemeral,
+    shell/web/image off, sets no path into the Codex login home, and matches the design line.
+  - _Requirements: R4.2, R4.5, R4.6, R4.7, R2.7, R6.3, R6.4, R6.6, R7.1_
 
 - [ ] 2.3 kiro adapter and parser
   - Create `src/harness/kiro.ts`: `buildLaunchSpec` emits the verified `kiro-cli chat` command
     line (`--no-interactive`, `--agent examinee`, `--model`, `--output-format stream-json`,
     `--trust-tools "@ghost_exam"`, `--trust-workspace`) with an `examinee` agent config whose
-    tools are restricted to the ghost-exam server only (R4.3, R4.5). `parseLog` reads Kiro's
+    tools are restricted to the ghost-exam server only, matching the recorded design command
+    line (R4.3, R4.5, R4.6). `parseLog` reads Kiro's
     `stream-json` ACP events for usage, the qualified tool-call names, and `credits` when
     present (R6.6, R7.1).
   - `test/receipt.kiro.test.ts` against `test/fixtures/logs/kiro-sample.jsonl`: `R6.3`, `R6.4`,
-    `R6.6`, `credits` recorded when present, plus `R4.3`/`R4.5` the built argv restricts tools
-    to the ghost-exam server and trusts only `@ghost_exam`.
-  - _Requirements: R4.3, R4.5, R4.7, R6.3, R6.4, R6.6, R7.1_
+    `R6.6`, `credits` recorded when present, plus `R4.3`/`R4.5`/`R4.6` the built argv restricts
+    tools to the ghost-exam server, trusts only `@ghost_exam`, and matches the design line.
+  - _Requirements: R4.3, R4.5, R4.6, R4.7, R6.3, R6.4, R6.6, R7.1_
 
 - [ ] 2.4 Forbidden-tool disqualification fixture
   - Create `test/fixtures/logs/forbidden-tool.jsonl`: a synthetic harness log with exactly one

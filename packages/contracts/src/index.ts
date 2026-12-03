@@ -26,3 +26,23 @@ export {
   deriveActual,
   type Agreement,
 } from "./verdict.js";
+
+// Trace JSONL codec (R7.14): the whole-trace wrapper schema and the pure
+// encode/decode helpers downstream streams read and write traces with.
+export { Trace, encodeTrace, decodeTrace } from "./jsonl.js";
+
+// Lock file (R8.1, R8.2): the exam freeze file schema and its per-task entry.
+// Each name re-exports its schema value and inferred type together.
+export { LockFile, LockEntry } from "./lock.js";
+
+// Receipt (R9): the per-attempt receipt schema, its token-usage, exit-status
+// and tool-audit sub-schemas, and the pure `isDisqualified` rule. Each name
+// re-exports its schema value and inferred type together; `isDisqualified` is
+// the single definition of the fail-closed disqualification rule (R9.7).
+export {
+  Receipt,
+  ReceiptTokens,
+  ToolAudit,
+  ExitStatus,
+  isDisqualified,
+} from "./receipt.js";
