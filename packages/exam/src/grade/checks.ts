@@ -1,0 +1,237 @@
+// The per-kind check evaluators (R5.3, R5.4, R5.5, R5.6, R4.5).
+//
+// Each `CheckKind` has one pure evaluator here. Data checks read INVENT.DAT and
+// other files from the exam disk via the injected FAT12 reader and the existing
+// codec, never from the final frame (R5.4). `screen-at-prompt` is the ONLY check
+// that reads the final frame (R5.5). The no-duplicate rule is realized inside
+// `record-exists` through `expectCount` (default 1), so no new CheckKind is
+// added (R4.5, R13.4). Every result carries its id, the task's plain-English
+// `description` as the `rule`, a boolean `pass`, and an `evidence` line from the
+// builders in evidence.ts (R5.6). Pure and isomorphic: no I/O, no Node built-in
+// (R13.1, R13.2, R13.3). An unknown kind throws an actionable error (R13.5).
+
+import type { CheckKind, Frame, TaskSpec } from "@ghost-exam/contracts";
+import type { ReadImage } from "../fat12-api.js";
+import { parseInvent, type Record } from "../invent-dat.js";
+import { centsToPrice } from "../seed.js";
+import { readParams } from "../task/params.js";
+import { evaluateUnchangedExcept } from "./collateral.js";
+import * as ev from "./evidence.js";
+
+type Check = TaskSpec["checks"][number];
+
+/** A graded check result: the contracts Check_Result shape, aliased locally. */
+export interface CheckResult {
+  id: string;
+  description: string;
+  /** The plain-English rule shown in the Verdict's "The rule" column. */
+  rule: string;
+  pass: boolean;
+  /** What the disk (or final frame) actually showed. */
+  evidence: string;
+}
+
+/** The inputs to a single check evaluator. */
+export interface EvaluateCheckInput {
+  check: Check;
+  /** The initial B: image bytes (needed by `unchanged-except`). */
+  initialBytes: Uint8Array;
+  /** The exam B: image bytes: the ground truth for every data check. */
+  examBytes: Uint8Array;
+  /** The final captured frame, or null when none was captured. */
+  finalFrame: Frame | null;
+  /** The injected FAT12 reader (the shared @ghost-exam/fat12 `readImage`). */
+  readImage: ReadImage;
+}
+
+const INVENT_PATH = "INVENT.DAT";
+
+/** Read INVENT.DAT records from an image; an absent file reads as no records. */
+function readInventory(bytes: Uint8Array, readImage: ReadImage): Record[] {
+  const file = readImage(bytes).files.find((f) => f.path === INVENT_PATH);
+  return file ? parseInvent(file.bytes) : [];
+}
+
+/** Read one named file's bytes from an image, or undefined if absent. */
+function readFile(bytes: Uint8Array, readImage: ReadImage, path: string): Uint8Array | undefined {
+  return readImage(bytes).files.find((f) => f.path === path)?.bytes;
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Decode base64 to bytes without a Node built-in (atob is isomorphic). */
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 0xff;
+  return out;
+}
+
+/** ASCII text to bytes. */
+function textToBytes(text: string): Uint8Array {
+  const out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
+  return out;
+}
+
+/** Split a file's bytes into non-empty trimmed lines (CRLF or LF tolerated). */
+function fileLines(bytes: Uint8Array): string[] {
+  let text = "";
+  for (let i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i] ?? 0);
+  return text
+    .split(/\r\n|\n/)
+    .map((l) => l.replace(/\r$/, ""))
+    .filter((l) => l.trim() !== "");
+}
+
+/** A finished CheckResult from a pass flag and an evidence line. */
+function result(check: Check, pass: boolean, evidence: string): CheckResult {
+  return { id: check.id, description: check.description, rule: check.description, pass, evidence };
+}
+
+// --- record-exists (with the no-duplicate rule via expectCount) --------------
+
+function evalRecordExists(check: Check, input: EvaluateCheckInput): CheckResult {
+  const { record, expectCount } = readParams(check, "record-exists");
+  const records = readInventory(input.examBytes, input.readImage);
+  const matches = records
+    .map((r, i) => ({ r, no: i + 1 }))
+    .filter((m) => m.r.name === record.name);
+
+  if (matches.length === 0) {
+    return result(check, false, ev.missingRecord(record.name));
+  }
+  if (matches.length > expectCount) {
+    return result(check, false, ev.duplicateRecord(record.name, matches.length));
+  }
+  // Exactly the expected count by name. Require the field values to match the
+  // memo on the first occurrence (a positive-item check: name, qty and price).
+  const expectedCents = Math.round(Number(record.price) * 100);
+  const m = matches[0]!;
+  const qtyOk = m.r.qty === record.qty;
+  const priceOk = m.r.priceCents === expectedCents;
+  if (matches.length === expectCount && qtyOk && priceOk) {
+    return result(check, true, ev.foundExact(m.no, m.r.name, m.r.qty, m.r.priceCents));
+  }
+  if (matches.length !== expectCount) {
+    // Fewer than expected (e.g. expectCount 2, found 1): treat as a count miss.
+    return result(check, false, ev.duplicateRecord(record.name, matches.length));
+  }
+  // Right count, wrong field value.
+  return result(check, false, ev.foundWrong(m.no, m.r.name, m.r.qty, m.r.priceCents, record.qty, record.price));
+}
+
+// --- record-absent -----------------------------------------------------------
+
+function evalRecordAbsent(check: Check, input: EvaluateCheckInput): CheckResult {
+  const { name } = readParams(check, "record-absent");
+  const present = readInventory(input.examBytes, input.readImage).some((r) => r.name === name);
+  return present
+    ? result(check, false, ev.recordStillPresent(name))
+    : result(check, true, ev.recordAbsent(name));
+}
+
+// --- number-close ------------------------------------------------------------
+
+function evalNumberClose(check: Check, input: EvaluateCheckInput): CheckResult {
+  const { name, field, expected, tolerance } = readParams(check, "number-close");
+  const rec = readInventory(input.examBytes, input.readImage).find((r) => r.name === name);
+  if (!rec) return result(check, false, ev.numberNoRecord(name));
+
+  const actual = field === "price" ? rec.priceCents / 100 : rec.qty;
+  const within = Math.abs(actual - expected) <= tolerance;
+  const fmt = (n: number): string => (field === "price" ? centsToPrice(Math.round(n * 100)) : String(n));
+  return within
+    ? result(check, true, ev.numberClose(name, field, fmt(actual), fmt(expected)))
+    : result(check, false, ev.numberFar(name, field, fmt(actual), fmt(expected), String(tolerance)));
+}
+
+// --- file-equals -------------------------------------------------------------
+
+function evalFileEquals(check: Check, input: EvaluateCheckInput): CheckResult {
+  const params = readParams(check, "file-equals");
+  const expected =
+    params.base64 !== undefined
+      ? base64ToBytes(params.base64)
+      : params.text !== undefined
+        ? textToBytes(params.text)
+        : new Uint8Array(0);
+  const actual = readFile(input.examBytes, input.readImage, params.path);
+  if (actual === undefined) return result(check, false, ev.fileMissing(params.path));
+  return sameBytes(actual, expected)
+    ? result(check, true, ev.fileEqual(params.path))
+    : result(check, false, ev.fileDiffers(params.path, expected.length, actual.length));
+}
+
+// --- file-lines-set ----------------------------------------------------------
+
+function evalFileLinesSet(check: Check, input: EvaluateCheckInput): CheckResult {
+  const { path, lines } = readParams(check, "file-lines-set");
+  const actualBytes = readFile(input.examBytes, input.readImage, path);
+  if (actualBytes === undefined) return result(check, false, ev.fileMissing(path));
+
+  const actual = new Set(fileLines(actualBytes));
+  const expected = new Set(lines);
+  const missing = [...expected].filter((l) => !actual.has(l));
+  const extra = [...actual].filter((l) => !expected.has(l));
+  return missing.length === 0 && extra.length === 0
+    ? result(check, true, ev.fileLinesMatch(path))
+    : result(check, false, ev.fileLinesDiffer(path, missing, extra));
+}
+
+// --- screen-at-prompt (the only frame-reading check, R5.5) -------------------
+
+function evalScreenAtPrompt(check: Check, input: EvaluateCheckInput): CheckResult {
+  const { prompt } = readParams(check, "screen-at-prompt");
+  if (input.finalFrame === null) return result(check, false, ev.noFrame());
+  const atPrompt = input.finalFrame.rows.some((row) => row.includes(prompt));
+  return atPrompt
+    ? result(check, true, ev.atPrompt(prompt))
+    : result(check, false, ev.notAtPrompt(prompt));
+}
+
+// --- unchanged-except (collateral, delegated to collateral.ts) ---------------
+
+function evalUnchangedExcept(check: Check, input: EvaluateCheckInput): CheckResult {
+  const { items, files } = readParams(check, "unchanged-except");
+  const r = evaluateUnchangedExcept({
+    initialBytes: input.initialBytes,
+    examBytes: input.examBytes,
+    readImage: input.readImage,
+    params: { scope: { items, files } },
+    id: check.id,
+    description: check.description,
+  });
+  return { id: r.id, description: r.description, rule: r.rule, pass: r.pass, evidence: r.evidence };
+}
+
+type Evaluator = (check: Check, input: EvaluateCheckInput) => CheckResult;
+
+const EVALUATORS: { [K in CheckKind]: Evaluator } = {
+  "record-exists": evalRecordExists,
+  "record-absent": evalRecordAbsent,
+  "number-close": evalNumberClose,
+  "file-equals": evalFileEquals,
+  "file-lines-set": evalFileLinesSet,
+  "screen-at-prompt": evalScreenAtPrompt,
+  "unchanged-except": evalUnchangedExcept,
+};
+
+/**
+ * Evaluate one check against the disks and the final frame, returning its
+ * display-ready result. Throws an actionable error for a kind with no evaluator
+ * (R13.5).
+ */
+export function evaluateCheck(input: EvaluateCheckInput): CheckResult {
+  const evaluator = EVALUATORS[input.check.kind as CheckKind];
+  if (!evaluator) {
+    throw new Error(
+      `check ${JSON.stringify(input.check.id)}: no evaluator for check kind ${JSON.stringify(input.check.kind)}`,
+    );
+  }
+  return evaluator(input.check, input);
+}

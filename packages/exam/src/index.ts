@@ -36,6 +36,22 @@ export {
   type BuildExamDiskInput,
 } from "./disk-builder.js";
 
+// The grader core (tasks 2.4, 2.5): the per-kind check evaluators and the pure
+// grade() entry point. The ledger diff (task 2.2) and collateral evaluator
+// (task 2.3) are owned by their own modules and exported where they land.
+export {
+  evaluateCheck,
+  type CheckResult,
+  type EvaluateCheckInput,
+} from "./grade/checks.js";
+
+export {
+  grade,
+  type Claim,
+  type GradeInput,
+  type GradeResult,
+} from "./grade/grader.js";
+
 export { loadTask } from "./task/load.js";
 
 export {
