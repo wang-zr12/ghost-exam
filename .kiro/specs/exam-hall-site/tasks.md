@@ -227,7 +227,7 @@ Scope and ownership notes (binding):
     no pilot attempt appears in any aggregate; `R2.8` empty input yields the "no runs" flag. Add
     `task-view-leak.test.ts` asserting the task view keys are a fixed allow-list and no
     integrity-sensitive key leaks (R8.5).
-  - _Requirements: R2.1, R2.2, R2.3, R2.4, R2.8, R6.1, R8.5, R9.3, R12.2_
+  - _Requirements: R2.1, R2.2, R2.3, R2.4, R2.7, R2.8, R6.1, R8.5, R9.3, R12.2_
 
 ## 6. The Replay screen over a real static trace — t1 (hero)
 
@@ -386,7 +386,8 @@ Scope and ownership notes (binding):
   - Run `npm run build`, `npm test` and `npm run test:e2e` in `packages/site` and confirm the full
     Vitest suite and the Playwright smoke tests pass against the built static output, with every
     requirement covered by a test that cites its id. **Do not commit or publish.** The GitHub Pages
-    workflow (R14) is deferred to a later operator-gated step and is out of scope here. Stop for
+    workflow and all external publishing (R14.1, R14.3, R14.4, and the fail-on-broken-build gate
+    R14.2) are **deferred, out of scope here**, and left to a later operator-gated step. Stop for
     review.
-  - _Requirements: R13.3, R15.6_
+  - _Requirements: R13.3, R15.6 (R14.1, R14.3, R14.4 deferred — external publishing, out of scope)_
 ```
