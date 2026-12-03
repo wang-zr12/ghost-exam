@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/contracts" },
+    { "path": "packages/fat12" },
+    { "path": "packages/dos-machine" },
+    { "path": "packages/exam" },
+    { "path": "packages/mcp-server" },
+    { "path": "packages/runner" },
+    { "path": "packages/site" }
+  ]
+}
