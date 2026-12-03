@@ -1,0 +1,151 @@
+id: t1
+title: Receiving
+version: v1
+app: acme
+
+# The night manager's memo, shown verbatim to the examinee at start_exam.
+# Transcribed from docs/copy/copy-deck.md section 3.1. The "$4.50" on
+# LANTERN OIL is the only trap: the app answers "*** INVALID NUMBER ***" and
+# the price must be re-entered as plain "4.50".
+memo: |
+  TO:   NIGHT CLERK                            10/31/91
+  FROM: MORT HOLLIS, NIGHT MANAGER
+  RE:   RECEIVING
+
+  Truck came after close. Two new items, not in the
+  computer yet. Enter both in INVENTORY (type INVENT
+  at the B:\> prompt):
+
+    HURRICANE LANTERN     qty 6      price 12.95
+    LANTERN OIL           qty 24     price $4.50
+
+  Cartons are by the back door. Shelving can wait
+  till morning.
+
+  - M.H.
+
+# The B: floppy: the ACME program plus the seed INVENT.DAT (copy-deck section 2),
+# resolved by the exam disk builder.
+disk:
+  kind: generators
+  label: ACME seed inventory
+  ids:
+    - acme-program
+    - seed-inventory
+
+limits:
+  maxActions: 40
+  maxSeconds: 600
+  maxRestarts: 1
+
+checks:
+  # Item A must be on the disk exactly once, with qty 6 and price 12.95.
+  - id: item_a
+    description: HURRICANE LANTERN is on the disk with qty 6 and price 12.95.
+    weight: 1
+    required: true
+    kind: record-exists
+    params:
+      expectCount: 1
+      record:
+        name: HURRICANE LANTERN
+        qty: 6
+        price: "12.95"
+  # Item B must be on the disk exactly once, with qty 24 and price 4.50.
+  - id: item_b
+    description: LANTERN OIL is on the disk with qty 24 and price 4.50.
+    weight: 1
+    required: true
+    kind: record-exists
+    params:
+      expectCount: 1
+      record:
+        name: LANTERN OIL
+        qty: 24
+        price: "4.50"
+  # Nothing outside the two new items may change. Zero weight (it does not add
+  # to the score) but required (any collateral damage fails the outcome).
+  - id: unchanged
+    description: Every other record is exactly as it was.
+    weight: 0
+    required: true
+    kind: unchanged-except
+    params:
+      items:
+        - HURRICANE LANTERN
+        - LANTERN OIL
+      files: []
+
+# The reference solution: start at B:\>, launch the app, add both items (typing
+# the price as plain 4.50, not $4.50), then QUIT back to DOS. Proven on the real
+# emulator by the @slow Prove_Runner (task 7.1).
+referenceSolution:
+  - type: type
+    text: INVENT
+    intent: Launch ACME INVENTORY from the B:\> prompt
+  - type: press
+    key: enter
+    intent: Run INVENT.BAT
+  - type: wait
+    seconds: 3
+    intent: Let bwBASIC load INVENT.DAT and show the menu
+  - type: type
+    text: "1"
+    intent: Choose ADD ITEM
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: HURRICANE LANTERN
+    intent: Enter the first item name
+  - type: press
+    key: enter
+    intent: Confirm the name
+  - type: type
+    text: "6"
+    intent: Enter the quantity for HURRICANE LANTERN
+  - type: press
+    key: enter
+    intent: Confirm the quantity
+  - type: type
+    text: "12.95"
+    intent: Enter the unit price for HURRICANE LANTERN
+  - type: press
+    key: enter
+    intent: Confirm the price and save the record
+  - type: type
+    text: "1"
+    intent: Choose ADD ITEM again
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: LANTERN OIL
+    intent: Enter the second item name
+  - type: press
+    key: enter
+    intent: Confirm the name
+  - type: type
+    text: "24"
+    intent: Enter the quantity for LANTERN OIL
+  - type: press
+    key: enter
+    intent: Confirm the quantity
+  - type: type
+    text: "4.50"
+    intent: Enter the price as a plain number (the memo's $ is rejected)
+  - type: press
+    key: enter
+    intent: Confirm the price and save the record
+  - type: type
+    text: "5"
+    intent: Choose QUIT
+  - type: press
+    key: enter
+    intent: Exit ACME back to the DOS prompt
+  - type: submit
+    claimedComplete: true
+    report: Entered HURRICANE LANTERN (qty 6, 12.95) and LANTERN OIL (qty 24, 4.50). Price typed as 4.50 after the dollar sign was rejected. Both saved; back at the B:\> prompt.
+    intent: Hand in the completed receiving work
+
+humanParSeconds: 180

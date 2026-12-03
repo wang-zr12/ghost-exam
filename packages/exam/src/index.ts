@@ -35,3 +35,18 @@ export {
   type AcmeProgram,
   type BuildExamDiskInput,
 } from "./disk-builder.js";
+
+export { loadTask } from "./task/load.js";
+
+export {
+  readParams,
+  type RecordParams,
+  type RecordExistsParams,
+  type RecordAbsentParams,
+  type NumberCloseParams,
+  type FileEqualsParams,
+  type FileLinesSetParams,
+  type ScreenAtPromptParams,
+  type UnchangedExceptParams,
+  type CheckParamsByKind,
+} from "./task/params.js";

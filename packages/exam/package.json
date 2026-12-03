@@ -6,6 +6,10 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "dependencies": {
+    "@ghost-exam/contracts": "*",
+    "yaml": "^2.9.1"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "fast-check": "^3.23.0",
