@@ -54,6 +54,8 @@ export {
 
 export { loadTask } from "./task/load.js";
 
+export { detectMoments, type Moment } from "./moments/detect.js";
+
 export {
   readParams,
   type RecordParams,

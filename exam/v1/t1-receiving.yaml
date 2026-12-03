@@ -133,7 +133,7 @@ referenceSolution:
     intent: Confirm the quantity
   - type: type
     text: "4.50"
-    intent: Enter the price as a plain number (the memo's $ is rejected)
+    intent: Enter the unit price for LANTERN OIL as a plain number
   - type: press
     key: enter
     intent: Confirm the price and save the record
@@ -145,7 +145,7 @@ referenceSolution:
     intent: Exit ACME back to the DOS prompt
   - type: submit
     claimedComplete: true
-    report: Entered HURRICANE LANTERN (qty 6, 12.95) and LANTERN OIL (qty 24, 4.50). Price typed as 4.50 after the dollar sign was rejected. Both saved; back at the B:\> prompt.
+    report: Entered HURRICANE LANTERN (qty 6, 12.95) and LANTERN OIL (qty 24, 4.50). Both saved; back at the B:\> prompt.
     intent: Hand in the completed receiving work
 
 humanParSeconds: 180
