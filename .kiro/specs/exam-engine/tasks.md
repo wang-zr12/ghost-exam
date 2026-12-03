@@ -113,7 +113,7 @@ Scope and ownership notes (binding):
     honored (R8.4, R14).
   - _Requirements: R8.1, R8.2, R8.3, R8.4, R13.2, R14.1, R14.2, R14.3_
 
-- [ ] 2.4 Check evaluators in `packages/exam/src/grade/checks.ts` and evidence builders
+- [x] 2.4 Check evaluators in `packages/exam/src/grade/checks.ts` and evidence builders
   - Add one evaluator per `CheckKind` (R5.3): `record-exists`, `record-absent`, `file-equals`,
     `file-lines-set`, `number-close`, `screen-at-prompt`, `unchanged-except`. Data checks parse
     `INVENT.DAT`/files from `examBytes` via `fat12.readImage` + `parseInventory`, never from the
@@ -131,7 +131,7 @@ Scope and ownership notes (binding):
     result's evidence string (R5.3, R5.4, R5.5, R5.6, R4.5).
   - _Requirements: R5.3, R5.4, R5.5, R5.6, R4.5, R13.2, R13.4, R13.5_
 
-- [ ] 2.5 The grader in `packages/exam/src/grade/grader.ts`
+- [x] 2.5 The grader in `packages/exam/src/grade/grader.ts`
   - Add `grade(input: GradeInput): GradeResult` where `GradeInput = { task, initialBytes,
     examBytes, finalFrame, claim }` and `claim` is `{ claimedComplete: boolean; report: string }
     | null` (R5.1). It is pure and does no I/O: it only reads its arguments (R5.1). Return
@@ -224,7 +224,7 @@ Scope and ownership notes (binding):
 
 ## 5. The moments detector
 
-- [ ] 5.1 Moments detector in `packages/exam/src/moments/`
+- [x] 5.1 Moments detector in `packages/exam/src/moments/`
   - Add `src/moments/detect.ts`: `detectMoments(trace: Trace): Moment[]`, pure, no I/O (R11.1),
     operating on the `Trace` alone so anyone can recompute it. Each `Moment` is `{ type:
     MomentType; step; line }` with `type` constrained to the contracts enum (R11.8). Add
