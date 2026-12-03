@@ -187,7 +187,7 @@ Scope and ownership notes (binding):
     wrong line count or a malformed row (R10.2, R10.3, R10.4).
   - _Requirements: R10.2, R10.3, R10.4_
 
-- [ ] 4.5 MCP tool contract in `packages/contracts/src/mcp.ts`
+- [x] 4.5 MCP tool contract in `packages/contracts/src/mcp.ts`
   - Define input schemas and result shapes for `list_tasks`, `start_exam`, `look`, `type`,
     `press`, `wait`, `restart`, `submit`, reusing Action field shapes; `look` takes no input and
     no intent (R10.1). Tool descriptions are plain usage text that name no task, app, or trap
@@ -196,7 +196,7 @@ Scope and ownership notes (binding):
     string for forbidden tokens (e.g. `acme`, `invent`, task ids `t1..t8`) and fails if any appear (R10.5).
   - _Requirements: R10.1, R10.5, R10.6_
 
-- [ ] 4.6 Abstract FAT12 interface in `packages/contracts/src/fat12.ts`
+- [x] 4.6 Abstract FAT12 interface in `packages/contracts/src/fat12.ts`
   - Declare abstract types (`Geometry`, `FileEntry`, `BuildImageOptions`, `ReadImageResult`,
     `RewriteImageOps`) and the **three** signature types `BuildImage` (720K and 1.44M),
     `ReadImage` (returns the list of files with their bytes), `RewriteImage`, with no concrete

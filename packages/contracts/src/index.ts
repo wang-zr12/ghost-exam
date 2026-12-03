@@ -61,3 +61,40 @@ export {
   type ScreenTextOptions,
   type ParsedScreenText,
 } from "./screen-text.js";
+
+// MCP tool contract (R10.1, R10.5, R10.6): the input schema and result shape
+// for each of the eight ghost-exam tools, their inferred types, and the plain
+// usage descriptions. Each name re-exports its schema value and inferred type
+// together.
+export {
+  ListTasksInput,
+  ListTasksResult,
+  StartExamInput,
+  StartExamResult,
+  LookInput,
+  LookResult,
+  TypeInput,
+  TypeResult,
+  PressInput,
+  PressResult,
+  WaitInput,
+  WaitResult,
+  RestartInput,
+  RestartResult,
+  SubmitInput,
+  SubmitResult,
+  mcpToolDescriptions,
+} from "./mcp.js";
+
+// Abstract FAT12 interface (R12): the isomorphic types and the three function
+// signatures the `fat12` package implements. Types only; no runtime logic.
+export type {
+  Geometry,
+  FileEntry,
+  BuildImageOptions,
+  ReadImageResult,
+  RewriteImageOps,
+  BuildImage,
+  ReadImage,
+  RewriteImage,
+} from "./fat12.js";
