@@ -159,7 +159,7 @@ line for each harness is already recorded in `design.md` ("Verified command line
 against each CLI's `--help`; each adapter's built argv must match its recorded design line and
 a test asserts that match (R4.6). Do not inspect any credential while verifying `--help`.
 
-- [ ] 2.1 claude-code adapter and parser
+- [x] 2.1 claude-code adapter and parser
   - Create `src/harness/claudeCode.ts`: `buildLaunchSpec` emits the verified headless command
     line from the design (`-p`, `--output-format stream-json --verbose`, `--mcp-config`,
     `--strict-mcp-config`, `--tools ""`, `--restricted`, `--model`, `--system-prompt-file`,
