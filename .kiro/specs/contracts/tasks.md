@@ -21,7 +21,7 @@ Scope and ownership notes (binding):
 
 ## 1. Monorepo scaffold
 
-- [ ] 1.1 Extend the root scaffold and TypeScript base config
+- [x] 1.1 Extend the root scaffold and TypeScript base config
   - Extend the existing root `package.json` in place (preserve `name`, `type`, `engines`,
     `workspaces`, and existing scripts): add `build` (`tsc --build`), `lint`, and keep
     `test`/`test:slow`; add dev dependencies `typescript`, `fast-check`, `eslint` and the
@@ -38,7 +38,7 @@ Scope and ownership notes (binding):
     `fc.configureGlobal({ numRuns })` (R1.6, R1.7, R1.10).
   - _Requirements: R1.1, R1.2, R1.3, R1.5, R1.6, R1.7, R1.8, R1.9, R1.10, R1.11_
 
-- [ ] 1.2 Create the seven workspace package shells
+- [x] 1.2 Create the seven workspace package shells
   - For each of `contracts`, `fat12`, `dos-machine`, `exam`, `mcp-server`, `runner`, `site`
     under `packages/<pkg>/`: create `package.json` (name `@ghost-exam/<pkg>`, `type: module`,
     no default export convention), `tsconfig.json` extending `tsconfig.base.json`,
@@ -69,7 +69,7 @@ Scope and ownership notes (binding):
 
 ## 2. Contracts schemas (bottom-up)
 
-- [ ] 2.1 Action union and KeyName in `packages/contracts/src/action.ts`
+- [x] 2.1 Action union and KeyName in `packages/contracts/src/action.ts`
   - Define `KeyName` as a `z.enum` over the special keys plus generated `alt+a..alt+z` and
     `ctrl+a..ctrl+z` (R5.11). Define the `Action` discriminated union on `type` with members
     `type`, `press`, `wait`, `restart`, `submit`; shared `intent: z.string().max(120)` on every
@@ -82,7 +82,7 @@ Scope and ownership notes (binding):
     reject a non-`KeyName` `press.key` (R5.12), with the expected descriptive messages.
   - _Requirements: R5.1, R5.2, R5.3, R5.4, R5.5, R5.6, R5.7, R5.8, R5.9, R5.10, R5.11, R5.12, R5.13, R5.14_
 
-- [ ] 2.2 Frame schema in `packages/contracts/src/frame.ts`
+- [x] 2.2 Frame schema in `packages/contracts/src/frame.ts`
   - Define `Frame`: `rows` = 25 strings each exactly 80 chars; optional compact color-attribute
     field; `cursor: { row 0..24, col 0..79 }` (R6.1, R6.2, R6.3, R6.4). Export `Frame` type (R6.8).
   - Add `test/frame.test.ts`: a valid 25×80 frame parses; reject a `rows` length ≠ 25 (R6.5);
