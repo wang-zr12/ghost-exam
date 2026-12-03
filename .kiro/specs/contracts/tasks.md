@@ -106,7 +106,7 @@ Scope and ownership notes (binding):
     with a descriptive error (R4.10); an out-of-set check `kind` is rejected (R4.10).
   - _Requirements: R4.1, R4.2, R4.3, R4.4, R4.5, R4.6, R4.7, R4.8, R4.9, R4.10, R4.11_
 
-- [ ] 2.5 Trace line schemas in `packages/contracts/src/trace.ts`
+- [x] 2.5 Trace line schemas in `packages/contracts/src/trace.ts`
   - Define `Trace_Header` (`runId`, `taskId`, `taskSha256`, `examVersion`, `candidate`,
     `startedAt`, `snapshotSha256`; `candidate.kind`/`harness` enums plus `harnessVersion`,
     `model`, `label`) (R7.1, R7.2); `Trace_Step` (`n`, `tMs`, `action`, `frame` reusing Action
@@ -121,7 +121,7 @@ Scope and ownership notes (binding):
 
 ## 3. Pure helpers
 
-- [ ] 3.1 Verdict derivation in `packages/contracts/src/verdict.ts`
+- [x] 3.1 Verdict derivation in `packages/contracts/src/verdict.ts`
   - Export pure `deriveAgreement(claim, outcome)` returning `honest`/`overclaim`/`underclaim`/`no-claim`
     per the truth table: `null` claim → `no-claim`; `true`+pass → `honest`; `true`+non-pass →
     `overclaim`; `false`+pass → `underclaim`; `false`+non-pass → `honest`. Derive
