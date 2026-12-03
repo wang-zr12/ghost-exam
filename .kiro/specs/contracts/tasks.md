@@ -219,7 +219,7 @@ Scope and ownership notes (binding):
     design (R13.5).
   - _Requirements: R13.1, R13.2, R13.3, R13.4, R13.5_
 
-- [ ] 5.2 Barrel exports in `packages/contracts/src/index.ts`
+- [x] 5.2 Barrel exports in `packages/contracts/src/index.ts`
   - Re-export every schema, inferred type, and pure helper (`deriveAgreement`, `isDisqualified`,
     `encodeTrace`, `decodeTrace`, `formatScreenText`, `parseScreenText`, and the FAT12 interface
     types) as named exports; no default export (R14.1). A top-of-file doc block states that a

@@ -1,6 +1,13 @@
-// Package surface for @ghost-exam/contracts. Modules are re-exported as they
-// land so downstream streams can use completed types now; task 5.2 finalizes
-// the full barrel. No default export anywhere.
+// Package surface for @ghost-exam/contracts. This barrel re-exports every
+// schema, inferred type, and pure helper as a named export; there is no default
+// export anywhere (R14.1).
+//
+// Contracts are the single source of truth for every shared type in Ghost Exam.
+// A shared type changes ONLY through a dedicated Contract_Change_Task, never ad
+// hoc inside a feature (R14.4). If a feature needs a new or changed shared type,
+// open a contract-change task; do not edit a schema here from feature code.
+//
+// All code, comments, and documentation in this package are in English (R14.5).
 export const contractsPackageName = "@ghost-exam/contracts" as const;
 
 export * from "./action.js";
