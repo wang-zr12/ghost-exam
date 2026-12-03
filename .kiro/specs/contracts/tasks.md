@@ -89,13 +89,13 @@ Scope and ownership notes (binding):
     reject any row whose length ≠ 80 (R6.6), with descriptive messages.
   - _Requirements: R6.1, R6.2, R6.3, R6.4, R6.5, R6.6, R6.8_
 
-- [ ] 2.3 Frame invariant property test in `packages/contracts/test/frame.property.test.ts`
+- [x] 2.3 Frame invariant property test in `packages/contracts/test/frame.property.test.ts`
   - fast-check arbitrary building 25 rows of 80 chars; assert every parsed Frame has exactly
     25 rows each of length 80 (R6.7). Also assert frames of 24 or 26 rows, or any row ≠ 80 chars,
     fail to parse (R6.5, R6.6).
   - _Requirements: R6.7_
 
-- [ ] 2.4 TaskSpec schema in `packages/contracts/src/task.ts`
+- [x] 2.4 TaskSpec schema in `packages/contracts/src/task.ts`
   - Define `TaskSpec` with `id`, `title`, `version`, `app` (`z.enum(["acme","dos","edit","vim","mixed"])`),
     `memo`; `disk` as a discriminated fixture (explicit files or generator ids); `limits`
     (`maxActions`/`maxSeconds`/`maxRestarts`, defaults 40/600/1); `checks` (each with `id`,
