@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "tsc --build",
+    "build": "tsc --build && node packages/runner/scripts/copy-driver.mjs",
     "lint": "eslint \"packages/**/src/**/*.ts\"",
     "test": "vitest run",
     "test:watch": "vitest",
