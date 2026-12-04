@@ -1,0 +1,12 @@
+/* A horizontal-scroll container (see ScrollX.tsx). It owns the sideways scroll
+ * so the page document stays within the viewport width on a narrow screen, and
+ * shows the shell focus ring when it is focusable (i.e. when it overflows). */
+.scroll-x {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.scroll-x:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 3px;
+}

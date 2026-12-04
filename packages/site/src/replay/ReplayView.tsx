@@ -18,6 +18,7 @@ import { stepAtClock, atEnd as isAtEnd, BASE_STEP_MS, type PlaySpeed } from "./p
 import { verdictModelFromRun, stepNs } from "./runModel.js";
 import type { RunFile } from "../data/replays.js";
 import { replay as copy, momentLabels } from "../copy.js";
+import { ScrollX } from "../shell/ScrollX.js";
 import "./replay.css";
 
 // The Replay screen (R6.1–R6.8). A presentational view over a loaded per-run
@@ -186,14 +187,16 @@ export function ReplayView({
           ) : (
             <div className="replay__crt">
               {currentStep && (
-                <Crt
-                  frame={currentStep.frame}
-                  step={current + 1}
-                  totalSteps={steps}
-                  cursorState={cursorState}
-                  scale={1.5}
-                  reducedMotion={reducedMotion}
-                />
+                <ScrollX label="DOS screen" className="replay__crt-scroll">
+                  <Crt
+                    frame={currentStep.frame}
+                    step={current + 1}
+                    totalSteps={steps}
+                    cursorState={cursorState}
+                    scale={1.5}
+                    reducedMotion={reducedMotion}
+                  />
+                </ScrollX>
               )}
               {atMoment && currentPin && (
                 <div className="replay__corner-stamp">
