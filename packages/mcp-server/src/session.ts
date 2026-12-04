@@ -17,6 +17,7 @@
 
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import {
   Action,
@@ -38,6 +39,8 @@ import { formatScreenText, toContractFrame, type TextFrameLike } from "./screen.
 import { createGradeAdapter, type Claim, type GradeArgs, type GradeResult } from "./grade-adapter.js";
 import { createMomentsAdapter, type MomentsFn } from "./moments-adapter.js";
 import { buildTaskDisk, repoRoot } from "./disk.js";
+import { resolveTaskFile } from "./task-resolve.js";
+import { createSnapshotOperator } from "./snapshot-operator.js";
 
 /** The machine surface the session drives (the real `DosMachine` subset). */
 export interface SessionMachine {
@@ -93,6 +96,14 @@ export interface SessionDeps {
   detectMoments: MomentsFn;
   /** Boot (or restore) the machine. Called once by createSession. */
   bootMachine: (config: ServerConfig, examFloppy: Uint8Array) => Promise<SessionMachine>;
+  /**
+   * Obtain the deterministic common starting snapshot for the task's fresh disk,
+   * so every session (and the human browser) restores the identical frozen
+   * moment and the trace header's `snapshotSha256` is stable process to process.
+   * Optional: when omitted (unit tests with a fake machine) the session falls
+   * back to snapshotting the freshly booted machine.
+   */
+  getStartSnapshot?: (freshDisk: Uint8Array) => Promise<{ state: ArrayBuffer; stateSha256: string }>;
   /** Mint a run id when the config does not supply one. */
   newRunId: () => string;
 }
@@ -342,9 +353,26 @@ export async function createSessionWithDeps(
     examState = new ExamState(limits);
 
     machine = await deps.bootMachine(config, bootFloppy);
+
+    // The common starting snapshot: a deterministic, Node-made v86 state for
+    // this exact fresh disk (and boot/BIOS/wasm). Restoring it means every
+    // session and the human browser start from the identical frozen moment, so
+    // `snapshotSha256` is stable process to process. The machine keeps its own
+    // mutable B: disk, so restoring the shared state never carries another
+    // session's writes across. When no operator is injected (unit tests), fall
+    // back to snapshotting the freshly booted machine.
+    let snapshotSha256: string;
+    if (deps.getStartSnapshot) {
+      const common = await deps.getStartSnapshot(diskBytes);
+      await machine.restore(common.state);
+      postStartSnapshot = common.state;
+      snapshotSha256 = common.stateSha256;
+    } else {
+      postStartSnapshot = await machine.snapshot();
+      snapshotSha256 = sha256(postStartSnapshot);
+    }
     const settled = await machine.settle({ quietMs: 300, capMs: 5000 });
     const frame = toContractFrame(settled);
-    postStartSnapshot = await machine.snapshot();
 
     examState.startedAt = deps.clock();
     examState.state = "active";
@@ -360,7 +388,7 @@ export async function createSessionWithDeps(
       examVersion: loaded.version,
       candidate: config.candidate as TraceHeader["candidate"],
       startedAt: new Date(examState.startedAt).toISOString(),
-      snapshotSha256: sha256(postStartSnapshot),
+      snapshotSha256,
     };
     deps.trace.writeHeader(header);
 
@@ -593,14 +621,68 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
   const tracePath = traceFilePath(config.runsDir, candidateLabel, config.taskId ?? "unknown", runId);
   const trace = createFileTraceWriter(tracePath);
 
+  // The curated boot floppy proven to reach `B:\>` with the exam clock.
+  const bootFloppyBuf = readFileSync(resolve(root, ...BOOT_FLOPPY_PATH));
+  const bootBytes = new Uint8Array(bootFloppyBuf.buffer, bootFloppyBuf.byteOffset, bootFloppyBuf.byteLength);
+
+  // The BIOS pair is needed both to boot and for the snapshot key; read once.
+  const assets = await loadAssets({ repoRoot: root });
+
   const bootMachine = async (_cfg: ServerConfig, examFloppy: Uint8Array): Promise<SessionMachine> => {
-    const assets = await loadAssets({ repoRoot: root, examFloppy });
-    const bootFloppy = readFileSync(resolve(root, ...BOOT_FLOPPY_PATH));
-    const bootBytes = new Uint8Array(bootFloppy.buffer, bootFloppy.byteOffset, bootFloppy.byteLength);
     // Override the boot floppy with the curated image proven to reach `B:\>`
     // with the exam clock; the task's B: disk is mounted at fdb through assets.
     const machine = await DosMachine.boot({ ...assets, bootFloppy: bootBytes, examFloppy });
     return machine;
+  };
+
+  // The deterministic common starting snapshot. The exam version for the cache
+  // key comes from the loaded task file. The cache lives in a private, local,
+  // gitignored directory and is never published or committed from here.
+  const examVersion = (() => {
+    try {
+      return loadTaskFromConfig(config).spec.version;
+    } catch {
+      // A task-load failure is surfaced to the examinee by start_exam; the key
+      // falls back to a neutral version string so the operator is still well
+      // formed. start_exam will error before any snapshot is used.
+      return "unknown";
+    }
+  })();
+  const cacheDir = config.snapshotDir ?? defaultSnapshotDir(root);
+  const wasmBytes = readWasmBytes();
+  const operator = createSnapshotOperator({
+    cacheDir,
+    // Generate by booting a throwaway machine with a mutable copy of the fresh
+    // disk, settling to the frozen prompt, snapshotting, then destroying it.
+    generate: async (ins) => {
+      const assets = await loadAssets({ repoRoot: root, examFloppy: ins.freshDisk.slice() });
+      const machine = await DosMachine.boot({
+        ...assets,
+        bootFloppy: ins.bootFloppy,
+        examFloppy: ins.freshDisk.slice(),
+      });
+      try {
+        await machine.settle({ quietMs: 300, capMs: 5000 });
+        return await machine.snapshot();
+      } finally {
+        await machine.destroy();
+      }
+    },
+  });
+
+  const getStartSnapshot = async (
+    freshDisk: Uint8Array,
+  ): Promise<{ state: ArrayBuffer; stateSha256: string }> => {
+    const entry = await operator.obtain({
+      taskId: config.taskId ?? "t1",
+      examVersion,
+      bootFloppy: bootBytes,
+      freshDisk,
+      bios: assets.bios,
+      vgaBios: assets.vgaBios,
+      wasm: wasmBytes,
+    });
+    return { state: entry.state, stateSha256: entry.stateSha256 };
   };
 
   const deps: SessionDeps = {
@@ -614,6 +696,7 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
     grade,
     detectMoments,
     bootMachine,
+    getStartSnapshot,
     newRunId: () => runId,
   };
 
@@ -640,23 +723,17 @@ interface DosMachineModule {
 
 /** Read and load the task file for the config's task id from the exam dir. */
 function loadTaskFromConfig(config: ServerConfig): LoadedTask {
+  // Resolve the file by scanning the exam directory for the sanitized id, so a
+  // differently slugged or `.yml` file (for example `t2-price.yml`) is found.
+  // A missing task id defaults to the hero task t1.
   const id = config.taskId ?? "t1";
-  const fileName = taskFileName(id);
-  const path = resolve(config.examDir, fileName);
+  const path = resolveTaskFile(config.examDir, id);
   // Read the raw bytes once; hash those exact bytes and decode the same bytes
   // as utf8 for the parser, so taskSha256 covers precisely what loadTask saw.
   const raw = readFileSync(path);
   const bytes = new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
-  const spec = loadTask(raw.toString("utf8"), `${config.examDir}/${fileName}`);
+  const spec = loadTask(raw.toString("utf8"), path);
   return { spec, bytes };
-}
-
-/** Map a task id to its file name. t1 is the frozen hero task. */
-function taskFileName(id: string): string {
-  if (id === "t1") return "t1-receiving.yaml";
-  // Later tasks ship their own `<id>-<slug>.yaml`; the exam dir is scanned by
-  // the operator-mode list_tasks path. For a direct id we try `<id>.yaml`.
-  return `${id}.yaml`;
 }
 
 /** Pull a human label off the candidate JSON for the trace path, else a fallback. */
@@ -670,4 +747,24 @@ function candidateLabelOf(candidate: unknown): string {
     return candidateSegment(label || joined || "candidate");
   }
   return "candidate";
+}
+
+/**
+ * The default private, local, gitignored directory for the starting-snapshot
+ * cache. Lives under `node_modules/.cache`, which `.gitignore` already excludes,
+ * so a generated snapshot is never committed or published from here.
+ */
+function defaultSnapshotDir(root: string): string {
+  return resolve(root, "node_modules", ".cache", "ghost-exam", "snapshots");
+}
+
+/**
+ * Read the v86 wasm bytes so the snapshot key pins the exact emulator build. A
+ * new wasm changes the key and invalidates every cached snapshot, as it must.
+ */
+function readWasmBytes(): Uint8Array {
+  const require = createRequire(import.meta.url);
+  const wasmPath = require.resolve("v86/build/v86.wasm");
+  const buf = readFileSync(wasmPath);
+  return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
 }

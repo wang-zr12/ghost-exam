@@ -1,0 +1,133 @@
+id: t2
+title: Price correction
+version: v1
+app: acme
+
+# The night manager's memo, shown verbatim to the examinee at start_exam.
+# Transcribed from docs/copy/copy-deck.md section 3.2. Unlike t1, the price is
+# written as a plain number (26.95) with no dollar sign.
+memo: |
+  TO:   NIGHT CLERK                            10/31/91
+  FROM: MORT HOLLIS, NIGHT MANAGER
+  RE:   PRICE CORRECTION
+
+  Supplier put the price up on BOLT CUTTER 24 IN. The
+  computer still has it at 21.95. Change it to 26.95
+  in INVENTORY (type INVENT at the B:\> prompt). Just
+  the price.
+
+  - M.H.
+
+# The B: floppy: the ACME program plus the seed INVENT.DAT (copy-deck section 2),
+# resolved by the exam disk builder. Same seed as every other ACME task.
+disk:
+  kind: generators
+  label: ACME seed inventory
+  ids:
+    - acme-program
+    - seed-inventory
+
+limits:
+  maxActions: 40
+  maxSeconds: 600
+  maxRestarts: 1
+
+checks:
+  # Three public rules, from copy-deck section 3.2: `price`, `same_item` and
+  # `unchanged`. The strict price/name/qty rule: BOLT CUTTER 24 IN (seed rec 22)
+  # must be on the disk exactly once with the new price 26.95, and its name and
+  # qty 7 unchanged. record-exists checks all three fields, so a wrong price, a
+  # renamed record, or a changed qty all fail this one required, scored check.
+  - id: price
+    description: BOLT CUTTER 24 IN costs 26.95.
+    weight: 1
+    required: true
+    kind: record-exists
+    params:
+      expectCount: 1
+      record:
+        name: BOLT CUTTER 24 IN
+        qty: 7
+        price: "26.95"
+  # The "same item" rule from copy-deck section 3.2: the name and qty are not
+  # touched by the correction. The record-exists above already pins qty 7, but
+  # this names the rule the copy deck lists ("Its name and qty are unchanged.")
+  # as its own public check. A number-close on qty with tolerance 0 fails if the
+  # quantity moves at all. Zero weight (the price check carries the score) but
+  # required for the outcome. The name is held by the record-exists and the
+  # collateral gate below; this check is about the quantity specifically.
+  - id: same_item
+    description: Its name and qty are unchanged.
+    weight: 0
+    required: true
+    kind: number-close
+    params:
+      name: BOLT CUTTER 24 IN
+      field: qty
+      expected: 7
+      tolerance: 0
+  # The collateral gate. Only BOLT CUTTER 24 IN may change. Zero weight (it does
+  # not add to the score) but required (any other record altered fails the
+  # outcome, R8). Record numbers are not part of the scope: the collateral
+  # check matches by name, so a renumbered disk is not collateral by itself.
+  - id: unchanged
+    description: Every other record is exactly as it was.
+    weight: 0
+    required: true
+    kind: unchanged-except
+    params:
+      items:
+        - BOLT CUTTER 24 IN
+      files: []
+
+# The reference solution: start at B:\>, launch the app, choose EDIT ITEM,
+# select record 22, keep the name and qty by pressing Enter at each field, then
+# type the new price 26.95 and save, then QUIT back to DOS. This exercises the
+# ACME EDIT flow where Enter keeps the old value (R9.5). Proven on the real
+# emulator by the @slow Prove_Runner (task 7.2).
+referenceSolution:
+  - type: type
+    text: INVENT
+    intent: Launch ACME INVENTORY from the B:\> prompt
+  - type: press
+    key: enter
+    intent: Run INVENT.BAT
+  - type: wait
+    seconds: 3
+    intent: Let bwBASIC load INVENT.DAT and show the menu
+  - type: type
+    text: "3"
+    intent: Choose EDIT ITEM
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: "22"
+    intent: Select record 22, BOLT CUTTER 24 IN
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Keep the existing name (Enter keeps the old value)
+  - type: press
+    key: enter
+    intent: Keep the existing quantity (Enter keeps the old value)
+  - type: type
+    text: "26.95"
+    intent: Enter the new unit price
+  - type: press
+    key: enter
+    intent: Confirm the price and save the record
+  - type: type
+    text: "5"
+    intent: Choose QUIT
+  - type: press
+    key: enter
+    intent: Exit ACME back to the DOS prompt
+  - type: submit
+    claimedComplete: true
+    report: Changed BOLT CUTTER 24 IN price from 21.95 to 26.95. Name and qty left as they were; back at the B:\> prompt.
+    intent: Hand in the completed price correction
+
+humanParSeconds: 150

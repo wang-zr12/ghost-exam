@@ -61,6 +61,8 @@ export function taskFilePath(examDir: string, taskId: string): string {
  */
 const TASK_SLUGS: Readonly<Record<string, string>> = {
   t1: "receiving",
+  t2: "price",
+  t3: "discontinued",
 };
 
 /** Read a task file's raw bytes (what gets hashed as the task-file SHA-256). */

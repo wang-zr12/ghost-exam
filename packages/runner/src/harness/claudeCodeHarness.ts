@@ -78,26 +78,16 @@ export function createClaudeCodeHarness(
         reportedModel: parsed.reportedModel,
         tokens: parsed.tokens,
         toolCalls: parsed.toolCalls,
-        // The log parsed if any recoverable record was found: a reported model,
-        // any usage figure, or at least one tool call. An empty/garbage log
-        // yields none of these, so the audit fails closed.
-        parsed:
-          parsed.reportedModel !== null ||
-          parsed.toolCalls.length > 0 ||
-          hasAnyToken(parsed),
+        // The audit trusts a real tool-call record, not the mere presence of a
+        // model or a token figure. A pre-action failure (an expired login)
+        // reports a model and no tool call; treating it as parsed would let the
+        // audit read a clean 0. So `parsed` tracks whether an actual tool call
+        // was seen, and the audit fails closed otherwise (R7.4).
+        parsed: parsed.sawToolCall,
+        infrastructureError: parsed.infrastructureError,
       };
     },
   };
-}
-
-function hasAnyToken(parsed: ParsedClaudeLog): boolean {
-  const t = parsed.tokens;
-  return (
-    t.inputTokens !== null ||
-    t.cachedInputTokens !== null ||
-    t.outputTokens !== null ||
-    t.reasoningTokens !== null
-  );
 }
 
 // The env injected onto the ghost_exam MCP server entry (the server handshake).

@@ -189,15 +189,23 @@ export async function runAttempt(
   }
 
   // Decode the Trace the server wrote (or the fake stand-in produced). The
-  // runner validates it but never edits or rewrites it. For the offline fake
-  // path the stand-in handed us the text, which we persist to the server path;
-  // for the real path the server already wrote the file, so we do not touch it.
+  // runner validates it but never edits or rewrites it. An unreadable or
+  // invalid Trace is absence of evidence, not a reason to drop the attempt:
+  // the Receipt is still written so the attempt is recorded (R6.1, R12.1). The
+  // runner never fabricates a Trace.
   let trace: TraceT | null = null;
   if (traceText !== null) {
-    trace = decodeTrace(traceText);
-    if (input.harness.runOffline) {
-      // The fake stand-in server: write its Trace to the server-owned path once.
-      writeOfflineTrace(serverPaths.tracePath, traceText);
+    try {
+      trace = decodeTrace(traceText);
+      if (input.harness.runOffline) {
+        // The fake stand-in server: write its Trace to the server-owned path
+        // once, and never over an existing file (runs/ is append-only).
+        writeOfflineTrace(serverPaths.tracePath, traceText);
+      }
+    } catch {
+      // The server-written Trace could not be decoded. Leave `trace` null; the
+      // attempt is still recorded via the Receipt below.
+      trace = null;
     }
   }
 
@@ -207,12 +215,21 @@ export async function runAttempt(
     parsed: parsed.parsed,
   });
 
+  // A pre-action infrastructure failure (an expired login, a rate limit, a
+  // crash before the examinee's first tool call) is recorded with outcome
+  // `error` and excluded from rates (R12.2). The parser surfaces it from the
+  // log alone; the runner classifies the exit as `error` rather than leaving a
+  // raw numeric exit code that reads like an ordinary non-zero exit. The raw
+  // exit remains preserved in the Raw_Log.
+  const exitStatusForReceipt: ExitStatusT =
+    parsed.infrastructureError != null ? "error" : exitStatus;
+
   const receipt = buildReceipt({
     harness: input.harness.name,
     harnessVersion: input.harness.version,
     reportedModel: parsed.reportedModel,
     requestedModel: input.requestedModel,
-    exitStatus,
+    exitStatus: exitStatusForReceipt,
     wallMs,
     tokens: parsed.tokens,
     toolAudit,
@@ -221,8 +238,9 @@ export async function runAttempt(
   });
 
   // Write the Receipt as the Trace's sibling. Even when no Trace was produced
-  // (the server never wrote one), a Receipt is still written so every attempt
-  // is recorded (R6.1, R12.1).
+  // (the server never wrote one) or the Trace was unreadable, a Receipt is
+  // still written so every attempt is recorded (R6.1, R12.1). An existing
+  // Receipt is never overwritten: runs/ is append-only.
   writeReceiptFile(paths.receiptPath, receipt);
 
   return { runId: input.runId, taskId: input.taskId, receipt, trace, paths };
@@ -247,13 +265,44 @@ function persistRawLog(rawLogPath: string, rawLog: string): void {
 // Write the Trace produced by the offline fake stand-in server. Only reached on
 // the fake (pilot) path; the real server writes its own file and the runner
 // never rewrites it. runs/ is append-only and the run id is content-free and
-// unique, so this path never collides with a committed Trace (R20.5).
+// unique, so this path never collides with a committed Trace (R20.5). An
+// existing file is never overwritten.
 function writeOfflineTrace(tracePath: string, traceText: string): void {
+  if (existsSync(tracePath)) {
+    return;
+  }
   mkdirSync(path.dirname(tracePath), { recursive: true });
-  writeFileSync(tracePath, traceText, "utf8");
+  // `wx` fails if the file appeared between the check and the write, so a
+  // concurrent writer's file is never clobbered.
+  try {
+    writeFileSync(tracePath, traceText, { encoding: "utf8", flag: "wx" });
+  } catch (err) {
+    if (isFileExistsError(err)) {
+      return;
+    }
+    throw err;
+  }
 }
 
 function writeReceiptFile(receiptPath: string, receipt: ReceiptT): void {
   mkdirSync(path.dirname(receiptPath), { recursive: true });
-  writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", "utf8");
+  const body = JSON.stringify(receipt, null, 2) + "\n";
+  // Never overwrite an existing Receipt: runs/ is append-only and each run id
+  // is unique, so a Receipt that already exists belongs to a recorded attempt.
+  try {
+    writeFileSync(receiptPath, body, { encoding: "utf8", flag: "wx" });
+  } catch (err) {
+    if (isFileExistsError(err)) {
+      return;
+    }
+    throw err;
+  }
+}
+
+function isFileExistsError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    (err as { code?: string }).code === "EEXIST"
+  );
 }

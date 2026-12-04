@@ -15,12 +15,13 @@
     }
   },
   "scripts": {
-    "build": "tsc --build"
+    "build": "tsc --build && node scripts/copy-driver.mjs"
   },
   "dependencies": {
     "@ghost-exam/contracts": "*",
     "@ghost-exam/exam": "*",
     "@ghost-exam/fat12": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

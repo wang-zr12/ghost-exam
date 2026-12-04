@@ -56,7 +56,7 @@ export function resolveHarness(options: HarnessResolveOptions): Harness {
 
     case "codex":
       return createCodexHarness(options.codexVersion ?? "unknown", {
-        cliPath: requireCliPath(options.codexCliPath, "codex", "GHOST_EXAM_CODEX_CLI"),
+        codexCliPath: requireCliPath(options.codexCliPath, "codex", "GHOST_EXAM_CODEX_CLI"),
       });
 
     case "kiro":
