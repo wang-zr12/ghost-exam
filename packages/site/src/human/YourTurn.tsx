@@ -382,8 +382,11 @@ export function YourTurn(): React.JSX.Element {
   }
   if (phase.k === "starting") {
     return (
-      <section className="yourturn">
-        <p className="yourturn__status">{mach.notice ?? humanMode.booting}</p>
+      <section className="yourturn yourturn--playing">
+        <div className="exam-workspace">
+          <ShiftMemo entry={phase.entry} />
+          <p className="yourturn__status" role="status">{mach.notice ?? humanMode.booting}</p>
+        </div>
       </section>
     );
   }

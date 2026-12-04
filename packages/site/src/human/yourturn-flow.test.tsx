@@ -94,6 +94,18 @@ async function renderRoute(): Promise<void> {
 }
 
 describe("YourTurn flow (R2.1, R3, R5, R8)", () => {
+  it("keeps the full memo visible while the machine is still restoring", async () => {
+    let ready!: () => void;
+    fakeMachine.restore.mockImplementationOnce(() => new Promise<void>(resolve => { ready = resolve; }));
+    await renderRoute();
+    fireEvent.click(await screen.findByRole("button", { name: "Start the shift" }));
+    await waitFor(() => expect(document.querySelector(".shift-memo__desktop .shift-memo__body")?.textContent).toBe(t1Manifest[0]!.memo));
+    expect(screen.queryByRole("button", { name: "Hand in" })).toBeNull();
+    await waitFor(() => expect(ready).toBeTypeOf("function"));ready();
+    await screen.findByRole("button", { name: "Hand in" });
+    expect(document.querySelector(".shift-memo__desktop .shift-memo__body")?.textContent).toBe(t1Manifest[0]!.memo);
+  });
+
   it("drives memo -> start -> play -> hand in -> the claim question through the real controls", async () => {
     await renderRoute();
 
