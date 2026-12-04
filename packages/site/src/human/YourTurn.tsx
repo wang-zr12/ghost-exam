@@ -94,7 +94,12 @@ export function YourTurn(): React.JSX.Element {
 
   // Run state, held in refs so it survives re-renders without re-triggering.
   const steps = useRef<RecordedBurst[]>([]);
+  // Monotonic clock origin (performance.now) for elapsed time — immune to wall
+  // clock jumps. Separately, the actual wall-clock start (Date.now) for the
+  // trace header's startedAt, so the recorded ISO timestamp is a real date and
+  // not an offset from page load (which rendered as January 1970).
   const startedAtMs = useRef(0);
+  const wallStartMs = useRef(0);
   const loaded = useRef<LoadedTaskSpec | null>(null);
   const initialBytes = useRef<Uint8Array | null>(null);
   const entryRef = useRef<TaskManifestEntry | null>(null);
@@ -184,6 +189,7 @@ export function YourTurn(): React.JSX.Element {
         initialBytes.current = new Uint8Array(await examRes.arrayBuffer());
         await mach.start();
         startedAtMs.current = performance.now();
+        wallStartMs.current = Date.now();
         setPhase({ k: "playing", entry, autoOutcome: false });
       } catch (err) {
         setPhase({ k: "error", message: err instanceof Error ? err.message : humanErrors.bootFailed });
@@ -296,7 +302,7 @@ export function YourTurn(): React.JSX.Element {
             taskSha256: entry.taskSha256,
             examVersion: entry.examVersion,
             snapshotSha256: entry.snapshotSha256,
-            startedAt: new Date(startedAtMs.current || Date.now()).toISOString(),
+            startedAt: new Date(wallStartMs.current || Date.now()).toISOString(),
           },
           steps: steps.current.map((s) => ({ action: s.action, frame: s.frame, tMs: s.tMs })),
           grade: result,

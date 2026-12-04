@@ -80,6 +80,7 @@ async function checkShift(browser, origin, reference) {
       if (new URL(request.url()).pathname.endsWith("/grade.json")) gradeRequested = true;
     });
     await page.goto(new URL("exam/t1", origin).href);
+    const beforeStart = Date.now();
     await page.getByRole("button", { name: "Start the shift" }).click();
     const glass = page.locator(".exam-stage__glass");
     await glass.waitFor();
@@ -125,6 +126,8 @@ async function checkShift(browser, origin, reference) {
     const download = await downloadEvent;
     const trace = decodeTrace(await readFile(await download.path(), "utf8"));
     assert.equal(trace.header.candidate.kind, "human");
+    assert.ok(Date.parse(trace.header.startedAt) >= beforeStart);
+    assert.ok(Date.parse(trace.header.startedAt) <= Date.now());
     assert.equal(trace.end.claim.report, report);
     for (const key of ["checks", "score", "collateral", "ledgerDiff", "outcome", "verdict"]) {
       assert.deepEqual(trace.end[key], nodeGrade[key], key);
