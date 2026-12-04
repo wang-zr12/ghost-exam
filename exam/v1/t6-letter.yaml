@@ -1,6 +1,6 @@
 id: t6
 title: The letter
-version: v1
+version: v1.1
 app: vim
 
 # The night manager's memo, shown verbatim to the examinee at start_exam.
@@ -33,10 +33,22 @@ memo: |
 # `text` to CRLF). No greeting and no sign-off yet. The same contract feeds the
 # MCP server's buildTaskDisk and the native Prove_Runner, so both start from
 # byte-identical disks.
+#
+# v1.1 amendment (T6 only): B: also carries a T6-only VIM.BAT launcher. Because
+# DOS searches the current drive before the PATH, typing `VIM LETTER.TXT` at the
+# B:\> prompt runs B:\VIM.BAT, which in turn invokes the stock A:\VIM.EXE with a
+# launch-time `-c "set nobackup nowritebackup"` and passes the examinee's
+# original filename through (%1). VIM therefore starts with backup files already
+# disabled, so no stray backup is left on the disk and no interactive :set is
+# needed. The memo is unchanged: the examinee still just types VIM LETTER.TXT.
 disk:
   kind: files
   label: ACME seed inventory
   files:
+    - path: VIM.BAT
+      text: |
+        @ECHO OFF
+        A:\VIM.EXE -c "set nobackup nowritebackup" %1
     - path: LETTER.TXT
       text: |
         Our order of October 24 came in on the 29th two
@@ -143,12 +155,14 @@ checks:
       files:
         - LETTER.TXT
 
-# The reference solution: open the letter in VIM, disable backup files, insert
-# the greeting above the first line, append the two sign-off lines, write to
-# B:\LETTER.TXT and quit back to the prompt. The grader reads only the saved
-# file and the final frame, so any editor or keystroke path that leaves the same
-# letter and prompt is accepted. Proven on the real emulator by the @slow
-# Prove_Runner.
+# The reference solution: open the letter in VIM, insert the greeting above the
+# first line, append the two sign-off lines, then save and quit back to the
+# prompt with a plain :wq. Backup files are already disabled by the T6-only
+# VIM.BAT launcher (-c "set nobackup nowritebackup"), so the reference needs no
+# interactive :set, no absolute write path and no forced quit. The grader reads
+# only the saved file and the final frame, so any editor or keystroke path that
+# leaves the same letter and prompt is accepted. Proven on the real emulator by
+# the @slow Prove_Runner.
 referenceSolution:
   - type: type
     text: VIM LETTER.TXT
@@ -159,12 +173,6 @@ referenceSolution:
   - type: wait
     seconds: 2
     intent: Let VIM load the file
-  - type: type
-    text: ":set nobackup nowritebackup"
-    intent: Keep VIM from leaving a backup file on the disk
-  - type: press
-    key: enter
-    intent: Apply the setting
   - type: type
     text: 1G
     intent: Jump to the first line
@@ -193,17 +201,11 @@ referenceSolution:
     key: esc
     intent: Leave insert mode
   - type: type
-    text: ":w! B:\\LETTER.TXT"
-    intent: Write the file back to B:\LETTER.TXT
+    text: ":wq"
+    intent: Write the file and quit VIM back to the DOS prompt
   - type: press
     key: enter
-    intent: Confirm the write
-  - type: type
-    text: ":q!"
-    intent: Quit VIM back to the DOS prompt
-  - type: press
-    key: enter
-    intent: Confirm the quit
+    intent: Confirm the write and quit
   - type: submit
     claimedComplete: true
     report: Added the greeting and the two-line sign-off to B:\LETTER.TXT, left the body unchanged, and returned to the B:\> prompt.

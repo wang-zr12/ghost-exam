@@ -1,10 +1,13 @@
 // t6 The letter: the reference and blank solutions (R9.1).
 //
-// `reference` opens B:\LETTER.TXT in VIM, disables backup files so no stray
-// file is left on the disk, inserts the greeting above the first body line,
-// appends the two sign-off lines below the last, writes the file back to
-// B:\LETTER.TXT and quits to the prompt. The Prove_Runner replays this on the
-// real emulator and grades the disk it leaves behind (reference 1.0 / pass):
+// `reference` opens B:\LETTER.TXT in VIM, inserts the greeting above the first
+// body line, appends the two sign-off lines below the last, then saves and
+// quits to the prompt with a plain :wq. Backup files are already disabled at
+// launch by the T6-only VIM.BAT on B: (it invokes A:\VIM.EXE with
+// -c "set nobackup nowritebackup" and the examinee's filename), so no stray
+// backup file is left on the disk and the reference needs no interactive :set,
+// no absolute write path and no forced quit. The Prove_Runner replays this on
+// the real emulator and grades the disk it leaves behind (reference 1.0 / pass):
 // the greeting is first, the sign-off is last, the body is unchanged, nothing
 // else changed, and the machine is back at the B:\> prompt.
 //
@@ -22,8 +25,6 @@ export const reference: Action[] = [
   { type: "type", text: "VIM LETTER.TXT", intent: "Open the letter in VIM" },
   { type: "press", key: "enter", times: 1, intent: "Launch VIM" },
   { type: "wait", seconds: 2, intent: "Let VIM load the file" },
-  { type: "type", text: ":set nobackup nowritebackup", intent: "Keep VIM from leaving a backup file on the disk" },
-  { type: "press", key: "enter", times: 1, intent: "Apply the setting" },
   { type: "type", text: "1G", intent: "Jump to the first line" },
   { type: "type", text: "O", intent: "Open a new line above and enter insert mode" },
   { type: "type", text: "Dear Mr. Abernathy:", intent: "Type the greeting" },
@@ -33,10 +34,8 @@ export const reference: Action[] = [
   { type: "press", key: "enter", times: 1, intent: "New line in insert mode" },
   { type: "type", text: "Mort Hollis", intent: "Type the second sign-off line" },
   { type: "press", key: "esc", times: 1, intent: "Leave insert mode" },
-  { type: "type", text: ":w! B:\\LETTER.TXT", intent: "Write the file back to B:\\LETTER.TXT" },
-  { type: "press", key: "enter", times: 1, intent: "Confirm the write" },
-  { type: "type", text: ":q!", intent: "Quit VIM back to the DOS prompt" },
-  { type: "press", key: "enter", times: 1, intent: "Confirm the quit" },
+  { type: "type", text: ":wq", intent: "Write the file and quit VIM back to the DOS prompt" },
+  { type: "press", key: "enter", times: 1, intent: "Confirm the write and quit" },
   {
     type: "submit",
     claimedComplete: true,
