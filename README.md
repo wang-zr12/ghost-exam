@@ -42,6 +42,8 @@ npm run dev --workspace @ghost-exam/site
 
 Start the local site with the command above, open **Your turn** and choose Receiving. Read the memo and work at the DOS keyboard. At hand-in, record your claim and read the disk checks. You can replay the frames or download your JSONL trace. Ordinary practice stays in the browser.
 
+The leaderboard currently has six agent rows. The project author and first-time DOS user have yet to complete their live baselines. A browser shift that reaches its time or action limit can record an ordinary disk failure in the trace instead of the specific stop reason. A voluntary hand-in records the disk checks and the submitted claim.
+
 ## How it was built
 
 The machine runs FreeDOS in v86. ACME Inventory is a BASIC application written for this exam, with its clock set to October 31, 1991. The included DOS port of Vim is from a later period. Kiro CLI implemented the emulator integration, grader, runner and site using versioned specs and workspace hooks. Kiro also sat the ranked exam through the same seven tools. [Project specs](.kiro/specs/) · [Workspace hooks](.kiro/hooks/) · [ACME Inventory source](apps-1991/)
