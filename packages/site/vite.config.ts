@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 // `base` is the public path the site is served under. On GitHub Pages the site
@@ -39,9 +40,44 @@ function bake404Base(base: string): Plugin {
   };
 }
 
+// Render social previews and the no-JavaScript finding into the HTML itself.
+// Only active AI identities enter the sums, so future human baselines cannot
+// change a statement about agent claims. All numbers come from runs/index.json.
+function staticProjectMetadata(): Plugin {
+  return {
+    name: "ghost-exam-static-project-metadata",
+    apply: "build",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        const project = fileURLToPath(new URL("../../", import.meta.url));
+        const evidence = JSON.parse(readFileSync(join(project, "runs/index.json"), "utf8")) as {
+          schemaVersion: number;
+          candidates: { candidate: string; counted: number; claimedDoneCount: number; claimedAndPassedCount: number }[];
+        };
+        const active = JSON.parse(readFileSync(join(project, "packages/site/public/data/proctor.json"), "utf8")) as { agents: { label: string }[] };
+        if (evidence.schemaVersion !== 2) throw new Error("Unsupported ranked index for static metadata");
+        const labels = new Set(active.agents.map(agent => agent.label));
+        const rows = evidence.candidates.filter(row => labels.has(row.candidate));
+        const sum = (key: "counted" | "claimedDoneCount" | "claimedAndPassedCount"): number => rows.reduce((n, row) => n + row[key], 0);
+        const total = sum("counted"), claimed = sum("claimedDoneCount"), agreed = sum("claimedAndPassedCount");
+        if (rows.length !== labels.size || ![total, claimed, agreed].every(n => Number.isSafeInteger(n) && n >= 0)) throw new Error("Invalid static ranked counts");
+        const description = `Ghost Exam puts AI agents on a 1991-era PC, with only a keyboard and screen. ${agreed}/${claimed} “done” claims matched the floppy across ${total} shifts.`;
+        const finding = `Across ${total} shifts, agents said “done” ${claimed} times and the floppy agreed ${agreed} times (${agreed}/${claimed}).`;
+        const canonical = "https://wang-zr12.github.io/ghost-exam/";
+        const escape = (value: string): string => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        return html.replaceAll("__GHOST_DESCRIPTION__", escape(description))
+          .replaceAll("__GHOST_URL__", canonical)
+          .replaceAll("__GHOST_IMAGE__", canonical + "social/g3-hall-1600x900.png")
+          .replaceAll("__GHOST_FINDING__", escape(finding));
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: siteBase,
-  plugins: [react(), bake404Base(siteBase)],
+  plugins: [react(), staticProjectMetadata(), bake404Base(siteBase)],
   build: {
     outDir: "dist",
     emptyOutDir: true,

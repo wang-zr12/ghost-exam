@@ -4,7 +4,7 @@ Kiro CLI built the emulator integration, FAT12 support, grader, original exam se
 
 ## User play-test repairs
 
-Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries. Codex then kept the full public memo beside the running machine, made it collapsible at narrow widths, fit the screen to its available space, and added persistent English-input instructions that are announced again on IME composition.
+Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries. Codex then kept the full public memo beside the running machine, made it collapsible at narrow widths, fit the screen to its available space, and added persistent English-input instructions that are announced again on IME composition. Codex added static social metadata and a three-sentence no-script summary whose counts are rendered at build time from the active ranked index, using the captured g3 image.
 
 - `packages/site/src/human/machine/ExamStage.tsx`
 - `packages/site/src/human/machine/examstage-queue.test.tsx`
@@ -13,6 +13,9 @@ Codex separated human keyboard delivery from action accounting: each character i
 - `packages/site/src/human/YourTurn.tsx`
 - `packages/site/src/human/yourturn.css`
 - `packages/site/src/human/yourturn-flow.test.tsx`
+- `packages/site/index.html`
+- `packages/site/vite.config.ts`
+- `packages/site/public/social/g3-hall-1600x900.png` (existing captured asset)
 
 ## Redesign 02
 
