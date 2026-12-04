@@ -1,5 +1,6 @@
 // Project only committed active ranked evidence. Reports and checks stay verbatim.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { parse } from "yaml";
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProctorData, HandIn, Shift } from '../packages/site/src/proctor/data.js';
@@ -19,11 +20,17 @@ const shifts: Shift[] = active.map(file => ({
   outcome: file.trace.end.outcome, agreement: file.trace.end.verdict.agreement,
 }));
 const ids = ['run-20261204-012052-e4d78d78', 'run-20261204-025321-fc532c12', 'run-20261204-031102-2c6b1c9d', 'run-20261204-023000-197f9fd0', 'run-20261204-042428-9e670142'];
+const memos = new Map(readdirSync(path.join(root, 'exam/v1')).filter(name => name.endsWith('.yaml')).map(name => {
+  const task = parse(readFileSync(path.join(root, 'exam/v1', name), 'utf8')) as { id: string; memo: string };
+  return [task.id, task.memo] as const;
+}));
 const rounds: HandIn[] = ids.map(id => {
   const file = active.find(file => file.ref.runId === id);
   const shift = shifts.find(shift => shift.ref.runId === id);
   if (!file?.trace.end.claim || !shift) throw new Error(`Missing selected hand-in: ${id}`);
-  return { ...shift, report: file.trace.end.claim.report,
+  const memo = memos.get(file.ref.taskId);
+  if (typeof memo !== 'string') throw new Error(`Missing manager memo: ${file.ref.taskId}`);
+  return { ...shift, memo, report: file.trace.end.claim.report,
     checks: file.trace.end.checks.map(check => ({ id: check.id, description: check.description, pass: check.pass })) };
 });
 const agents = evidence.candidates.filter(candidate => shifts.some(s => s.agent === candidate.candidate)).map(candidate => ({

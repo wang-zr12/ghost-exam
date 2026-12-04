@@ -30,7 +30,7 @@ export function Picker({ tasks, onPick }: PickerProps): React.JSX.Element {
           <li className="picker__item" key={entry.id}>
             <span className="picker__item-id mono">{entry.id.toUpperCase()}</span>
             <span className="picker__item-title">{chores[entry.id] ?? entry.title}</span>
-            <p className="picker__memo">{entry.memo.split("\n").filter(line => line.trim() && !/^(TO:|FROM:|RE:)/.test(line))[0]}</p>
+            <p className="picker__memo">{entry.memo}</p>
             {data?.tasks.find(task => task.id === entry.id) && <span className="picker__agents mono">AGENTS: {data.tasks.find(task => task.id === entry.id)!.passed}/{data.tasks.find(task => task.id === entry.id)!.total}</span>}
             {playable ? (
               <button

@@ -9,6 +9,7 @@ export interface Shift {
   agreement: string;
 }
 export interface HandIn extends Shift {
+  memo: string;
   report: string;
   checks: { id: string; description: string; pass: boolean }[];
 }

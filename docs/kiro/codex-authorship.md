@@ -4,7 +4,7 @@ Kiro CLI built the emulator integration, FAT12 support, grader, original exam se
 
 ## User play-test repairs
 
-Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries. Codex then kept the full public memo beside the running machine, made it collapsible at narrow widths, fit the screen to its available space, and added persistent English-input instructions that are announced again on IME composition. Codex added static social metadata and a three-sentence no-script summary whose counts are rendered at build time from the active ranked index, using the captured g3 image.
+Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries. Codex then kept the full public memo beside the running machine, made it collapsible at narrow widths, fit the screen to its available space, and added persistent English-input instructions that are announced again on IME composition. Codex added static social metadata and a three-sentence no-script summary whose counts are rendered at build time from the active ranked index, using the captured g3 image. Codex then added the verbatim YAML manager memo to each proctor round, paired it with the unchanged agent report, added the user-supplied rule line, and showed the full memo on both sets of chore cards.
 
 - `packages/site/src/human/machine/ExamStage.tsx`
 - `packages/site/src/human/machine/examstage-queue.test.tsx`
@@ -16,6 +16,13 @@ Codex separated human keyboard delivery from action accounting: each character i
 - `packages/site/index.html`
 - `packages/site/vite.config.ts`
 - `packages/site/public/social/g3-hall-1600x900.png` (existing captured asset)
+- `packages/site/src/proctor/data.ts`
+- `packages/site/src/proctor/Proctor.tsx`
+- `packages/site/src/routes/NightShift.tsx`
+- `packages/site/src/routes/NightShift.css`
+- `packages/site/src/human/pick/Picker.tsx`
+- `packages/site/src/human/pick/pick.css`
+- `scripts/build-proctor-data.ts`
 
 ## Redesign 02
 

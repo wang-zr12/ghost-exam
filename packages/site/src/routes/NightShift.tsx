@@ -89,7 +89,7 @@ export function NightShift(): React.JSX.Element {
     </section>
     <section id="turn" className="section level-select" aria-labelledby="level-title">
       <p className="night-kicker">The next shift is yours.</p><h2 id="level-title">Pick a chore. Beat the agents.</h2>
-      <div className="level-memos">{data.tasks.map((task, i) => <Link className="level-memo" style={{ '--tilt': `${i % 2 ? 1.3 : -1.1}deg` } as React.CSSProperties} to={`/exam/${task.id}`} key={task.id}><i aria-hidden="true"/><span className="level-number">CHORE {task.id.slice(1)}</span><h3>{chores[task.id]}</h3><p>{task.memo.split('\n').filter(line => line.trim() && !/^(TO:|FROM:|RE:)/.test(line))[0]}</p><strong>AGENTS: {task.passed}/{task.total}</strong><span>Work this shift →</span></Link>)}</div>
+      <div className="level-memos">{data.tasks.map((task, i) => <Link className="level-memo" style={{ '--tilt': `${i % 2 ? 1.3 : -1.1}deg` } as React.CSSProperties} to={`/exam/${task.id}`} key={task.id}><i aria-hidden="true"/><span className="level-number">CHORE {task.id.slice(1)}</span><h3>{chores[task.id]}</h3><pre className="level-memo__body">{task.memo}</pre><strong>AGENTS: {task.passed}/{task.total}</strong><span>Work this shift →</span></Link>)}</div>
     </section>
     <aside className="night-amendment"><p><strong>One was on us.</strong> In the first version of chore 5, our keyboard bridge ended 12 of 18 shifts when an agent typed several lines at once. We fixed it, ran all 18 again, and kept both sets.</p><Link to="/results#editor-amendment">Read the amendment →</Link></aside>
   </div>;

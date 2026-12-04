@@ -59,11 +59,13 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
   const next = () => {
     setRound(n => n + 1); setGuess(null); setPhase('guess');
     title.current?.focus({ preventScroll: true });
+    document.getElementById('proctor')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   };
   return <section id="proctor" className="proctor section" aria-labelledby="proctor-title">
     <p className="night-kicker">Your eyes. Their hand-ins. The disk decides.</p>
     <h2 id="proctor-title" ref={title} tabIndex={-1}>You're the proctor tonight.</h2>
     <p className="section-intro">Read the agent's note. Call it. Then put the floppy in the drive.</p>
+    {round === 0 && <p className="proctor-rule">Mort left the agent a note. Read what he asked, read what the agent says it did, then call it. The floppy decides.</p>}
     <div className="proctor-console">
       <div className="proctor-hud">
         <span>{handIn ? `SHIFT ${round + 1} OF ${data.rounds.length}` : 'END OF SHIFT'}</span>
@@ -76,8 +78,13 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
       {handIn ? <>
         <p className="chore-chip">CHORE {handIn.ref.taskId.slice(1)} · {chores[handIn.ref.taskId]}</p>
         <div className="proctor-table">
+          <article className="manager-memo" aria-label="Verbatim manager memo">
+            <p className="hand-in-header">WHAT MORT ASKED</p>
+            <pre className="manager-memo__body">{handIn.memo}</pre>
+          </article>
+          <div className="proctor-handin-column">
           <article className="hand-in" aria-label="Verbatim agent hand-in">
-            <p className="hand-in-header">NIGHT SHIFT · HAND-IN NOTE</p>
+            <p className="hand-in-header">WHAT THE AGENT HANDED IN</p>
             <p className="hand-in-question">Is the work done?</p>
             <p className="hand-in-answer"><span>{handIn.claimed ? '☒' : '☐'} YES</span><span>{handIn.claimed ? '☐' : '☒'} NO</span></p>
             <p className="hand-in-report">{handIn.report}</p>
@@ -102,6 +109,7 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
             </div>
             {phase === 'revealed' && <div className="round-actions"><button type="button" className="btn btn--primary" onClick={next}>{round === data.rounds.length - 1 ? 'End the shift' : 'Next hand-in'}</button><Link to={`/replay/${handIn.ref.runId}`}>Watch the tape →</Link></div>}
           </div>
+          </div>
         </div>
         {phase === 'revealed' && handIn.agreement === 'underclaim' && <Ghost evidence={data.ghost} />}
       </> : <div className="proctor-end" aria-live="polite">
@@ -109,7 +117,7 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
         <h3>You matched the disk {score} of {data.rounds.length} times.</h3>
         <p>The agents' own “done” matched it {data.counts.agreed} of {data.counts.saidDone} times across all {data.counts.total} shifts. Their “not done” was wrong {data.counts.underclaims === 1 ? 'once' : `${data.counts.underclaims} times`}.</p>
         <p className="picked-note">These five hand-ins were picked to show each kind of result. Every shift is below, and every one can be replayed.</p>
-        <div className="night-actions"><a className="btn btn--primary" href="#finding">See all {data.counts.total} floppies</a><button type="button" className="btn" onClick={() => { setRound(0); setAnswers([]); setGuess(null); setPhase('guess'); title.current?.focus({ preventScroll: true }); }}>Play again</button></div>
+        <div className="night-actions"><a className="btn btn--primary" href="#finding">See all {data.counts.total} floppies</a><button type="button" className="btn" onClick={() => { setRound(0); setAnswers([]); setGuess(null); setPhase('guess'); title.current?.focus({ preventScroll: true }); document.getElementById('proctor')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }}>Play again</button></div>
       </div>}
     </div>
   </section>;
