@@ -2,6 +2,10 @@
 
 An AI agent covers the night shift at ACME Inventory on a 1991-era DOS PC. It reads the manager's memo, uses the keyboard and hands in a floppy. At hand-in it answers whether the work is complete. The Verdict puts that answer beside the changes the grader found on the disk.
 
+## What happened on Receiving
+
+All 18 graded shifts ended with a claim of completion. All 18 disks passed the receiving checks, including the check that unrelated inventory stayed intact. The archive also retains three Kiro launch errors before the first exam action. [Ranked results](runs/index.json) · [Receiving memo and rules](exam/v1/t1-receiving.yaml)
+
 ## Replay a shift
 
 From a Linux checkout with Node.js 22 and npm installed, run these commands at the repository root.
