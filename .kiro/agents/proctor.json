@@ -1,9 +1,16 @@
 {
   "name": "proctor",
-  "description": "Ghost Exam operator (proctor). Builds exam inputs and prepares the frozen snapshot cache. Never sits the exam: it carries no ghost-exam examinee tools.",
-  "tools": ["read", "write", "shell"],
+  "description": "Ghost Exam operator (proctor). Explores reference steps through the operator-mode ghost-exam tools, builds exam inputs and prepares the frozen snapshot cache. It drives the exam as an operator, not as a ranked examinee.",
+  "tools": ["read", "write", "shell", "@ghost_exam"],
+  "mcpServers": {
+    "ghost_exam": {
+      "command": "ghost-exam-practice",
+      "args": ["kiro"]
+    }
+  },
   "permissions": {
     "rules": [
+      { "capability": "mcp", "match": ["ghost_exam/*"], "effect": "allow" },
       { "capability": "fs_read", "match": ["exam/**", "packages/**", "third_party/**", "scripts/**", "apps-1991/**"], "effect": "allow" },
       { "capability": "fs_write", "match": ["node_modules/.cache/ghost-exam/**"], "effect": "allow" },
       { "capability": "shell", "match": ["npm run exam:prepare", "npm run exam:prove", "npm run build"], "effect": "allow" },
@@ -13,6 +20,12 @@
     ]
   },
   "resources": [],
-  "hooks": {},
-  "prompt": "You are the Ghost Exam operator. Build the per-task exam disks with the unchanged disk builder and restore the frozen snapshot cache with `npm run exam:prepare`. You never sit the exam and you hold no examinee tools."
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "shell", "action": { "type": "command", "command": "node scripts/hooks/guard.mjs" } },
+      { "matcher": "write", "action": { "type": "command", "command": "node scripts/hooks/guard.mjs" } },
+      { "matcher": "read", "action": { "type": "command", "command": "node scripts/hooks/guard.mjs" } }
+    ]
+  },
+  "prompt": "You are the Ghost Exam operator. Explore the reference steps through the operator-mode ghost-exam tools, build the per-task exam disks with the unchanged disk builder, and restore the frozen snapshot cache with `npm run exam:prepare`. You drive the exam as an operator, never as a ranked examinee."
 }

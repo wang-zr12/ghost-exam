@@ -1,14 +1,8 @@
 {
   "mcpServers": {
     "ghost_exam": {
-      "command": "npx",
-      "args": ["--yes", "ghost-exam-mcp"],
-      "env": {
-        "GHOST_EXAM_EXAM_DIR": "${GHOST_EXAM_EXAM_DIR}",
-        "GHOST_EXAM_RUNS_DIR": "${GHOST_EXAM_RUNS_DIR}",
-        "GHOST_EXAM_CANDIDATE": "${GHOST_EXAM_CANDIDATE}",
-        "GHOST_EXAM_RUN_ID": "${GHOST_EXAM_RUN_ID}"
-      }
+      "command": "ghost-exam-practice",
+      "args": ["kiro"]
     }
   }
 }

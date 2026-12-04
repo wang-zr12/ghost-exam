@@ -2,25 +2,26 @@
 
 This Power lets you sit the Ghost Exam locally. It connects your agent to the
 `ghost_exam` MCP server, which boots a 1991-era PC (DOS on v86) that you drive by
-reading the screen and pressing keys. It needs no API key and no repository
-checkout: it runs in a working directory you choose, outside any repository.
+reading the screen and pressing keys. It needs no API key.
 
 ## Before you start
 
-Pick a working directory outside any repository tree and point the server at it.
-The server reads the frozen exam tasks and writes its trace under directories you
-set with environment variables:
+Install the Power from a Ghost Exam checkout you have built, with the
+`ghost-exam-practice` command on your `PATH`:
 
-- `GHOST_EXAM_EXAM_DIR` — the frozen exam task directory (`exam/v1`).
-- `GHOST_EXAM_RUNS_DIR` — where the server writes the trace. Choose a path
-  **outside** any repository, for example `~/ghost-exam-runs`.
-- `GHOST_EXAM_CANDIDATE` — a small JSON identity, for example
-  `{"kind":"human","harness":"browser","harnessVersion":"local","model":"none","label":"practice"}`.
-- `GHOST_EXAM_RUN_ID` — any run id, for example `practice-1`.
-- `GHOST_EXAM_TASK` — the task to practice, for example `t1`. Setting this runs a
-  single locked task, so you see exactly the seven exam tools.
+```sh
+git clone <ghost-exam-repo> ghost-exam && cd ghost-exam
+npm ci && npm run build && export PATH="$PWD/scripts:$PATH"
+kiro-cli powers install "$PWD/power/ghost-exam"
+```
 
-No variable holds a secret. The Power never reads `.env` and never needs a key.
+Then start Kiro from a fresh working directory **outside** the checkout, with
+that `PATH` inherited. The Power declares the `ghost_exam` server by the
+`ghost-exam-practice kiro --assigned` command, which locks a single practice
+task (default `t1`) so you see exactly the seven exam tools. The wrapper mints a
+unique run id and writes the trace to an external practice directory on its own;
+you set no environment variable and no path by hand. No variable holds a secret,
+and the Power never reads `.env`.
 
 ## Sitting the exam
 

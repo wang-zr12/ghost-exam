@@ -14,8 +14,10 @@ Scope and ownership notes (binding):
   "Bring your own agent" install docs. Touch only the paths a task names.
 - `Runner_Launch` (`packages/runner/src/harness/kiro.ts`: `buildExamineeAgentConfig`,
   `buildKiroLaunch`) is the single source of truth for runtime isolation. Mirror it; never
-  redefine it. The `Examinee_Prompt` (`packages/runner/prompts/examinee-v1.md`) and the MCP
-  tool interface are byte-for-byte unchanged (Out-of-scope 2).
+  redefine it. The tracked configs launch the installed `scripts/ghost-exam-practice` command
+  on `PATH` (no published npm package, no npx download, no env interpolation). The
+  `Examinee_Prompt` (`packages/runner/prompts/examinee-v1.md`) and the MCP tool interface are
+  byte-for-byte unchanged (Out-of-scope 2).
 - The operator fix touches **operator mode only**. Harness mode keeps its locked single-task
   behaviour (task id from `GHOST_EXAM_TASK`, seven tools, no `list_tasks`), so the ranked
   protocol is unchanged.
@@ -63,19 +65,23 @@ Scope and ownership notes (binding):
 
 - [x] 2.1 Examinee agent `.kiro/agents/examinee.json`
   - Author the config as a static mirror of `buildExamineeAgentConfig`'s output:
-    `tools: ["@ghost_exam"]` only (no built-in tool name); `mcpServers.ghost_exam` declared by
-    **portable launch** (no private absolute path); `permissions.rules` = `allow mcp
-    ghost_exam/*`, `deny fs_read **`, `deny fs_write **`, `deny shell *` (fail closed);
-    `resources: []`, `hooks: {}`, `prompt: ""`. Add a comment pointer to
-    `packages/runner/src/harness/kiro.ts` as the source of truth. Handle no credential.
+    `tools: ["@ghost_exam"]` only (no built-in tool name); `mcpServers.ghost_exam` launched by
+    the installed Practice_Command (`command: "ghost-exam-practice"`, `args: ["kiro",
+    "--assigned"]`; no private absolute path, no npx, no env interpolation);
+    `permissions.rules` = `allow mcp ghost_exam/*`, `deny fs_read **`, `deny fs_write **`,
+    `deny shell *` (fail closed); `resources: []`, `hooks: {}`, `prompt: ""`. Add a comment
+    pointer to `packages/runner/src/harness/kiro.ts` as the source of truth. Handle no
+    credential.
   - _Requirements: R1.1–R1.7, R5.1, R5.3_
 
 - [x] 2.2 Proctor agent `.kiro/agents/proctor.json`
-  - Author a separate config from the examinee: does **not** expose the seven `Examinee_Tools`
-    as an examinee would; `fs_read`/`fs_write`/`shell` granted only to the explicit, scoped
-    paths and commands the operator needs to build disks and run `npm run exam:prepare`, never
-    `**` / `*`. The examinee carries no proctor capability and the proctor carries no examinee
-    tool set.
+  - Author a separate config from the examinee: holds the ghost-exam tools in **operator mode**
+    (`@ghost_exam` via `ghost-exam-practice kiro`, without `--assigned`) to explore reference
+    steps, never as a locked ranked examinee; `fs_read`/`fs_write`/`shell` granted only to the
+    explicit, scoped paths and commands the operator needs to build disks and run
+    `npm run exam:prepare`, never `**` / `*`, with fail-closed deny rules after; carries the
+    workspace integrity guard hook (`scripts/hooks/guard.mjs` PreToolUse for shell/write/read,
+    as the builder config relies on). The examinee carries no proctor capability.
   - _Requirements: R2.1–R2.3_
 
 - [x] 2.3 Agent-config format and isolation tests
@@ -90,30 +96,38 @@ Scope and ownership notes (binding):
 ## 3. Workspace MCP config
 
 - [x] 3.1 `.kiro/settings/mcp.json` for the local operator
-  - Declare the `ghost_exam` server for local operator use by portable launch; direct runs to
-    an `External_Run_Dir` outside the repository tree via `GHOST_EXAM_RUNS_DIR`. Add no task id
-    (operator mode) and alter no ranked input or MCP tool interface. Mirror the env contract
-    (`GHOST_EXAM_EXAM_DIR`, `GHOST_EXAM_RUNS_DIR`, `GHOST_EXAM_CANDIDATE`, `GHOST_EXAM_RUN_ID`),
-    omitting `GHOST_EXAM_TASK`.
+  - Declare the `ghost_exam` server for local operator use by the installed Practice_Command
+    (`command: "ghost-exam-practice"`, `args: ["kiro"]`, operator mode). The wrapper mints a
+    unique run id and directs the trace to an `External_Run_Dir` outside the repository tree on
+    its own; the config carries no task id, no env interpolation and no npx download, and
+    alters no ranked input or MCP tool interface.
   - _Requirements: R3.1–R3.3_
 
 ## 4. Installable local Ghost Exam Power
 
 - [x] 4.1 Power bundle under `power/ghost-exam/`
-  - Create `plugin.json` (Power manifest: name, version, description, entry references, per the
-    Kiro Power format); `mcp.json` declaring `ghost_exam` so the examinee sees only the seven
-    `Examinee_Tools` (`list_tasks` is operator-only, not an examinee tool); `dev.kiro/
-    INSTRUCTIONS.md` (how an operator starts a local practice exam, reads the `start_exam`
-    memo, and submits); `steering/operating-dos.md` (the DOS-machine operating facts the
-    operator needs — screen-only + keyboard, chunked typing — copied from the steering doc).
-  - Run in an `External_Run_Dir`, require no checkout, handle no credential, reference no
-    `.env` or key env var, and carry no private absolute path.
+  - Create `plugin.json` (Kiro plugin manifest: `$schema`
+    `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`, `name`, `version`,
+    `description`, `author` `{ "name": "Ghost Exam contributors" }`, `keywords`
+    `["dos","legacy","terminal","exam"]`; no invented `mcp`/`steering`/`instructions` keys);
+    `mcp.json` (standard `$schema` ending `mcp.schema.json`, `ghost_exam` with `type: "stdio"`
+    launched by `ghost-exam-practice kiro --assigned`, so the examinee sees only the seven
+    `Examinee_Tools`; `list_tasks` is operator-only); `dev.kiro/INSTRUCTIONS.md` (how an
+    operator starts a local practice exam, reads the `start_exam` memo, and submits);
+    `dev.kiro/steering/operating-dos.md` (the DOS-machine operating facts the operator needs —
+    screen-only + keyboard, chunked typing — copied from the steering doc).
+  - Run in an `External_Run_Dir` from a built checkout with `ghost-exam-practice` on `PATH`,
+    handle no credential, reference no `.env` or key env var, and carry no private absolute
+    path, no npx download and no env interpolation.
   - _Requirements: R4.1–R4.4_
 
 - [x] 4.2 Three-line install and Claude Code connection docs
-  - Add to the README and the "Bring your own agent" docs a three-line install for the Power
-    and a Claude Code connection procedure, running against an `External_Run_Dir` with no
-    repository checkout and no credential.
+  - Add to the README and the "Bring your own agent" docs the three-line install for the Power
+    (`git clone … && cd`; `npm ci && npm run build && export PATH="$PWD/scripts:$PATH"`;
+    `kiro-cli powers install "$PWD/power/ghost-exam"`) and a Claude Code connection procedure
+    (`ghost-exam-practice claude-code --assigned`), run from a fresh external directory that
+    inherits the `PATH`, with no published npm package and no credential. Do not claim a
+    checkout is unnecessary.
   - _Requirements: R4.5_
 
 ## 5. Validation and guards
@@ -126,8 +140,8 @@ Scope and ownership notes (binding):
 
 - [x] 5.2 No-private-path guard
   - Write a guard test asserting no tracked config under `.kiro/` or `power/` contains a
-    machine-specific absolute path (Portability). Include the examinee agent, workspace MCP
-    config and Power `mcp.json`.
+    machine-specific absolute path, an `npx` call or `${VAR}` env interpolation (Portability).
+    Include the examinee and proctor agents, the workspace MCP config and the Power configs.
   - _Requirements: design "Portability"; R5.1_
 
 - [x] 5.3 Real local `start_exam` (`@slow`, R5.2)

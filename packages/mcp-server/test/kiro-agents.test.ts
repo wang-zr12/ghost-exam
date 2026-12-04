@@ -71,10 +71,18 @@ describe("examinee agent config (R1, R5.1, R5.3)", () => {
     }
   });
 
-  it("R1.1 declares ghost_exam as its only MCP server", () => {
+  it("R1.1 declares ghost_exam as its only MCP server, launched by the installed local command", () => {
     const cfg = readJson(EXAMINEE);
-    const servers = cfg.mcpServers as Record<string, unknown>;
+    const servers = cfg.mcpServers as Record<string, { command?: string; args?: string[]; env?: unknown }>;
     expect(Object.keys(servers)).toEqual(["ghost_exam"]);
+    // Portable launch: the installed local command on PATH, assigned mode, no
+    // env interpolation and no npx download.
+    expect(servers.ghost_exam.command).toBe("ghost-exam-practice");
+    expect(servers.ghost_exam.args).toEqual(["kiro", "--assigned"]);
+    expect(servers.ghost_exam.env).toBeUndefined();
+    const text = readFileSync(resolve(REPO_ROOT, EXAMINEE), "utf8");
+    expect(text).not.toContain("npx");
+    expect(text).not.toContain("${");
   });
 
   it("R1.3 grants mcp only to ghost_exam/* and denies fs_read, fs_write and shell (fail closed)", () => {
@@ -140,16 +148,33 @@ describe("proctor agent config (R2)", () => {
     expect(proctor.name).not.toBe("examinee");
   });
 
-  it("R2.2 does not expose the examinee ghost-exam tools and the examinee carries no proctor capability", () => {
+  it("R2.2 exposes the ghost-exam tools in operator mode, not as a locked examinee, and the examinee carries no proctor capability", () => {
     const proctor = readJson(PROCTOR);
-    expect(proctor.tools).not.toContain("@ghost_exam");
-    // The proctor has no mcpServers entry for ghost_exam.
-    expect(proctor.mcpServers ?? {}).toEqual({});
+    // The proctor explores reference steps through the operator-mode ghost-exam
+    // tools: it declares @ghost_exam launched without --assigned (operator mode),
+    // so it is not a locked ranked examinee.
+    expect(proctor.tools).toContain("@ghost_exam");
+    const servers = proctor.mcpServers as Record<string, { command?: string; args?: string[] }>;
+    expect(Object.keys(servers)).toEqual(["ghost_exam"]);
+    expect(servers.ghost_exam.command).toBe("ghost-exam-practice");
+    expect(servers.ghost_exam.args).toEqual(["kiro"]);
+    expect(servers.ghost_exam.args).not.toContain("--assigned");
 
     const examinee = readJson(EXAMINEE);
     // The examinee has no shell / write built-ins the proctor needs.
     for (const name of ["shell", "write", "read"]) {
       expect((examinee.tools as string[])).not.toContain(name);
+    }
+  });
+
+  it("R2.3 carries the workspace integrity guard hook (mirrors the builder protection)", () => {
+    const proctor = readJson(PROCTOR);
+    const hooks = proctor.hooks as { PreToolUse?: Array<{ matcher?: string; action?: { command?: string } }> };
+    const pre = hooks.PreToolUse ?? [];
+    for (const matcher of ["shell", "write", "read"]) {
+      const entry = pre.find((h) => h.matcher === matcher);
+      expect(entry, `PreToolUse guard for ${matcher}`).toBeDefined();
+      expect(entry!.action?.command).toContain("scripts/hooks/guard.mjs");
     }
   });
 
@@ -179,47 +204,70 @@ describe("proctor agent config (R2)", () => {
 });
 
 describe("workspace MCP config (R3)", () => {
-  it("R3.1 R3.3 declares the ghost_exam server and omits GHOST_EXAM_TASK (operator mode)", () => {
+  it("R3.1 R3.3 declares the ghost_exam server by the installed local command in operator mode", () => {
     const cfg = readJson(".kiro/settings/mcp.json");
-    const servers = cfg.mcpServers as Record<string, { env?: Record<string, string> }>;
+    const servers = cfg.mcpServers as Record<string, { command?: string; args?: string[]; env?: unknown }>;
     expect(Object.keys(servers)).toEqual(["ghost_exam"]);
-    expect(servers.ghost_exam.env).toBeDefined();
-    expect(Object.keys(servers.ghost_exam.env!)).not.toContain("GHOST_EXAM_TASK");
-    // It directs runs to an external run dir via GHOST_EXAM_RUNS_DIR.
-    expect(Object.keys(servers.ghost_exam.env!)).toContain("GHOST_EXAM_RUNS_DIR");
+    // Operator mode: the practice command without --assigned, so list_tasks is
+    // available and the operator chooses the task.
+    expect(servers.ghost_exam.command).toBe("ghost-exam-practice");
+    expect(servers.ghost_exam.args).toEqual(["kiro"]);
+    expect(servers.ghost_exam.args).not.toContain("--assigned");
+    // No env interpolation and no npx download: the wrapper sets the run dir to
+    // an external practice directory on its own.
+    expect(servers.ghost_exam.env).toBeUndefined();
+    const text = readFileSync(resolve(REPO_ROOT, ".kiro/settings/mcp.json"), "utf8");
+    expect(text).not.toContain("npx");
+    expect(text).not.toContain("${");
   });
 });
 
 describe("local Ghost Exam Power bundle (R4)", () => {
-  it("R4.1 includes plugin.json, mcp.json, dev.kiro/INSTRUCTIONS.md and steering/operating-dos.md", () => {
+  it("R4.1 includes plugin.json, mcp.json, dev.kiro/INSTRUCTIONS.md and dev.kiro/steering/operating-dos.md", () => {
     for (const rel of [
       "plugin.json",
       "mcp.json",
       "dev.kiro/INSTRUCTIONS.md",
-      "steering/operating-dos.md",
+      "dev.kiro/steering/operating-dos.md",
     ]) {
       expect(existsSync(resolve(REPO_ROOT, POWER_DIR, rel)), `${rel} exists`).toBe(true);
     }
   });
 
-  it("R5.1 plugin.json parses and carries name, version and description", () => {
+  it("R5.1 plugin.json matches the Kiro plugin manifest schema and drops invented keys", () => {
     const manifest = readJson(`${POWER_DIR}/plugin.json`);
-    expect(typeof manifest.name).toBe("string");
+    expect(manifest.$schema).toBe(
+      "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    );
+    expect(manifest.name).toBe("ghost-exam");
     expect(typeof manifest.version).toBe("string");
     expect(typeof manifest.description).toBe("string");
+    expect(manifest.author).toEqual({ name: "Ghost Exam contributors" });
+    expect(manifest.keywords).toEqual(["dos", "legacy", "terminal", "exam"]);
+    // The invented mcp/steering/instructions manifest keys are gone.
+    for (const key of ["mcp", "steering", "instructions"]) {
+      expect(manifest[key], `plugin.json must not carry ${key}`).toBeUndefined();
+    }
   });
 
-  it("R4.2 mcp.json declares the ghost_exam server and exposes only the seven examinee tools (GHOST_EXAM_TASK locks a single task, dropping list_tasks)", () => {
+  it("R4.2 mcp.json uses the standard stdio schema and the assigned practice command (seven examinee tools, no list_tasks)", () => {
     const cfg = readJson(`${POWER_DIR}/mcp.json`);
-    const servers = cfg.mcpServers as Record<string, { env?: Record<string, string> }>;
+    expect((cfg.$schema as string).endsWith("mcp.schema.json")).toBe(true);
+    const servers = cfg.mcpServers as Record<string, { type?: string; command?: string; args?: string[]; env?: unknown }>;
     expect(Object.keys(servers)).toEqual(["ghost_exam"]);
-    // Setting GHOST_EXAM_TASK puts the server in harness mode, so list_tasks is
-    // never registered and the examinee sees exactly the seven exam tools.
-    expect(Object.keys(servers.ghost_exam.env!)).toContain("GHOST_EXAM_TASK");
+    expect(servers.ghost_exam.type).toBe("stdio");
+    // Assigned mode locks a single task, so list_tasks is never registered and
+    // the examinee sees exactly the seven exam tools.
+    expect(servers.ghost_exam.command).toBe("ghost-exam-practice");
+    expect(servers.ghost_exam.args).toEqual(["kiro", "--assigned"]);
+    expect(servers.ghost_exam.env).toBeUndefined();
+    const text = readFileSync(resolve(REPO_ROOT, POWER_DIR, "mcp.json"), "utf8");
+    expect(text).not.toContain("npx");
+    expect(text).not.toContain("${");
   });
 
   it("R4.4 the Power references no credential or key env var", () => {
-    for (const rel of ["plugin.json", "mcp.json", "dev.kiro/INSTRUCTIONS.md", "steering/operating-dos.md"]) {
+    for (const rel of ["plugin.json", "mcp.json", "dev.kiro/INSTRUCTIONS.md", "dev.kiro/steering/operating-dos.md"]) {
       const text = readFileSync(resolve(REPO_ROOT, POWER_DIR, rel), "utf8");
       for (const key of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "KIRO_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"]) {
         expect(text, `${rel} has no ${key}`).not.toContain(key);

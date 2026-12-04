@@ -27,9 +27,9 @@ const TRACKED_CONFIGS = [
 
 /**
  * Patterns that name a machine-specific absolute path. These match the common
- * home / mount / drive roots; a portable config uses a package-local bin
- * (`npx ghost-exam-mcp`) or an env placeholder (`${GHOST_EXAM_RUNS_DIR}`),
- * neither of which matches.
+ * home / mount / drive roots; a portable config uses the installed local
+ * command (`ghost-exam-practice`), which resolves on PATH and matches none of
+ * these.
  */
 const PRIVATE_PATH_PATTERNS: Array<{ name: string; re: RegExp }> = [
   { name: "unix home", re: /\/home\/[A-Za-z0-9._-]+\// },
@@ -45,6 +45,14 @@ describe("no private absolute paths in tracked configs (Portability, R5.1)", () 
       for (const { name, re } of PRIVATE_PATH_PATTERNS) {
         expect(re.test(text), `${rel} must not contain a ${name} path`).toBe(false);
       }
+    });
+
+    it(`R5.1 ${rel} uses the installed local command, not npx or env interpolation`, () => {
+      const text = readFileSync(resolve(REPO_ROOT, rel), "utf8");
+      // The release ships the executable `ghost-exam-practice` on PATH. No
+      // unpublished npm package via npx, no download, no `${VAR}` interpolation.
+      expect(text, `${rel} must not call npx`).not.toContain("npx");
+      expect(text, `${rel} must not use env interpolation`).not.toContain("${");
     });
   }
 });
