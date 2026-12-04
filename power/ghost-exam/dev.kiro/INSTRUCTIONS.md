@@ -10,7 +10,7 @@ Install the Power from a Ghost Exam checkout you have built, with the
 `ghost-exam-practice` command on your `PATH`:
 
 ```sh
-git clone <ghost-exam-repo> ghost-exam && cd ghost-exam
+git clone https://github.com/wang-zr12/ghost-exam.git ghost-exam && cd ghost-exam
 npm ci && npm run build && export PATH="$PWD/scripts:$PATH"
 kiro-cli powers install "$PWD/power/ghost-exam"
 ```

@@ -298,6 +298,25 @@ export const claimQuestion = {
   cancel: "Keep working",
 } as const;
 
+// The post-verdict scorecard, verbatim from docs/copy/copy-deck.md §`scorecard`.
+// `vsModels` is templated with the task title at render time. Column labels
+// reuse the leaderboard/verdict words (score, checks); the dash for a candidate
+// that did not sit this task comes from `data/format.ts` (NOT_RUN_DASH), never
+// typed here, and no result or count lives in this module.
+export const scorecard = {
+  title: "Your shift",
+  vsModels: (taskTitle: string): string => `You vs the agents on ${taskTitle}`,
+  // The visitor-row label and the "not on the leaderboard" note (R11.5).
+  localRunNote: "local run, not on the leaderboard",
+  cols: {
+    agent: "Agent",
+    checks: "Checks",
+    score: "Score",
+    time: "Time",
+    actions: "Actions",
+  },
+} as const;
+
 export const mobileNotice = {
   title: "Best on a keyboard",
   body:

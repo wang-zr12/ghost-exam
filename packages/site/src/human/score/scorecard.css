@@ -1,0 +1,85 @@
+/* The post-verdict scorecard: the visitor's own row next to every candidate's
+   result on this task. Values match the design system tokens; no new values are
+   invented here. The visitor row is marked (not colored as a status) so it
+   reads as a local human run that is not on the leaderboard. */
+
+.sc {
+  width: 100%;
+  max-width: 1312px;
+  margin: 0 auto;
+}
+
+.sc__title {
+  font-size: var(--fs-20);
+  font-weight: 600;
+  color: var(--bone);
+  margin: 0;
+}
+
+.sc__sub {
+  font-size: var(--fs-14);
+  color: var(--bone-2);
+  margin: var(--space-4) 0 var(--space-16);
+}
+
+.sc__scroll {
+  width: 100%;
+}
+
+.sc__grid {
+  width: auto;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.sc__th {
+  text-align: left;
+  padding: var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--line);
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.sc__cell {
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-14);
+  color: var(--bone-2);
+}
+
+.sc__cell--agent {
+  color: var(--bone);
+  white-space: nowrap;
+}
+
+.sc__name {
+  font-weight: 600;
+}
+
+/* The local-run label on the visitor's row: a quiet, bordered (dashed) tag, the
+   same "human run, not on the leaderboard" treatment the dataset uses for a
+   human. It carries a word, not just a color. */
+.sc__note {
+  display: inline-block;
+  margin-left: var(--space-8);
+  padding: 2px var(--space-8);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-mark);
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.sc__row--visitor {
+  background: var(--ink-3);
+}
+
+.sc__row:hover {
+  background: var(--ink-3);
+}

@@ -14,7 +14,7 @@ run never touches the committed dataset.
 Clone, build, put the command on `PATH`, and install the Power:
 
 ```sh
-git clone <ghost-exam-repo> ghost-exam && cd ghost-exam
+git clone https://github.com/wang-zr12/ghost-exam.git ghost-exam && cd ghost-exam
 npm ci && npm run build && export PATH="$PWD/scripts:$PATH"
 kiro-cli powers install "$PWD/power/ghost-exam"
 ```
