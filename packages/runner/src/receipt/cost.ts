@@ -51,14 +51,24 @@
 //     reads, 5-minute writes and 1-hour writes, optionally broken out per
 //     request — it passes that as an optional `accounting` argument used solely
 //     for a better price. The merged `tokens` representation on the receipt is
-//     unchanged. With `accounting`, reads bill at the cache-read rate and 5m
-//     writes at the 5m-write rate; the price table carries no 1-hour write rate,
-//     so any 1h-write tokens leave the request unpriceable (null) — a missing
+//     unchanged. With `accounting`, reads bill at the cache-read rate, 5m writes
+//     at the 5m-write rate and 1h writes at the published 1h-write rate carried
+//     in the price entry's optional `cacheWrite1hPerMTok`; a 1h write with no 1h
+//     rate in the entry still leaves the request unpriceable (null) — a missing
 //     TTL rate stays null when it matters, never a guess. For Haiku the provider
 //     charges a higher tier above 100K input tokens per REQUEST; the table holds
 //     only the short rates, so a request whose input side exceeds 100K prices to
 //     null, while two short requests whose SUM exceeds 100K each stay priceable
 //     because the threshold is per request (opus/sonnet have no such tier).
+//
+//     When the per-request accounting also carries a measured final aggregate
+//     output (`finalAggregateOutputTokens`) and every request prices at the same
+//     tier (so none is null and none crosses the Haiku threshold), the output is
+//     charged once on that aggregate at the common output rate. This matches the
+//     real CLI, whose final `result.usage` output can exceed the sum of the
+//     fragmented per-message assistant outputs even as the input side reconciles
+//     exactly. With mixed tiers or uncertain output attribution the field is
+//     left null and the per-request output sum is used instead.
 //
 //   - Unknown convention ("unknown", e.g. kiro or any harness without published
 //     per-token reporting semantics): null, never a guessed figure.
@@ -113,9 +123,20 @@ export interface AnthropicRequestUsage {
 //   - `appliesLongInputThreshold` marks a model (Haiku 5.5) whose input side
 //     above the threshold is a higher tier the short-rate table cannot price;
 //     opus/sonnet set it false.
+//   - `finalAggregateOutputTokens`, when present, is the measured final
+//     aggregate output from the real CLI result. A harness that fragments
+//     per-message assistant usage can leave each request's `outputTokens` below
+//     the true total while the input side (input / read / 5m / 1h) reconciles
+//     exactly against the final usage. When the parser sets this AND every
+//     request prices at the same tier (so none is null and no request crosses
+//     the Haiku threshold), the output is charged once at the common rate on the
+//     measured aggregate rather than on the fragmented per-request sum. It is
+//     left null whenever tiers are mixed or output attribution is uncertain, so
+//     those cases keep the per-request output sum.
 export interface AnthropicAccounting {
   readonly requests: readonly AnthropicRequestUsage[];
   readonly appliesLongInputThreshold: boolean;
+  readonly finalAggregateOutputTokens?: number | null;
 }
 
 export function apiEquivalentUsd(
@@ -205,35 +226,56 @@ function anthropicAggregateUsd(
 
 // Price the reconciled per-request accounting: the sum of each request priced
 // independently, so the Haiku per-request threshold applies per request.
+//
+// When `finalAggregateOutputTokens` is supplied, the input side (input, reads,
+// 5m and 1h writes) is still summed per request, but the output is charged once
+// on the measured aggregate at the common output rate instead of on the summed
+// fragmented per-request output. This holds only once every request prices (no
+// null) at the same tier: a null from any request (missing count, a 1h write
+// with no 1h rate, or a Haiku request over the threshold) makes the whole run
+// unpriceable, so a non-null total guarantees a single short tier. If the field
+// is absent (mixed tiers or uncertain output attribution), the per-request
+// output sum is used, exactly as before.
 function anthropicAccountingUsd(
   accounting: AnthropicAccounting,
   priceEntry: PriceEntry,
 ): number | null {
-  let total = 0;
+  const useAggregateOutput =
+    accounting.finalAggregateOutputTokens != null;
+  let inputSideTotal = 0;
+  let perRequestOutputTotal = 0;
   for (const req of accounting.requests) {
-    const one = anthropicRequestUsd(
+    const parts = anthropicRequestParts(
       req,
       priceEntry,
       accounting.appliesLongInputThreshold,
     );
-    if (one === null) {
+    if (parts === null) {
       return null;
     }
-    total += one;
+    inputSideTotal += parts.inputSideUsd;
+    perRequestOutputTotal += parts.outputUsd;
   }
-  return nonNegative(total / PER_MILLION);
+  const outputTotal = useAggregateOutput
+    ? accounting.finalAggregateOutputTokens! * priceEntry.outputPerMTok
+    : perRequestOutputTotal;
+  return nonNegative((inputSideTotal + outputTotal) / PER_MILLION);
 }
 
-// Price one Anthropic request. Any needed count reported as null is unknown.
-// A 1-hour ephemeral write has no rate in the price table, so a request with any
-// 1h-write tokens is unpriceable (a missing TTL rate stays null when it matters).
-// For a model with the long-input tier (Haiku), a request whose input side
-// exceeds the threshold needs long-tier rates the table does not hold -> null.
-function anthropicRequestUsd(
+// Price one Anthropic request, split into its input-side cost and its output
+// cost (both in per-million units, divided by PER_MILLION by the caller) so the
+// caller can substitute a measured aggregate output for the per-request sum.
+// Any needed count reported as null is unknown. A 1-hour ephemeral write is
+// charged at the entry's `cacheWrite1hPerMTok` when the table carries that rate;
+// if a request has 1h-write tokens but the entry has no 1h rate, the request
+// stays unpriceable (a missing TTL rate stays null when it matters). For a model
+// with the long-input tier (Haiku), a request whose input side exceeds the
+// threshold needs long-tier rates the table does not hold -> null.
+function anthropicRequestParts(
   req: AnthropicRequestUsage,
   priceEntry: PriceEntry,
   appliesLongInputThreshold: boolean,
-): number | null {
+): { inputSideUsd: number; outputUsd: number } | null {
   const {
     inputTokens: input,
     outputTokens: output,
@@ -250,19 +292,22 @@ function anthropicRequestUsd(
   ) {
     return null;
   }
-  if (write1h > 0) {
+  // A 1h write with no published 1h rate in the entry cannot be priced.
+  if (write1h > 0 && priceEntry.cacheWrite1hPerMTok === undefined) {
     return null;
   }
   const inputSide = input + read + write5m + write1h;
   if (appliesLongInputThreshold && inputSide > ANTHROPIC_LONG_INPUT_THRESHOLD) {
     return null;
   }
-  return (
+  const write1hRate = priceEntry.cacheWrite1hPerMTok ?? 0;
+  const inputSideUsd =
     input * priceEntry.inputPerMTok +
     read * priceEntry.cachedInputPerMTok +
     write5m * priceEntry.cacheWritePerMTok +
-    output * priceEntry.outputPerMTok
-  );
+    write1h * write1hRate;
+  const outputUsd = output * priceEntry.outputPerMTok;
+  return { inputSideUsd, outputUsd };
 }
 
 // Guard against a negative rate producing a negative cost.

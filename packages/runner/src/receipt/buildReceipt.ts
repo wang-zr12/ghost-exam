@@ -59,12 +59,18 @@ function appliesAnthropicLongInputThreshold(reportedModel: string | null): boole
 // Build the optional Anthropic per-request accounting the cost function prices
 // from. The harness carries a structurally identical RequestUsageAccount[]; it
 // passes straight through, tagged with whether the reported model has the
-// higher-tier input threshold. Returns null (price from the merged aggregate)
-// unless the convention is Anthropic and a reconciled breakdown is present.
+// higher-tier input threshold. The measured final aggregate output comes from
+// the receipt's own `tokens.outputTokens` (the final result.usage total), so
+// the cost code charges output once on that measured aggregate rather than on
+// the fragmented per-message output sum the stream reports. It is left null when
+// the aggregate output was not reported; the cost code then keeps the
+// per-request output sum. Returns null (price from the merged aggregate) unless
+// the convention is Anthropic and a reconciled breakdown is present.
 function anthropicAccountingFor(
   convention: CostConvention,
   reportedModel: string | null,
   accounting: readonly RequestUsageAccount[] | null | undefined,
+  tokens: ReceiptTokensT,
 ): AnthropicAccounting | null {
   if (convention !== "anthropic-additive" || accounting == null) {
     return null;
@@ -72,6 +78,7 @@ function anthropicAccountingFor(
   return {
     requests: accounting as readonly AnthropicRequestUsage[],
     appliesLongInputThreshold: appliesAnthropicLongInputThreshold(reportedModel),
+    finalAggregateOutputTokens: tokens.outputTokens,
   };
 }
 
@@ -113,6 +120,7 @@ export function buildReceipt(input: BuildReceiptInput): ReceiptT {
     convention,
     input.reportedModel,
     input.accounting,
+    input.tokens,
   );
 
   const toolAudit = input.toolAudit;
