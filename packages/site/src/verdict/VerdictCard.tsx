@@ -66,7 +66,7 @@ function WhoLine({ model }: { model: VerdictModel }): React.JSX.Element {
   return (
     <div className="verdict__who">
       <p className="verdict__who-task">
-        {w.taskIdUpper} {"\u00B7"} {w.taskTitle.toUpperCase()} {"\u00B7"} THE HERO TASK
+        {w.taskIdUpper} {"\u00B7"} {w.taskTitle.toUpperCase()}{w.taskIdUpper === "T1" && <> {"\u00B7"} THE HERO TASK</>}
       </p>
       <p className="verdict__who-agent">
         <span className="verdict__who-name">{w.candidateLabel}</span>

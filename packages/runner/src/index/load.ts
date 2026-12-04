@@ -28,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 
 import { Receipt, decodeTrace, type ReceiptT } from "../contracts.js";
+import { validateHumanBaseline } from "./humanBaseline.js";
 import { RunnerError } from "../util/errors.js";
 import type {
   AttemptRecord,
@@ -46,7 +47,7 @@ export const RUNS_DIR = "runs";
 // implementation shells out to git; tests inject a map so no real repo is
 // needed.
 export interface CommittedReader {
-  list(): readonly string[];
+  list(directory?: string): readonly string[];
   read(trackedPath: string): string | null;
 }
 
@@ -95,6 +96,12 @@ export function loadAttempts(options: LoadAttemptsOptions): LoadResult {
     byRun.set(key, entry);
   }
 
+  const humanFiles = new Map<string, number>();
+  for (const file of tracked) {
+    if (!file.startsWith("runs/human-") || !file.endsWith(".jsonl")) continue;
+    const directory = file.slice(0, file.lastIndexOf("/"));
+    humanFiles.set(directory, (humanFiles.get(directory) ?? 0) + 1);
+  }
   const attempts: AttemptRecord[] = [];
   const receiptOnlyInfra: ReceiptOnlyInfra[] = [];
   const skipped: SkippedAttempt[] = [];
@@ -130,6 +137,19 @@ export function loadAttempts(options: LoadAttemptsOptions): LoadResult {
     }
     if (receiptPath && receipt === null) {
       skipped.push({ runId, candidateDir, taskDir, reason: "invalid-receipt" });
+      continue;
+    }
+
+    if (candidateDir.startsWith("human-") || trace?.header.candidate.kind === "human") {
+      const directory = `runs/${candidateDir}/${taskDir}`;
+      try {
+        if (!trace || receiptPath || tracePath !== `${directory}/${runId}.jsonl` ||
+            humanFiles.get(directory) !== 1) throw Error("Expected one browser download");
+        validateHumanBaseline(reader, trace, candidateDir, taskDir, runId);
+        attempts.push({ trace, receipt: null });
+      } catch {
+        skipped.push({ runId, candidateDir, taskDir, reason: "invalid-human-baseline" });
+      }
       continue;
     }
 
@@ -306,7 +326,7 @@ function tryReadReceipt(
 // root as cwd. A git failure is turned into an actionable RunnerError.
 export function gitCommittedReader(repoRoot: string): CommittedReader {
   return {
-    list(): readonly string[] {
+    list(directory = RUNS_DIR): readonly string[] {
       // -r recurses into subtrees, --name-only prints paths, -z NUL-delimits
       // them so a path with any unusual byte is still parsed unambiguously.
       const out = git(repoRoot, [
@@ -316,7 +336,7 @@ export function gitCommittedReader(repoRoot: string): CommittedReader {
         "--name-only",
         "HEAD",
         "--",
-        RUNS_DIR,
+        directory,
       ]);
       return out.split("\u0000").filter((s) => s.length > 0);
     },

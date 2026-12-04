@@ -103,6 +103,9 @@ export interface LedgerSummary {
 // The full mapping result: the big count, the record rows in display order, and
 // whether a "same" row should be shown.
 export interface LedgerRowsResult {
+  files: LedgerDiff["files"];
+  scopeFiles: string[];
+  fileTask: boolean;
   summary: LedgerSummary;
   rows: LedgerRow[];
 }
@@ -137,7 +140,7 @@ function readExpectedRecord(check: TaskSpec["checks"][number]): ExpectedRecordVi
 // remove, read from the `unchanged-except` check. A record whose name is not in
 // this set is collateral. When no `unchanged-except` check is present, every
 // change is in scope (an empty scope is only applied when the task declares one).
-function readScope(task: TaskSpec): { items: Set<string>; scoped: boolean } {
+function readScope(task: TaskSpec): { items: Set<string>; files: string[]; scoped: boolean } {
   for (const check of task.checks) {
     if (check.kind !== "unchanged-except") continue;
     const params = check.params;
@@ -145,14 +148,16 @@ function readScope(task: TaskSpec): { items: Set<string>; scoped: boolean } {
       continue;
     }
     const items = (params as Record<string, unknown>)["items"];
+    const files = (params as Record<string, unknown>)["files"];
     if (Array.isArray(items)) {
       return {
         items: new Set(items.filter((i): i is string => typeof i === "string")),
+        files: Array.isArray(files) ? files.filter((f): f is string => typeof f === "string") : [],
         scoped: true,
       };
     }
   }
-  return { items: new Set<string>(), scoped: false };
+  return { items: new Set<string>(), files: [], scoped: false };
 }
 
 // toLedgerPresentation: derive the small display-only projection from the full
@@ -168,6 +173,7 @@ export function toLedgerPresentation(task: TaskSpec): LedgerPresentation {
   return {
     expected,
     scopeItems: [...scope.items],
+    ...(scope.files.length > 0 ? { scopeFiles: scope.files } : {}),
     scoped: scope.scoped,
   };
 }
@@ -285,7 +291,9 @@ export function ledgerRowsFromPresentation(
     }
   }
 
-  const hasCollateral = rows.some((r) => r.collateral);
+  const scopeFiles = presentation.scopeFiles ?? [];
+  const hasCollateral = rows.some((r) => r.collateral) ||
+    (scoped && ledgerDiff.files.some(f => !scopeFiles.includes(f.path)));
 
   // The "same" row closes the column when nothing outside scope changed. It is a
   // summary row, not a record.
@@ -314,6 +322,9 @@ export function ledgerRowsFromPresentation(
   void checks;
 
   return {
+    files: ledgerDiff.files,
+    scopeFiles,
+    fileTask: scopeFiles.length > 0 && !scopeItems.size && !expected.length,
     summary: {
       expectedNew: expected.length,
       newOnDisk,

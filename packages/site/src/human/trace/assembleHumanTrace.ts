@@ -6,15 +6,15 @@
 // shape and origin (exam-integrity §15). Pure: no DOM, no I/O.
 
 import { detectMoments } from "@ghost-exam/exam";
-import type { GradeResult } from "@ghost-exam/exam";
 import type { Trace } from "@ghost-exam/contracts";
+import type { HumanGradeResult } from "../grade/limitReason.js";
 import { assembleTrace, type RecordedStep, type TraceIdentity } from "./assemble.js";
 
 /** Everything needed to assemble one human run's trace. */
 export interface AssembleHumanTraceInput {
   readonly identity: TraceIdentity;
   readonly steps: readonly RecordedStep[];
-  readonly grade: GradeResult;
+  readonly grade: HumanGradeResult;
   readonly seconds: number;
   readonly restarts: number;
   /** The resolved candidate label (generic or an authorized baseline). */

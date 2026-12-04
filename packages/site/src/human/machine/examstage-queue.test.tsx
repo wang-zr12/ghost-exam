@@ -45,6 +45,11 @@ describe("ExamStage input queue (R5, R7.2)", () => {
         startedAtMs={0}
         onBurst={() => {}}
         onHandIn={() => {}}
+        currentLimit={() => null}
+        restarts={0}
+        maxRestarts={1}
+        restore={async () => {}}
+        onError={() => {}}
         elapsedMs={0}
         bursts={0}
         maxActions={40}

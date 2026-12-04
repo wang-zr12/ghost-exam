@@ -425,7 +425,7 @@
   color: var(--bone);
 }
 .rule-mark--fail {
-  background: var(--proctor);
+  background: var(--proctor-deep);
   color: var(--vga-15);
 }
 .rule-row__body {
@@ -662,4 +662,27 @@
   .shift-report {
     transform: none;
   }
+}
+
+
+/* Replay can leave less space for the card than the outer browser viewport. */
+.replay__verdict {
+  container-type: inline-size;
+}
+@container (max-width: 1023px) {
+  .replay__verdict .verdict__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.shift-report__claim {
+  flex-wrap: wrap;
+  row-gap: var(--space-8);
+}
+.ledger__file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }

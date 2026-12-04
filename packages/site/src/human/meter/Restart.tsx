@@ -32,6 +32,7 @@ export function Restart({
           <button
             type="button"
             className="btn btn--secondary"
+            disabled={!allowed}
             onClick={() => {
               setConfirming(false);
               onRestart();

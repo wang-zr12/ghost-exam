@@ -1,0 +1,103 @@
+# Authorship and release operations
+
+Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex operated the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
+
+## Final implementation and documentation
+
+After the operator stopped Kiro spending, Codex completed the human limit work in progress. Kiro had begun threading a limit field through the grading and trace types. Codex retained the disk verdict and score, recorded the stop reason separately, and completed the claim and replay wiring. Codex also implemented or amended the following release files, including browser controls, human intake, file evidence, layout, checks, and documentation. The DOS-machine design and task checklist describe the shipped implementation retrospectively. Claude supplied the README story.
+
+- `.kiro/specs/dos-machine/design.md`
+- `.kiro/specs/dos-machine/tasks.md`
+- `README.md`
+- `docs/benchmark/human-baselines.md`
+- `docs/kiro/codex-authorship.md`
+- `packages/runner/src/index/aggregate.ts`
+- `packages/runner/src/index/humanBaseline.ts`
+- `packages/runner/src/index/load.ts`
+- `packages/runner/src/index/types.ts`
+- `packages/runner/test/human-baseline.test.ts`
+- `packages/site/src/data/replays.ts`
+- `packages/site/src/data/types.ts`
+- `packages/site/src/human/YourTurn.tsx`
+- `packages/site/src/human/grade/limitReason.ts`
+- `packages/site/src/human/grade/toVerdict.ts`
+- `packages/site/src/human/machine/ExamStage.tsx`
+- `packages/site/src/human/machine/examstage-queue.test.tsx`
+- `packages/site/src/human/meter/Restart.tsx`
+- `packages/site/src/human/score/HumanShare.test.tsx`
+- `packages/site/src/human/score/HumanShare.tsx`
+- `packages/site/src/human/score/scorecard.css`
+- `packages/site/src/human/trace/assemble.ts`
+- `packages/site/src/human/trace/assembleHumanTrace.ts`
+- `packages/site/src/replay/ReplayView.tsx`
+- `packages/site/src/replay/replay.css`
+- `packages/site/src/replay/runModel.ts`
+- `packages/site/src/routes/Byo.tsx`
+- `packages/site/src/routes/byoBody.ts`
+- `packages/site/src/verdict/DiskSays.tsx`
+- `packages/site/src/verdict/VerdictCard.tsx`
+- `packages/site/src/verdict/ledgerRows.ts`
+- `packages/site/src/verdict/model.ts`
+- `packages/site/src/verdict/summary.ts`
+- `packages/site/src/verdict/verdict.css`
+- `scripts/build-replay-data.ts`
+- `scripts/check-human-shift.mjs`
+- `scripts/import-human-baseline.ts`
+
+## Editor amendment and release fixtures
+
+Codex implemented the recoverable printable-text validation on the existing editor input path and updated its regression controls. The two task YAML amendments version the environment. Kiro authored the ordinary Vim save repair. The original task memos, checks, and recorded attempts were preserved.
+
+- `exam/v1/t5-reorder.yaml`
+- `exam/v1/t6-letter.yaml`
+- `packages/dos-machine/test/machine.slow.test.ts`
+- `packages/exam/test/prove-runner.slow.test.ts`
+- `packages/mcp-server/src/session.ts`
+- `packages/mcp-server/test/baseline-disk-copy.test.ts`
+- `packages/mcp-server/test/helpers/session-harness.ts`
+- `packages/mcp-server/test/session-lifecycle.test.ts`
+
+## Earlier operator contributions
+
+Codex wrote or amended the following release tooling, configuration, fixtures and operator documentation. Changes to workspace manifests and launchers include mechanical installation fixes. Source notices retain upstream attribution.
+
+- `.gitattributes`
+- `.github/workflows/pages.yml`
+- `.gitignore`
+- `.kiro/agents/builder.json`
+- `.kiro/agents/site-builder.json`
+- `docs/benchmark/editor-amendment.md`
+- `docs/benchmark/editor-pilot-labels.tsv`
+- `docs/benchmark/editor-pilot-snapshots.tsv`
+- `docs/benchmark/ranked-snapshots-corrected.tsv`
+- `docs/benchmark/ranked-snapshots-original.tsv`
+- `docs/benchmark/receipt-notes.md`
+- `docs/benchmark/reference-audit.md`
+- `docs/benchmark/t1-t4-editor-path-verified-steps.tsv`
+- `docs/benchmark/t1-t4-editor-path-verified.tsv`
+- `docs/benchmark/t5-original-ranked-cohort.tsv`
+- `docs/kiro/bring-your-own-agent.md`
+- `eslint.config.js`
+- `exam/archive/editor-environment-v1/README.md`
+- `package-lock.json`
+- `package.json`
+- `packages/mcp-server/package.json`
+- `packages/mcp-server/scripts/ghost-exam-mcp.mjs`
+- `packages/runner/package.json`
+- `packages/runner/scripts/ghost-exam.mjs`
+- `packages/site/package.json`
+- `packages/site/src/scaffold.test.ts`
+- `power/ghost-exam/dev.kiro/INSTRUCTIONS.md`
+- `scripts/build-human-assets.ts`
+- `scripts/build-site-data.ts`
+- `scripts/build-site-notices.mjs`
+- `scripts/export-stills.ts`
+- `scripts/ghost-exam-practice`
+- `scripts/prepare-snapshots.ts`
+- `third_party/NOTICES.md`
+
+## Evidence and installed materials
+
+The trace JSONL files contain the original examinee actions and grader results. Receipts were emitted by the runner. The ranked index, snapshot manifests, archived copies, and exported ranked Verdict image are derived artifacts. Codex ran those tools and verified the outputs. The design reference images and copy deck were supplied by Claude. Third-party binaries, fonts, source archives and licenses retain their original authorship.
+
+Local conduct, usage, QA, capture and publication utilities are kept outside the public repository. They were used to operate and verify the exam. The source history and ranked traces remain separate from those operator records.

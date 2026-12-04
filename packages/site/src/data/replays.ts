@@ -52,6 +52,7 @@ export type ReplaysIndex = z.infer<typeof ReplaysIndexSchema>;
 
 // The cooked ledger presentation projection carried in a per-run file.
 const LedgerPresentationSchema = z.object({
+  scopeFiles: z.array(z.string()).optional(),
   expected: z.array(
     z.object({
       name: z.string(),

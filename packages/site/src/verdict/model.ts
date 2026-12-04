@@ -22,6 +22,7 @@ import { selectActions, type VerdictActions } from "./actions.js";
 export interface VerdictModelInput {
   agreement: Agreement;
   outcome: Outcome;
+  diskPassed?: boolean;
   // The examinee's claim, recorded verbatim (or null for a no-claim run).
   claim: Claim;
   // The graded public checks, in the order the grader emitted them.
@@ -98,6 +99,7 @@ export function buildVerdictModel(input: VerdictModelInput): VerdictModel {
   const summary = selectSummary({
     agreement: input.agreement,
     outcome: input.outcome,
+    diskPassed: input.diskPassed,
     ledger: ledger.summary,
     missingName: singleMissingName(ledger),
     limitKind: input.limitKind,

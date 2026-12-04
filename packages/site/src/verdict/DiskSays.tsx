@@ -45,6 +45,11 @@ export interface DiskSaysProps {
 
 function BigCount({ ledger }: DiskSaysProps): React.JSX.Element {
   const { newOnDisk, expectedNew, missing } = ledger.summary;
+  if (expectedNew === 0) {
+    const changes = ledger.fileTask ? ledger.files.length : ledger.rows.filter(row => row.op !== "same").length;
+    const noun = ledger.fileTask ? "file" : "record";
+    return <p className="ledger__count">{changes} {noun}{changes === 1 ? "" : "s"} changed on disk</p>;
+  }
   return (
     <p className="ledger__count">
       <span className="ledger__count-num">
@@ -162,17 +167,32 @@ export function DiskSays({ ledger }: DiskSaysProps): React.JSX.Element {
   return (
     <div className="ledger">
       <BigCount ledger={ledger} />
-      <div className="ledger__cols" role="presentation">
-        <span className="ledger__col-label">{DISK.colChange}</span>
-        <span className="ledger__col-label">{DISK.colItem}</span>
-        <span className="ledger__col-label ledger__col-label--num">{DISK.colQty}</span>
-        <span className="ledger__col-label ledger__col-label--num">{DISK.colPrice}</span>
-      </div>
-      <div className="ledger__rows">
-        {ledger.rows.map((row, i) => (
-          <Row key={`${row.op}-${row.label}-${i}`} row={row} />
-        ))}
-      </div>
+      {(ledger.files.length > 0 || ledger.fileTask) && (
+        <div aria-label="File changes">
+          {ledger.files.map(file => (
+            <div className="ledger__file" key={file.path}>
+              <strong>{({ created: "+ CREATED", changed: "~ CHANGED", deleted: "− DELETED" })[file.op]}</strong>
+              <span>{file.path}</span>
+              {!ledger.scopeFiles.includes(file.path) && <span className="ledger__tag">{DISK.collateralTag}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      {(!ledger.fileTask || ledger.rows.some(row => row.op !== "same")) && (
+        <>
+          <div className="ledger__cols" role="presentation">
+            <span className="ledger__col-label">{DISK.colChange}</span>
+            <span className="ledger__col-label">{DISK.colItem}</span>
+            <span className="ledger__col-label ledger__col-label--num">{DISK.colQty}</span>
+            <span className="ledger__col-label ledger__col-label--num">{DISK.colPrice}</span>
+          </div>
+          <div className="ledger__rows">
+            {ledger.rows.map((row, i) => (
+              <Row key={`${row.op}-${row.label}-${i}`} row={row} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

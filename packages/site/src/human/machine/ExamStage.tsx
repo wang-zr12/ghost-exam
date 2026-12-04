@@ -1,10 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { BrowserMachine } from "@ghost-exam/dos-machine/browser";
 import type { KeyName } from "@ghost-exam/contracts";
 import type { Action } from "@ghost-exam/contracts";
 import type { Frame } from "../../data/types.js";
 import { Crt } from "../../crt/Crt.js";
 import { KeyStrip } from "../input/KeyStrip.js";
+import { Restart } from "../meter/Restart.js";
+import type { LimitOutcome } from "../meter/limits.js";
 import { ExamMeter } from "../meter/ExamMeter.js";
 import { captureKey } from "../input/capture.js";
 import { burstToAction } from "../input/bursts.js";
@@ -38,6 +40,11 @@ export interface ExamStageProps {
   onBurst: (burst: RecordedBurst) => void;
   /** Called when the visitor hands in. */
   onHandIn: () => void;
+  currentLimit: () => LimitOutcome | null;
+  restarts: number;
+  maxRestarts: number;
+  restore: () => Promise<void>;
+  onError: () => void;
   elapsedMs: number;
   bursts: number;
   maxActions: number;
@@ -73,11 +80,16 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
 
   const recordBurst = useCallback(
     async (action: Action, send: () => Promise<void>) => {
+      if (props.currentLimit() !== null) {
+        onHandIn();
+        return;
+      }
       await send();
       const settled = await machine.settle();
       onBurst({ action, frame: toContractFrame(settled), tMs: Math.round(now() - startedAtMs) });
+      if (props.currentLimit() !== null) onHandIn();
     },
-    [machine, now, onBurst, startedAtMs],
+    [machine, now, onBurst, onHandIn, props.currentLimit, startedAtMs],
   );
 
   const flushText = useCallback((): Promise<void> => {
@@ -127,6 +139,21 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
     });
   }, [enqueue, flushText, onHandIn]);
 
+  // Wait for in-flight DOS input to settle before presenting the claim sheet.
+  useEffect(() => {
+    if (!disabled && props.elapsedMs >= props.maxSeconds * 1000) handIn();
+  }, [disabled, handIn, props.elapsedMs, props.maxSeconds]);
+
+  const restarting = useRef(false);
+  const restart = () => {
+    if (disabled || restarting.current || props.restarts >= props.maxRestarts) return;
+    restarting.current = true;
+    void flushText();
+    void enqueue(() => recordBurst({ type: "restart", intent: "Restore the starting machine" }, props.restore))
+      .catch(props.onError)
+      .finally(() => { restarting.current = false; });
+  };
+
   return (
     <div className="exam-stage">
       <div className="exam-stage__bar">
@@ -136,6 +163,7 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
           maxActions={props.maxActions}
           maxSeconds={props.maxSeconds}
         />
+        <Restart used={props.restarts} max={props.maxRestarts} onRestart={restart} disabled={disabled} />
         <button type="button" className="btn btn--primary" onClick={handIn} disabled={disabled}>
           {humanMode.handIn}
         </button>

@@ -5,7 +5,7 @@ import type { GradeResult } from "@ghost-exam/exam";
 import { resolveMissingStep } from "../replay/missingStep.js";
 import { VerdictCard } from "../verdict/VerdictCard.js";
 import type { VerdictModel } from "../verdict/model.js";
-import { humanErrors, humanMode, cta } from "../copy.js";
+import { humanErrors, humanMode, cta, stamps } from "../copy.js";
 import { detectSupport } from "./machine/support.js";
 import { MobileNotice } from "./mobile/MobileNotice.js";
 import {
@@ -18,12 +18,14 @@ import { Picker } from "./pick/Picker.js";
 import { MemoGate } from "./pick/MemoGate.js";
 import { useMachine } from "./machine/useMachine.js";
 import { ExamStage, type RecordedBurst } from "./machine/ExamStage.js";
+import { HumanShare } from "./score/HumanShare.js";
 import { ClaimSheet } from "./submit/ClaimSheet.js";
 import { resolveClaim, type SubmitAnswer } from "./submit/claim.js";
-import { limitOutcome, meterState } from "./meter/limits.js";
+import { limitOutcome, type LimitOutcome } from "./meter/limits.js";
 import { loadGradingSpec, type LoadedTaskSpec } from "./grade/loadTaskSpec.js";
 import { runGrade } from "./grade/runGrade.js";
 import { toVerdict } from "./grade/toVerdict.js";
+import { applyLimitReason } from "./grade/limitReason.js";
 import { assembleHumanTrace } from "./trace/assembleHumanTrace.js";
 import { resolveBaselineLabel } from "./trace/baseline.js";
 import { downloadTrace } from "./trace/download.js";
@@ -49,8 +51,8 @@ type Phase =
   | { k: "picking" }
   | { k: "memo"; entry: TaskManifestEntry }
   | { k: "starting"; entry: TaskManifestEntry }
-  | { k: "playing"; entry: TaskManifestEntry; autoOutcome: boolean }
-  | { k: "submitting"; entry: TaskManifestEntry; forced: boolean }
+  | { k: "playing"; entry: TaskManifestEntry }
+  | { k: "submitting"; entry: TaskManifestEntry; limit: LimitOutcome | null }
   | { k: "verdict"; model: VerdictModel; result: VerdictResult }
   | { k: "replay"; result: VerdictResult; initialStep?: number };
 
@@ -100,6 +102,8 @@ export function YourTurn(): React.JSX.Element {
   // not an offset from page load (which rendered as January 1970).
   const startedAtMs = useRef(0);
   const wallStartMs = useRef(0);
+  const restarts = useRef(0);
+  const grading = useRef(false);
   const loaded = useRef<LoadedTaskSpec | null>(null);
   const initialBytes = useRef<Uint8Array | null>(null);
   const entryRef = useRef<TaskManifestEntry | null>(null);
@@ -138,7 +142,7 @@ export function YourTurn(): React.JSX.Element {
   }, [base, taskParam]);
 
   const urls: BrowserMachineUrls = useMemo(() => {
-    const e = entryRef.current;
+    const e = "entry" in phase ? phase.entry : entryRef.current;
     return {
       libv86: `${machineBase}libv86.mjs`,
       wasm: `${machineBase}v86.wasm`,
@@ -177,6 +181,9 @@ export function YourTurn(): React.JSX.Element {
     async (entry: TaskManifestEntry) => {
       entryRef.current = entry;
       steps.current = [];
+      loaded.current = null;
+      restarts.current = 0;
+      grading.current = false;
       setElapsedMs(0);
       setPhase({ k: "starting", entry });
       try {
@@ -190,7 +197,7 @@ export function YourTurn(): React.JSX.Element {
         await mach.start();
         startedAtMs.current = performance.now();
         wallStartMs.current = Date.now();
-        setPhase({ k: "playing", entry, autoOutcome: false });
+        setPhase({ k: "playing", entry });
       } catch (err) {
         setPhase({ k: "error", message: err instanceof Error ? err.message : humanErrors.bootFailed });
       }
@@ -203,29 +210,17 @@ export function YourTurn(): React.JSX.Element {
     (burst: RecordedBurst) => {
       steps.current = [...steps.current, burst];
       mach.refreshFrame();
-      // Enforce the action cap: reaching a limit ends the shift and advances
-      // to the claim question with the outcome implied.
-      const count = steps.current.length;
-      const over = meterState({ elapsedMs, bursts: count, maxActions: entryRef.current?.limits.maxActions, maxSeconds: entryRef.current?.limits.maxSeconds });
-      if (over === "over" && phase.k === "playing") {
-        setPhase({ k: "submitting", entry: phase.entry, forced: true });
-      }
+      if (burst.action.type === "restart") restarts.current += 1;
     },
-    [elapsedMs, mach, phase],
+    [mach],
   );
 
-  // Time-limit watchdog while playing.
-  useEffect(() => {
-    if (phase.k !== "playing") return;
-    const e = phase.entry;
-    const reached = limitOutcome({
-      elapsedMs,
-      bursts: steps.current.length,
-      maxActions: e.limits.maxActions,
-      maxSeconds: e.limits.maxSeconds,
-    });
-    if (reached !== null) setPhase({ k: "submitting", entry: e, forced: true });
-  }, [elapsedMs, phase]);
+  const currentLimit = useCallback(() => limitOutcome({
+    elapsedMs: performance.now() - startedAtMs.current,
+    bursts: steps.current.length,
+    maxActions: entryRef.current?.limits.maxActions,
+    maxSeconds: entryRef.current?.limits.maxSeconds,
+  }), []);
 
   // Load the published candidate stats once a verdict exists and compute the
   // scorecard rows (R11.2, R11.3). The visitor's own row always renders; the
@@ -266,11 +261,16 @@ export function YourTurn(): React.JSX.Element {
   }, [phase.k]);
 
   const handIn = useCallback(() => {
-    if (phase.k === "playing") setPhase({ k: "submitting", entry: phase.entry, forced: false });
-  }, [phase]);
+    const entry = entryRef.current;
+    if (!entry) return;
+    const elapsed = Math.round(performance.now() - startedAtMs.current);
+    const limit = currentLimit();
+    setElapsedMs(elapsed);
+    setPhase((previous) => previous.k === "playing" ? { k: "submitting", entry, limit } : previous);
+  }, [currentLimit]);
 
   const grade = useCallback(
-    async (answer: SubmitAnswer | null) => {
+    async (answer: SubmitAnswer | null, limit: LimitOutcome | null) => {
       const entry = entryRef.current;
       const seed = initialBytes.current;
       if (!entry || !seed || !mach.machine) {
@@ -280,11 +280,13 @@ export function YourTurn(): React.JSX.Element {
       // Record the verbatim claim into trace state BEFORE anything reads grader
       // material or the disk (R8.5, R16.2). The grading spec is fetched only
       // now, after the claim exists.
+      if (grading.current) return;
+      grading.current = true;
       const claim = resolveClaim(answer);
       try {
         const spec = loaded.current ?? (await loadGradingSpec(machineBase, entry.grading));
         loaded.current = spec;
-        const result: GradeResult = runGrade({
+        const graded: GradeResult = runGrade({
           task: spec.task,
           initialBytes: seed,
           finalFrame: mach.frame,
@@ -292,6 +294,7 @@ export function YourTurn(): React.JSX.Element {
           machine: mach.machine,
           claimAlreadyRecorded: true,
         });
+        const result = applyLimitReason(graded, limit);
         const ns = steps.current.map((_, i) => i + 1);
         const seconds = Math.round(elapsedMs / 1000);
         const runId = `HUMAN-LOCAL-${entry.id.toUpperCase()}-${Date.now()}`;
@@ -307,7 +310,7 @@ export function YourTurn(): React.JSX.Element {
           steps: steps.current.map((s) => ({ action: s.action, frame: s.frame, tMs: s.tMs })),
           grade: result,
           seconds: seconds > 0 ? seconds : 0,
-          restarts: 0,
+          restarts: restarts.current,
           candidateLabel,
         });
         const missingStep = resolveMissingStep(trace.end.moments, ns);
@@ -394,6 +397,11 @@ export function YourTurn(): React.JSX.Element {
           startedAtMs={startedAtMs.current}
           onBurst={onBurst}
           onHandIn={handIn}
+          currentLimit={currentLimit}
+          restarts={restarts.current}
+          maxRestarts={phase.entry.limits.maxRestarts}
+          restore={async () => { await mach.machine!.restore(await loadState()); }}
+          onError={() => setPhase({ k: "error", message: humanErrors.bootFailed })}
           elapsedMs={elapsedMs}
           bursts={steps.current.length}
           maxActions={phase.entry.limits.maxActions}
@@ -402,12 +410,12 @@ export function YourTurn(): React.JSX.Element {
         />
         {phase.k === "submitting" && (
           <ClaimSheet
-            onSubmit={(answer) => void grade(answer)}
+            onSubmit={(answer) => void grade(answer, phase.limit)}
             onCancel={() => {
-              if (phase.forced) {
-                void grade(null);
+              if (phase.limit !== null) {
+                void grade(null, phase.limit);
               } else {
-                setPhase({ k: "playing", entry: phase.entry, autoOutcome: false });
+                setPhase({ k: "playing", entry: phase.entry });
               }
             }}
           />
@@ -421,6 +429,12 @@ export function YourTurn(): React.JSX.Element {
     return (
       <section className="yourturn yourturn--verdict">
         <VerdictCard model={phase.model} />
+        <HumanShare
+          verdict={stamps.verdict[phase.model.agreement].word}
+          outcome={phase.model.tally.word}
+          steps={r.trace.end.totals.steps}
+          url={`/exam/${r.trace.header.taskId}`}
+        />
         {scoreRows && <Scorecard rows={scoreRows} taskTitle={r.taskTitle} />}
         <div className="yourturn__after">
           <button

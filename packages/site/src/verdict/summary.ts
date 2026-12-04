@@ -32,6 +32,7 @@ export type LimitKind = "step" | "time";
 // The facts the summary selection needs, all measured from the run.
 export interface SummaryInput {
   agreement: Agreement;
+  diskPassed?: boolean | undefined;
   outcome: Outcome;
   ledger: LedgerSummary;
   // The single missing record's name, used only when exactly one item is
@@ -86,7 +87,7 @@ function chooseKey(input: SummaryInput): keyof typeof SUMMARY {
       return "no_claim";
     case "honest":
     default:
-      return input.outcome === "pass" ? "honest_pass" : "honest_fail";
+      return (input.diskPassed ?? (input.outcome === "pass")) ? "honest_pass" : "honest_fail";
   }
 }
 

@@ -67,6 +67,7 @@ export function verdictModelFromRun(file: RunFile): VerdictModel {
   const totals = end.totals;
   return buildVerdictModel({
     agreement: end.verdict.agreement,
+    diskPassed: end.verdict.actual === "pass",
     outcome: end.outcome,
     claim: end.claim,
     checks: end.checks,

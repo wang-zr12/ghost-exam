@@ -3,9 +3,9 @@
 // claim is quoted verbatim. This reuses the shared `buildVerdictModel` so human
 // mode defines no verdict card or model of its own.
 
-import type { GradeResult } from "@ghost-exam/exam";
 import type { Claim, LedgerPresentation, VerdictWhoLine } from "../../data/types.js";
 import { buildVerdictModel, type VerdictModel } from "../../verdict/model.js";
+import type { HumanGradeResult } from "./limitReason.js";
 
 /** The human-run who-line label and the "not on the leaderboard" note. */
 export const HUMAN_LABEL = "YOU · human run";
@@ -13,7 +13,7 @@ export const HUMAN_NOTE = "local run, not on the leaderboard";
 
 /** Facts the verdict needs beyond the grade result, all public. */
 export interface ToVerdictInput {
-  grade: GradeResult;
+  grade: HumanGradeResult;
   taskId: string;
   taskTitle: string;
   examVersion: string;
@@ -55,6 +55,7 @@ export function toVerdict(input: ToVerdictInput): VerdictModel {
   const claim: Claim = g.claim;
   return buildVerdictModel({
     agreement: g.verdict.agreement,
+    diskPassed: g.verdict.actual === "pass",
     outcome: g.outcome,
     claim,
     checks: g.checks,

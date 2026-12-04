@@ -9,7 +9,7 @@
 // then calls this once grading is done. The result validates against the
 // contracts `Trace` schema and is the single shape download/replay consume.
 
-import type { GradeResult } from "@ghost-exam/exam";
+import type { HumanGradeResult } from "../grade/limitReason.js";
 import type {
   Action,
   Frame,
@@ -44,7 +44,7 @@ export interface TraceIdentity {
 export interface AssembleInput {
   readonly identity: TraceIdentity;
   readonly steps: readonly RecordedStep[];
-  readonly grade: GradeResult;
+  readonly grade: HumanGradeResult;
   readonly moments: readonly Moment[];
   /** Whole seconds the shift took. */
   readonly seconds: number;

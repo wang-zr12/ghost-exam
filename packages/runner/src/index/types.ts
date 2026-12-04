@@ -13,7 +13,7 @@ import type { TraceT, ReceiptT } from "../contracts.js";
 // `aggregate` is pure over these; `index/load.ts` reads them from disk.
 export interface AttemptRecord {
   readonly trace: TraceT;
-  readonly receipt: ReceiptT;
+  readonly receipt: ReceiptT | null;
 }
 
 // A receipt that exists and validates but has no paired Trace. When the
@@ -131,6 +131,7 @@ export interface SkippedAttempt {
   readonly taskDir: string;
   // Why it was skipped.
   readonly reason:
+    | "invalid-human-baseline"
     | "invalid-trace"
     | "invalid-receipt"
     | "trace-without-receipt"

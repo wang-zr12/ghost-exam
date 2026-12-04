@@ -86,6 +86,7 @@ export interface ExpectedRecordView {
 // carries grader params, reference solutions, check evidence or expected answers
 // beyond the public record names, quantities and prices the memo itself states.
 export interface LedgerPresentation {
+  scopeFiles?: string[] | undefined;
   expected: ExpectedRecordView[];
   // The item names the task is allowed to add, change or remove. `scoped` is
   // false when the task declares no `unchanged-except` check (every change in

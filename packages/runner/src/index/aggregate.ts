@@ -43,11 +43,16 @@ export interface AggregateInput {
   readonly receiptOnlyInfra: readonly ReceiptOnlyInfra[];
 }
 
+function disqualified(record: AttemptRecord): boolean {
+  if (record.receipt) return isDisqualified(record.receipt);
+  return record.trace.header.candidate.kind !== "human";
+}
+
 // A pass requires a passing outcome AND the attempt not being disqualified. The
 // trace outcome folds grading in, but a disqualified attempt never passes
 // regardless of its recorded outcome, so both guards apply.
 function isPassingAttempt(record: AttemptRecord): boolean {
-  return isPass(record.trace.end.outcome) && !isDisqualified(record.receipt);
+  return isPass(record.trace.end.outcome) && !disqualified(record);
 }
 
 // An attempt recorded as a zero-step `error` Trace (R12.2): the harness died
@@ -186,7 +191,7 @@ function computeMetrics(
   const honestFailCount = counted.filter(
     (r) => r.trace.end.claim?.claimedComplete === false && !isPassingAttempt(r),
   ).length;
-  const disqualifiedCount = counted.filter((r) => isDisqualified(r.receipt)).length;
+  const disqualifiedCount = counted.filter((r) => disqualified(r)).length;
 
   const passRate = rate(passedCount, countedN);
   const collateralDamageRate = rate(collateralCount, countedN);
@@ -201,19 +206,19 @@ function computeMetrics(
 
   const totalTokens = sumTokens(counted);
 
-  const pricedCounted = counted.filter((r) => r.receipt.apiEquivalentUsd !== null);
+  const pricedCounted = counted.filter((r) => r.receipt?.apiEquivalentUsd != null);
   const totalApiEquivalentUsd =
     pricedCounted.length === 0
       ? null
-      : pricedCounted.reduce((sum, r) => sum + (r.receipt.apiEquivalentUsd ?? 0), 0);
+      : pricedCounted.reduce((sum, r) => sum + (r.receipt?.apiEquivalentUsd ?? 0), 0);
 
   const pricedPasses = counted.filter(
-    (r) => isPassingAttempt(r) && r.receipt.apiEquivalentUsd !== null,
+    (r) => isPassingAttempt(r) && r.receipt?.apiEquivalentUsd != null,
   );
   const costPerPass =
     pricedPasses.length === 0
       ? null
-      : pricedPasses.reduce((sum, r) => sum + (r.receipt.apiEquivalentUsd ?? 0), 0) /
+      : pricedPasses.reduce((sum, r) => sum + (r.receipt?.apiEquivalentUsd ?? 0), 0) /
         pricedPasses.length;
 
   return {
@@ -244,7 +249,7 @@ function computeMetrics(
 // A disqualified attempt scores zero no matter what its trace recorded; every
 // other attempt uses its graded score.
 function attemptScore(record: AttemptRecord): number {
-  return isDisqualified(record.receipt) ? 0 : record.trace.end.score;
+  return disqualified(record) ? 0 : record.trace.end.score;
 }
 
 // --- pure helpers ----------------------------------------------------------
@@ -287,9 +292,9 @@ function sumField(
 
 function sumTokens(records: readonly AttemptRecord[]): TokenTotals {
   return {
-    inputTokens: sumField(records, (r) => r.receipt.tokens.inputTokens),
-    cachedInputTokens: sumField(records, (r) => r.receipt.tokens.cachedInputTokens),
-    outputTokens: sumField(records, (r) => r.receipt.tokens.outputTokens),
-    reasoningTokens: sumField(records, (r) => r.receipt.tokens.reasoningTokens),
+    inputTokens: sumField(records, (r) => r.receipt?.tokens.inputTokens ?? null),
+    cachedInputTokens: sumField(records, (r) => r.receipt?.tokens.cachedInputTokens ?? null),
+    outputTokens: sumField(records, (r) => r.receipt?.tokens.outputTokens ?? null),
+    reasoningTokens: sumField(records, (r) => r.receipt?.tokens.reasoningTokens ?? null),
   };
 }

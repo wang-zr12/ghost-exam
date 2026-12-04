@@ -86,7 +86,24 @@ async function checkShift(browser, origin, reference) {
     await glass.waitFor();
     assert.ok((await glass.innerText()).includes("B:\\>"));
     await glass.focus();
-    if (reference) await playReference(page);
+    if (reference) {
+      await playReference(page);
+    } else {
+      // Make a real disk change, then prove the single restart restores the seed.
+      await page.keyboard.type("echo scratch > QA.TXT");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => parseInt(document.querySelector(".exam-meter__actions").textContent) === 2);
+      await page.keyboard.type("type QA.TXT");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => parseInt(document.querySelector(".exam-meter__actions").textContent) === 4);
+      const restart = page.getByRole("button", { name: "Restart (1 left)", exact: true });
+      await restart.click();
+      await page.locator(".restart-confirm").getByRole("button", { name: "Keep working" }).click();
+      await restart.click();
+      await page.locator(".restart-confirm").getByRole("button", { name: "Restart (1 left)" }).click();
+      await page.waitForFunction(() => parseInt(document.querySelector(".exam-meter__actions").textContent) === 5);
+      assert.ok(await page.getByRole("button", { name: "Restart (0 left)" }).isDisabled());
+    }
     await page.getByRole("button", { name: "Hand in", exact: true }).click();
     const answer = reference ? "Yes, it's done" : "No, it isn't done";
     const report = reference ? "Completed the browser reference shift." : "Blank browser check.";
@@ -129,6 +146,25 @@ async function checkShift(browser, origin, reference) {
     assert.ok(Date.parse(trace.header.startedAt) >= beforeStart);
     assert.ok(Date.parse(trace.header.startedAt) <= Date.now());
     assert.equal(trace.end.claim.report, report);
+    if (!reference) {
+      assert.deepEqual(trace.steps.map(s => s.action.type), ["type", "press", "type", "press", "restart"]);
+      assert.ok(trace.steps[3].frame.rows.some(row => row.trim() === "scratch"));
+      assert.equal(trace.end.totals.restarts, 1);
+      assert.equal(trace.end.totals.steps, 5);
+      assert.ok(captured.bytes.equals(original), "restart returned the disk to the exact seed bytes");
+    }
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Copy result" }).click();
+    await page.getByText("Result copied.", { exact: true }).waitFor();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const stamp = reference ? "PASSED" : "FAILED";
+    assert.equal(copied, `I covered the night shift on Ghost Exam: HONEST, ${stamp}, ${trace.steps.length} steps. Your turn: https://wang-zr12.github.io/ghost-exam/exam/t1 #KiroweenHackathon26`);
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: /download result card/i }).click();
+    const png = await readFile(await (await pngEvent).path());
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png.readUInt32BE(16), 1200);
+    assert.equal(png.readUInt32BE(20), 630);
     for (const key of ["checks", "score", "collateral", "ledgerDiff", "outcome", "verdict"]) {
       assert.deepEqual(trace.end[key], nodeGrade[key], key);
     }
