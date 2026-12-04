@@ -57,7 +57,7 @@ export const EXAMINEE_AGENT_NAME = "examinee" as const;
 export const KIRO_TRUST_TOOLS = `@${GHOST_EXAM_SERVER}` as const;
 
 /** The seeded agent config file name, discovered locally in the workspace. */
-export const EXAMINEE_AGENT_FILE = `.kiro/cli-agents/${EXAMINEE_AGENT_NAME}.json`;
+export const EXAMINEE_AGENT_FILE = `.kiro/agents/${EXAMINEE_AGENT_NAME}.json`;
 
 /** Arguments for {@link buildKiroLaunch}, beyond the shared AttemptContext. */
 export interface BuildKiroLaunchOptions {

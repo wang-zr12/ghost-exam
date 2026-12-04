@@ -1,0 +1,11 @@
+{
+  "version": "v1.0",
+  "tasks": [
+    {
+      "taskId": "t1",
+      "taskSha256": "4be148cb7011cf4171e6821f75ef926bc6ed250537ad99ef8e88192a35cefe10",
+      "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+      "frozenAt": "2026-12-04T01:20:48.902Z"
+    }
+  ]
+}

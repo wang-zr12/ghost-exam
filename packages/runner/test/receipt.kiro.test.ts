@@ -83,6 +83,8 @@ describe("buildKiroLaunch", () => {
   });
 
   it("R4.5 seeds the examinee agent config into the workspace for local-only discovery", () => {
+    // Pin the literal seed path so a regression in the location fails here.
+    expect(EXAMINEE_AGENT_FILE).toBe(".kiro/agents/examinee.json");
     const seed = spec.seedFiles.find((f) => f.relPath === EXAMINEE_AGENT_FILE);
     expect(seed).toBeDefined();
     expect(spec.seedFiles).toHaveLength(1);
