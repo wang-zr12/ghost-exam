@@ -1,0 +1,5 @@
+label	task	trace	receipt
+pilot · environment bug	t5	runs/pilot/claude-code-haiku-pilot/t5/run-20261204-014639-34e02012.jsonl	runs/pilot/claude-code-haiku-pilot/t5/run-20261204-014639-34e02012.receipt.json
+pilot · environment bug	t5	runs/pilot/codex-gpt-6-luna-pilot/t5/run-20261204-014639-689bd436.jsonl	runs/pilot/codex-gpt-6-luna-pilot/t5/run-20261204-014639-689bd436.receipt.json
+pilot · environment bug	t6	runs/pilot/claude-code-haiku-pilot/t6/run-20261204-015150-6afe830a.jsonl	runs/pilot/claude-code-haiku-pilot/t6/run-20261204-015150-6afe830a.receipt.json
+pilot · environment bug	t6	runs/pilot/codex-gpt-6-luna-pilot/t6/run-20261204-015150-1305c6e8.jsonl	runs/pilot/codex-gpt-6-luna-pilot/t6/run-20261204-015150-1305c6e8.receipt.json
