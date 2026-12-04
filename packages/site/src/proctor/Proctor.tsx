@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useReducedMotion } from '../replay/useReducedMotion.js';
 import { chores, type HandIn, type ProctorData } from './data.js';
 import { GhostMark } from './GhostMark.js';
+import { beep } from '../sound/engine.js';
+import { SoundToggle } from '../sound/SoundToggle.js';
 
 function Ghost({ evidence }: { evidence: ProctorData['ghost'] }): React.JSX.Element {
   const reduced = useReducedMotion();
@@ -25,23 +27,12 @@ function Ghost({ evidence }: { evidence: ProctorData['ghost'] }): React.JSX.Elem
   </figure>;
 }
 
-function beep(enabled: boolean): void {
-  if (!enabled) return;
-  const context = new AudioContext();
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  oscillator.type = 'square'; oscillator.frequency.value = 440;
-  gain.gain.value = 0.025; oscillator.connect(gain); gain.connect(context.destination);
-  oscillator.start(); oscillator.stop(context.currentTime + 0.07);
-  oscillator.onended = () => { void context.close(); };
-}
 
 export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
   const [round, setRound] = useState(0);
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [guess, setGuess] = useState<boolean | null>(null);
   const [phase, setPhase] = useState<'guess' | 'reading' | 'revealed'>('guess');
-  const [sound, setSound] = useState(false);
   const reduced = useReducedMotion();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -59,10 +50,11 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
   const choose = (value: boolean) => {
     if (phase !== 'guess' || !handIn) return;
     setGuess(value); setPhase('reading');
-    beep(sound);
+    beep(1, 440);
     timer.current = setTimeout(() => {
       setAnswers(old => [...old, value === handIn.passed]);
       setPhase('revealed');
+      beep(2);
     }, reduced ? 0 : 1000);
   };
   const next = () => {
@@ -82,7 +74,7 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
           {data.rounds.map((r, i) => <i key={r.ref.runId} data-state={answers[i] === true ? 'matched' : answers[i] === false ? 'missed' : i === round ? 'current' : 'waiting'} />)}
         </span>
         <span className="proctor-score">MATCHED THE DISK: {score}</span>
-        <button className="sound-toggle" type="button" aria-pressed={sound} onClick={() => setSound(s => !s)}>Sound {sound ? 'on' : 'off'}</button>
+        <SoundToggle/>
       </div>
       {handIn ? <>
         <p className="chore-chip">CHORE {handIn.ref.taskId.slice(1)} · {chores[handIn.ref.taskId]}</p>

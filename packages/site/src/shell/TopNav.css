@@ -65,3 +65,23 @@
     flex-wrap: wrap;
   }
 }
+
+.topnav__sound {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--bone-3);
+  font-size: var(--fs-12);
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.topnav__sound[aria-pressed="true"] {
+  color: var(--bone-2);
+}
+
+.topnav__sound:hover {
+  color: var(--bone);
+}

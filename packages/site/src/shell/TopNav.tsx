@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { shell } from "../copy.js";
+import { SoundToggle } from "../sound/SoundToggle.js";
 import "./TopNav.css";
 
 // The site's routes in display order. The wordmark links to the Hall; the frozen
@@ -45,6 +46,7 @@ export function TopNav(): React.JSX.Element {
         <time className="topnav__clock mono" dateTime="1991-10-31T23:47:00">
           THU 31 OCT 1991 · 23<span className="clock-colon">:</span>47
         </time>
+        <SoundToggle className="topnav__sound mono" />
       </nav>
     </header>
   );

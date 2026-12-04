@@ -73,9 +73,10 @@ button{font:inherit}
   padding:18px 24px;font-family:"Px437 IBM VGA 8x16","Courier New",monospace;font-size:14px;letter-spacing:.08em;
   color:rgba(217,236,255,.75);z-index:5}
 .colon{animation:blink 1s steps(1) infinite}
-#skip{background:rgba(6,8,12,.55);color:var(--ghost);border:1px solid rgba(217,236,255,.35);
+.hud-actions{display:flex;gap:10px}
+#skip,#sound{background:rgba(6,8,12,.55);color:var(--ghost);border:1px solid rgba(217,236,255,.35);
   padding:8px 14px;border-radius:3px;cursor:pointer;letter-spacing:.08em;font-family:inherit;font-size:13px}
-#skip:hover,#skip:focus-visible{border-color:var(--ghost);outline:none;box-shadow:0 0 14px rgba(217,236,255,.35)}
+#skip:hover,#skip:focus-visible,#sound:hover,#sound:focus-visible{border-color:var(--ghost);outline:none;box-shadow:0 0 14px rgba(217,236,255,.35)}
 #progress{position:absolute;left:0;bottom:0;height:2px;background:rgba(217,236,255,.55);width:0;z-index:5}
 
 /* caption */

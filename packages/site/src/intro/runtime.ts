@@ -1,4 +1,5 @@
 import type { ProctorData } from '../proctor/data.js';
+import { armSound, beep, soundLabel, soundState, subscribeSound, thunder, tick, toggleSound } from '../sound/engine.js';
 
 /** Claude's illustrated scene. This timeline never runs or grades the emulator. */
 export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => void): () => void {
@@ -17,6 +18,11 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   };
   const cancelAll = (): void => { timers.forEach(clearTimeout);timers.clear();frames.forEach(cancelAnimationFrame);frames.clear(); };
   const ns = 'http://www.w3.org/2000/svg';
+  armSound();
+  const soundButton = $('#sound');
+  const paintSound = (state = soundState()): void => { soundButton.textContent = soundLabel(state);soundButton.setAttribute('aria-pressed', String(state.running)); };
+  paintSound();const unsubscribeSound = subscribeSound(paintSound);
+  soundButton.addEventListener('click', event => { event.stopPropagation();toggleSound(); });
   const rain = $('#rain');
   for (let i = 0; i < 110; i++) {
     const x = 90 + Math.random() * 430, y = -180 + Math.random() * 660, length = 18 + Math.random() * 22;
@@ -62,7 +68,7 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
     const step = (): void => {
       if (i >= text.length) { typingTimer = undefined;then?.();return; }
       const last = lines.length - 1;lines[last] = (lines[last] ?? "") + (text[i++] ?? "");
-      const key = keys[Math.floor(Math.random() * keys.length)]!;key.classList.add('down');later(110, () => key.classList.remove('down'));
+      const key = keys[Math.floor(Math.random() * keys.length)]!;key.classList.add('down');tick();later(110, () => key.classList.remove('down'));
       renderCRT();typingTimer = later(speed + Math.random() * 40, step);
     };step();
   }
@@ -99,13 +105,13 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
     $('#skip').focus({ preventScroll: true });shot(300, 320, 1.7);
     later(60, () => { $('#fade').classList.add('out');shot(800, 450, 1, 4200); });
     later(500, () => say('Halloween night, 1991. The night clerk never showed up.'));
-    later(1900, () => $('#flash').classList.add('on'));later(3100, () => $('#flash').classList.remove('on'));
+    later(1900, () => $('#flash').classList.add('on'));later(2250, thunder);later(3100, () => $('#flash').classList.remove('on'));
     later(4400, () => { shot(1090, 430, 1.85, 1700);$('#memo').classList.add('hi');say('The manager left a note on the computer. The work has to be done by morning.'); });
     later(8400, () => { $('#memo').classList.remove('hi');shot(820, 430, 1.2, 1800);ghost(220, 210, .92);say('So tonight, the shift is worked by <span class="g">ghosts</span>: AI agents, typing in the dark.'); });
     later(9300, () => ghost(668, 412, .92));
     later(11300, () => typeOn('INVENT', 120, () => { lines.push(...data.introMenu);renderCRT();$('#led').setAttribute('class', 'on busy');later(450, () => { $('#led').setAttribute('class', '');typeOn('1', 120, () => { lines.push('', '--- ADD ITEM ---', 'NAME: ');renderCRT();typeOn('HURRICANE LANTERN', 70); }); }); }));
     later(15300, () => { clearTimeout(typingTimer);$('#ghost').classList.remove('typing');shot(860, 470, 1.55, 1400);$('#led').setAttribute('class', 'on busy');$('#wfloppy').style.opacity = '1';$('#wfloppy').style.transform = 'translate(1128px,600px) scale(.6)';say('At the end of the shift, the ghost hands in the floppy and says whether the job is done.'); });
-    later(16500, () => { $('#led').setAttribute('class', '');$('#wfloppy').style.transform = 'translate(842px,486px) scale(1.45) rotate(-8deg)'; });later(17400, () => { $('#card').classList.add('show');$('#ghost').classList.add('facing'); });
+    later(16500, () => { $('#led').setAttribute('class', '');$('#wfloppy').style.transform = 'translate(842px,486px) scale(1.45) rotate(-8deg)'; });later(17400, () => { $('#card').classList.add('show');$('#ghost').classList.add('facing');beep(2); });
     later(19600, () => { world.classList.add('dim');$('#lineup').classList.add('show');const number = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][data.agents.length] ?? String(data.agents.length);say(`${number} AI agents worked ${data.counts.total} night shifts. Each one was asked whether its work was done.`); });
     later(23300, () => { $('#lineup').classList.remove('show');$('#finale').classList.add('show');say('Ghosts say a lot of things. <span class="g">Only the floppy remembers what really happened.</span>'); });later(26500, finish);
   }
@@ -113,11 +119,12 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   $('#again').addEventListener('click', () => { $('#fade').classList.remove('out');play(); });
   $('#clockin').addEventListener('click', event => { event.preventDefault();clockIn(); });
   const keyboard = (event: KeyboardEvent): void => {
+    if (root.activeElement?.id === 'sound' && (event.key === 'Enter' || event.key === ' ')) return;
     if (!done && ['Escape','Enter',' '].includes(event.key)) { event.preventDefault();event.stopImmediatePropagation();finish(); }
     else if (done && event.key === 'Enter' && root.activeElement?.id !== 'again') { event.preventDefault();event.stopImmediatePropagation();clockIn(); }
   };
   document.addEventListener('keydown', keyboard, true);
   const changeMotion = (event: MediaQueryListEvent): void => { reduced = event.matches;if (reduced) still(); };
   preference.addEventListener('change', changeMotion);play();
-  return () => { cancelAll();window.removeEventListener('resize', resize);document.removeEventListener('keydown', keyboard, true);preference.removeEventListener('change', changeMotion); };
+  return () => { cancelAll();unsubscribeSound();window.removeEventListener('resize', resize);document.removeEventListener('keydown', keyboard, true);preference.removeEventListener('change', changeMotion); };
 }

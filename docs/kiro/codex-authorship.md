@@ -22,6 +22,10 @@ Claude, the design agent, made a small polish pass directly in the site after th
 - `packages/site/src/data/format.ts` and `format.test.ts` (sub-cent costs show as "<$0.01")
 - `packages/site/src/routes/aboutBody.ts` (the frozen-task, rerun and difficulty lines now name the T5 and T6 versioned fixes)
 - `README.md` (the no-hand-in count, the two step-capped shifts that passed every disk check, and the Kiro and spec wording)
+- `packages/site/src/sound/engine.ts`, `engine.test.ts` and `SoundToggle.tsx` (synthesized rain, drone, thunder, key ticks and beeps; on by default, started by the first gesture)
+- `packages/site/src/intro/runtime.ts`, `scene.html` and `scene.css` (the intro's sound switch and its thunder, ticks and DONE beep)
+- `packages/site/src/proctor/Proctor.tsx` (the shared switch and beeps replace the local one)
+- `packages/site/src/shell/TopNav.tsx` and `TopNav.css` (the sound switch in the navigation)
 
 ## Intro 03
 
