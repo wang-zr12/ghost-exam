@@ -40,3 +40,6 @@
 .exam-stage__chip--hint {
   color: var(--bone-2);
 }
+
+.exam-stage{min-width:0;width:100%}.exam-stage__bar{flex-wrap:wrap}.exam-stage__glass{width:100%;max-width:986px;min-width:0}.exam-stage__screen{width:986px;line-height:0}.exam-stage__screen .crt{line-height:1.5}.exam-stage__input-help{width:100%;max-width:986px;padding:14px 18px;border:1px solid var(--line-strong);border-radius:6px;background:var(--ink-1);color:var(--bone);font-size:16px;line-height:1.6}.exam-stage__input-help--ime{border-color:#ed7768}.exam-stage__chip{font-size:12px}
+@media(max-width:600px){.exam-stage__bar{gap:10px}.exam-stage__bar .exam-meter{flex-basis:100%;font-size:13px}.exam-stage__input-help{padding:12px;font-size:14px}.exam-stage__chip{font-size:10px;padding:3px 6px;top:4px;right:4px}}

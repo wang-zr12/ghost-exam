@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BrowserMachine } from "@ghost-exam/dos-machine/browser";
 import type { Frame } from "../../data/types.js";
-import { ExamStage } from "./ExamStage.js";
+import { DOS_INPUT_HELP, ExamStage } from "./ExamStage.js";
 
 // R5 / R7.2: every burst (key press, type flush, hand in) runs on one FIFO
 // queue, so each burst awaits the previous burst's settle. Without the queue,
@@ -77,6 +77,25 @@ describe("ExamStage input queue (R5, R7.2)", () => {
     expect(machine.type).toHaveBeenCalledTimes(3);
     fireEvent.click(screen.getByRole("button", { name: "Hand in" }));
     await waitFor(() => expect(handIn).toHaveBeenCalledOnce());
+  });
+
+  it("reannounces the input help on IME composition and blocks composing keys", async () => {
+    const machine = { screen: () => frame, type: vi.fn(async () => {}), settle: async () => frame };
+    render(<ExamStage machine={machine as unknown as BrowserMachine} frame={frame}
+      startedAtMs={0} onBurst={vi.fn()} onHandIn={vi.fn()} currentLimit={() => null}
+      restarts={0} maxRestarts={1} restore={async () => {}} onError={vi.fn()}
+      elapsedMs={0} bursts={0} maxActions={40} maxSeconds={600} />);
+    expect(screen.getByText(DOS_INPUT_HELP)).toBeInTheDocument();
+    const glass = screen.getByRole("application");fireEvent.focus(glass);
+    fireEvent.compositionStart(glass);
+    fireEvent.keyDown(glass, { key: "I", isComposing: true });
+    expect(screen.getByRole("alert")).toHaveTextContent(DOS_INPUT_HELP);
+    expect(machine.type).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(glass);fireEvent.keyDown(glass, { key: "A" });
+    await waitFor(() => expect(machine.type).toHaveBeenCalledWith("A"));
+    const alert = screen.getByRole("alert");fireEvent.compositionStart(glass);
+    expect(screen.getByRole("alert")).not.toBe(alert);
+    fireEvent.compositionEnd(glass);
   });
 
   it("serializes bursts so each press awaits the previous settle", async () => {

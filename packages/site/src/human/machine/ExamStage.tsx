@@ -18,6 +18,7 @@ import "./stage.css";
 // ordered, paced queue immediately. A completed typing run is recorded once,
 // when a named key, blur or hand-in closes it. Live screen reads never add steps.
 const LIVE_KEY_INTERVAL_MS = 120;
+export const DOS_INPUT_HELP = "Click the screen, then type the command from the memo (for example INVENT, then Enter). Use English keyboard input; a Chinese/Japanese IME will not reach DOS.";
 
 export interface RecordedBurst {
   action: Action;
@@ -49,6 +50,10 @@ export interface ExamStageProps {
 
 export function ExamStage(props: ExamStageProps): React.JSX.Element {
   const { machine, frame, startedAtMs, onBurst, onHandIn, disabled = false } = props;
+  const [imeNotice, setImeNotice] = useState(0);
+  const composing = useRef(false);
+  const glassRef = useRef<HTMLDivElement>(null);
+  const [screenZoom, setScreenZoom] = useState(1);
   const [liveFrame, setLiveFrame] = useState(frame);
   const submissionQueued = useRef(false);
   const [captured, setCaptured] = useState(false);
@@ -94,6 +99,14 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
     [machine, now, onBurst, onHandIn, props.currentLimit, startedAtMs],
   );
 
+  useEffect(() => {
+    if (!glassRef.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setScreenZoom(Math.min(1, entry.contentRect.width / 986));
+    });
+    observer.observe(glassRef.current);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => { setLiveFrame(frame); }, [frame]);
   useEffect(() => {
     if (!disabled) submissionQueued.current = false;
@@ -151,6 +164,11 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
       if (disabled || submissionQueued.current || !captured) return;
+      if (composing.current || event.nativeEvent.isComposing || event.key === "Process" || event.nativeEvent.keyCode === 229) {
+        if (!composing.current) setImeNotice(n => n + 1);
+        event.preventDefault();
+        return;
+      }
       const cap = captureKey({ key: event.key, altKey: event.altKey, ctrlKey: event.ctrlKey });
       if (cap.kind === "ignore") return;
       // Keep Esc/Tab/F-keys and every captured key from reaching the browser.
@@ -205,7 +223,9 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
         </button>
       </div>
 
+      <p className={`exam-stage__input-help${imeNotice ? " exam-stage__input-help--ime" : ""}`} key={imeNotice} role={imeNotice ? "alert" : undefined}>{DOS_INPUT_HELP}</p>
       <div
+        ref={glassRef}
         className="exam-stage__glass"
         data-captured={captured ? "on" : "off"}
         tabIndex={0}
@@ -215,11 +235,16 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
         onFocus={() => setCaptured(true)}
         onBlur={() => {
           setCaptured(false);
+          composing.current = false;
           void flushText();
         }}
         onKeyDown={onKeyDown}
+        onCompositionStart={() => { composing.current = true; setImeNotice(n => n + 1); }}
+        onCompositionEnd={() => { composing.current = false; }}
       >
+        <div className="exam-stage__screen" style={{ zoom: screenZoom }}>
         <Crt frame={liveFrame} step={props.bursts} totalSteps={props.maxActions} scale={1.5} cursorState="live" />
+        </div>
         {captured ? (
           <span className="exam-stage__chip mono">{humanMode.keyboardCaptured}</span>
         ) : (

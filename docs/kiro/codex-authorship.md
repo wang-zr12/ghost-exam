@@ -4,10 +4,15 @@ Kiro CLI built the emulator integration, FAT12 support, grader, original exam se
 
 ## User play-test repairs
 
-Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries.
+Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries. Codex then kept the full public memo beside the running machine, made it collapsible at narrow widths, fit the screen to its available space, and added persistent English-input instructions that are announced again on IME composition.
 
 - `packages/site/src/human/machine/ExamStage.tsx`
 - `packages/site/src/human/machine/examstage-queue.test.tsx`
+- `packages/site/src/human/machine/stage.css`
+- `packages/site/src/human/pick/ShiftMemo.tsx`
+- `packages/site/src/human/YourTurn.tsx`
+- `packages/site/src/human/yourturn.css`
+- `packages/site/src/human/yourturn-flow.test.tsx`
 
 ## Redesign 02
 

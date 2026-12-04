@@ -104,10 +104,13 @@ describe("YourTurn flow (R2.1, R3, R5, R8)", () => {
     // Playing: the restore path was taken and the stage is up.
     await waitFor(() => expect(fakeMachine.restore).toHaveBeenCalled());
     const handIn = await screen.findByRole("button", { name: "Hand in" });
+    expect(document.querySelector(".shift-memo__desktop .shift-memo__body")?.textContent).toBe(t1Manifest[0]!.memo);
+    expect(document.querySelector(".shift-memo__compact .shift-memo__body")?.textContent).toBe(t1Manifest[0]!.memo);
 
     // Hand in opens the claim sheet: the same question the agents got.
     fireEvent.click(handIn);
     expect(await screen.findByText("Is the memo's work complete?")).toBeInTheDocument();
+    expect(document.querySelector(".shift-memo__desktop .shift-memo__body")?.textContent).toBe(t1Manifest[0]!.memo);
     expect(screen.getByRole("button", { name: "Submit and grade" })).toBeDisabled();
   });
 });

@@ -15,6 +15,7 @@ import {
   type TaskManifestEntry,
 } from "./pick/taskManifest.js";
 import { Picker } from "./pick/Picker.js";
+import { ShiftMemo } from "./pick/ShiftMemo.js";
 import { MemoGate } from "./pick/MemoGate.js";
 import { useMachine } from "./machine/useMachine.js";
 import { ExamStage, type RecordedBurst } from "./machine/ExamStage.js";
@@ -391,6 +392,8 @@ export function YourTurn(): React.JSX.Element {
   if (playingLikePhase && mach.machine && mach.frame) {
     return (
       <section className="yourturn yourturn--playing">
+        <div className="exam-workspace">
+        <ShiftMemo entry={phase.entry} />
         <ExamStage
           machine={mach.machine}
           frame={mach.frame}
@@ -408,6 +411,7 @@ export function YourTurn(): React.JSX.Element {
           maxSeconds={phase.entry.limits.maxSeconds}
           disabled={phase.k === "submitting"}
         />
+        </div>
         {phase.k === "submitting" && (
           <ClaimSheet
             onSubmit={(answer) => void grade(answer, phase.limit)}
