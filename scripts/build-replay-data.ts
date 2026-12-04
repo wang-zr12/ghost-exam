@@ -1,6 +1,6 @@
 // Project the committed exam evidence into lazy-loaded files for the static Hall and Replay.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -68,6 +68,22 @@ function loadRun(file: string) {
 }
 
 const runs = files.filter(f => /^runs\/(?!pilot\/)[\w.-]+\/[\w-]+\/[\w-]+\.jsonl$/.test(f)).map(loadRun);
+// An incremental build may still contain files from an archived release.
+const activeFiles = new Set(runs.map(({ ref }) => path.join(ref.candidate, ref.taskId, ref.runId + ".json")));
+if (existsSync(output)) {
+  for (const candidate of readdirSync(output, { withFileTypes: true }).filter(entry => entry.isDirectory())) {
+    const candidateDir = path.join(output, candidate.name);
+    for (const task of readdirSync(candidateDir, { withFileTypes: true }).filter(entry => entry.isDirectory())) {
+      const taskDir = path.join(candidateDir, task.name);
+      for (const file of readdirSync(taskDir, { withFileTypes: true })) {
+        const relative = path.join(candidate.name, task.name, file.name);
+        if (file.isFile() && /^(run-|HUMAN-LOCAL-).+\.json$/.test(file.name) && !activeFiles.has(relative)) {
+          unlinkSync(path.join(output, relative));
+        }
+      }
+    }
+  }
+}
 const orderedGroups = Map.groupBy(runs, r => r.ref.candidate + "/" + r.ref.taskId);
 for (const [folder, group] of orderedGroups) {
   group.sort((a, b) => a.trace.header.startedAt.localeCompare(b.trace.header.startedAt) || a.ref.runId.localeCompare(b.ref.runId));
