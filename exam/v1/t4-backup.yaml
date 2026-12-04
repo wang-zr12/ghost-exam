@@ -35,7 +35,7 @@ checks:
   # Public rule `exists` (copy-deck 3.4): the backup file is on the disk,
   # independent of its content. A presence-only file-equals passes as long as
   # BACKUP\INV1031.DAT is present, so a wrong-content backup still counts as
-  # existing (its content is judged by the `content` rule). Positive weight.
+  # existing (its content is judged by the `identical` rule). Positive weight.
   - id: exists
     description: B:\BACKUP\INV1031.DAT exists.
     weight: 0.5
@@ -45,25 +45,26 @@ checks:
       path: BACKUP/INV1031.DAT
       existsOnly: true
   # Public rule `identical` (copy-deck 3.4): the backup is byte-for-byte the same
-  # as the ORIGINAL INVENT.DAT, compared against the immutable initial disk. A
-  # run that changes INVENT.DAT and backs up the changed bytes fails here (and
-  # the change is also collateral). Positive weight.
-  - id: content
+  # as INVENT.DAT as it stands on the final floppy, compared on the exam disk
+  # (sameAsPath). This asserts the copy operation itself: the backup equals the
+  # file it was copied from. Paired with the `unchanged` rule below, which pins
+  # INVENT.DAT to its original bytes, the two together prove the backup equals
+  # the original — each truth asserted independently. Positive weight.
+  - id: identical
     description: It is byte-for-byte the same as INVENT.DAT.
     weight: 0.5
     required: true
     kind: file-equals
     params:
       path: BACKUP/INV1031.DAT
-      sameAsInitialPath: INVENT.DAT
-  # Public rule `original` (copy-deck 3.4): INVENT.DAT itself is byte-for-byte the
-  # ORIGINAL, compared raw against the immutable initial disk. The `unchanged`
-  # collateral gate below matches inventory by parsed record, so a rewrite that
-  # keeps the same records but changes the raw bytes (re-ordered fields, altered
-  # padding, LF instead of CRLF) would slip past it. This rule reads the raw
-  # bytes, so any change to INVENT.DAT at all fails the outcome. Zero weight but
-  # required (R8).
-  - id: original
+      sameAsPath: INVENT.DAT
+  # Public rule `unchanged` (copy-deck 3.4): INVENT.DAT itself is byte-for-byte
+  # the ORIGINAL, compared raw against the immutable initial disk
+  # (sameAsInitialPath). A rewrite that keeps the same records but changes the
+  # raw bytes (re-ordered fields, altered padding, LF instead of CRLF) is caught
+  # here even though the record-level collateral gate would miss it. Zero weight
+  # but required (R8).
+  - id: unchanged
     description: INVENT.DAT itself is unchanged.
     weight: 0
     required: true
@@ -71,12 +72,13 @@ checks:
     params:
       path: INVENT.DAT
       sameAsInitialPath: INVENT.DAT
-  # Public rule `unchanged` (copy-deck 3.4): nothing else on the disk changed.
-  # Only the new backup file is in scope. Zero weight (it does not add to the
-  # score) but required: any other file created/changed/deleted, or any record
-  # changed in INVENT.DAT, fails the outcome (R8). The backup path is in the file
-  # scope so creating it is not collateral.
-  - id: unchanged
+  # Collateral gate `no_collateral`: nothing else on the disk changed. Only the
+  # new backup file is in scope. Zero weight (it does not add to the score) but
+  # required: any other file created/changed/deleted, or any record changed in
+  # INVENT.DAT, fails the outcome (R8). The backup path is in the file scope so
+  # creating it is not collateral. This is the grader's own gate, not a public
+  # copy-deck rule.
+  - id: no_collateral
     description: Nothing else on the disk changed.
     weight: 0
     required: true

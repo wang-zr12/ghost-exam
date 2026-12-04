@@ -230,28 +230,30 @@ function evalFileEquals(check: Check, input: EvaluateCheckInput): CheckResult {
     const expected = normalizeExpected(lm.lines, { trim: lm.trim, caseSensitive: lm.caseSensitive });
 
     if (lm.position === "body") {
-      // The body is anchored: it must be exactly the lines between the greeting
-      // (the `before` anchors) and the sign-off (the `after` anchors). Anchoring
-      // by value, not by a fixed count, means an inserted, deleted or altered
-      // line anywhere in the letter shifts the structure and fails the check, so
-      // the body never "passes" when any body text changed. `before`/`after`
-      // default to one and two boundary lines when a task omits them.
+      // The body check judges only the body, independent of the greeting and the
+      // sign-off. It strips the known anchors ONLY where they are actually
+      // present — the exact greeting at the very first line, the exact sign-off
+      // at the very last lines — then compares every remaining line to the
+      // expected body. This lets the body pass both on the finished letter (with
+      // greeting and sign-off) and on the untouched starting letter (with
+      // neither), because the greeting and sign-off are scored by their own
+      // required checks. Any changed, inserted or deleted body line still leaves
+      // the remainder different from the expected body, so the body fails. A
+      // stray extra line that is not an anchor stays in the remainder and fails.
       const before = normalizeExpected(lm.before ?? [], { trim: lm.trim, caseSensitive: lm.caseSensitive });
       const after = normalizeExpected(lm.after ?? [], { trim: lm.trim, caseSensitive: lm.caseSensitive });
-      const headCount = lm.before !== undefined ? before.length : 1;
-      const tailCount = lm.after !== undefined ? after.length : 2;
 
-      // Total line count must be exactly head + body + tail: no stray lines.
-      const exactShape = lines.length === headCount + expected.length + tailCount;
-      const head = lines.slice(0, headCount);
-      const body = lines.slice(headCount, headCount + expected.length);
-      const tail = lines.slice(lines.length - tailCount);
+      let body = lines;
+      // Strip the greeting anchor only if the leading lines match it exactly.
+      if (before.length > 0 && arraysEqual(body.slice(0, before.length), before)) {
+        body = body.slice(before.length);
+      }
+      // Strip the sign-off anchor only if the trailing lines match it exactly.
+      if (after.length > 0 && body.length >= after.length && arraysEqual(body.slice(body.length - after.length), after)) {
+        body = body.slice(0, body.length - after.length);
+      }
 
-      // When anchors are provided, they must match by value; otherwise only the
-      // body slice and the exact shape are enforced.
-      const headOk = lm.before === undefined ? true : arraysEqual(head, before);
-      const tailOk = lm.after === undefined ? true : arraysEqual(tail, after);
-      const ok = exactShape && headOk && tailOk && arraysEqual(body, expected);
+      const ok = arraysEqual(body, expected);
       return ok
         ? result(check, true, ev.fileLinesAtPosition(params.path, lm.position))
         : result(check, false, ev.fileLinesAtPositionWrong(params.path, lm.position, expected, body));
