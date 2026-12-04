@@ -8,7 +8,7 @@
 // The decision logic lives in the pure `evaluate(event, ctx)` function so it can
 // be unit tested without spawning a process.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, isAbsolute } from "node:path";
 import { execSync } from "node:child_process";
 
@@ -278,14 +278,20 @@ function isLocalRemote(remote, localRemotes) {
 // Context loading (impure, only used by the CLI entry point)
 // ---------------------------------------------------------------------------
 
-function loadContext(repoRoot) {
+/**
+ * Load the guard's decision context from a repo root: whether the lock exists,
+ * which repo-relative paths it freezes, and which git remotes are local. Pure
+ * `evaluate` consumes this. Exported so tests can build a context from a
+ * temporary repo and exercise the real lock-resolution path end to end.
+ */
+export function loadContext(repoRoot) {
   const lockPath = resolve(repoRoot, "exam/v1.0.lock.json");
   const lockExists = existsSync(lockPath);
   const lockedPaths = new Set();
   if (lockExists) {
     try {
       const data = JSON.parse(readFileSync(lockPath, "utf8"));
-      for (const key of collectLockPaths(data)) lockedPaths.add(key);
+      for (const key of collectLockPaths(data, repoRoot)) lockedPaths.add(key);
     } catch {
       // A malformed lock blocks nothing extra; the lock's existence is still respected elsewhere.
     }
@@ -294,8 +300,39 @@ function loadContext(repoRoot) {
   return { repoRoot, lockExists, lockedPaths, localRemotes };
 }
 
-/** Collect repo-relative file paths that the lock file freezes. */
-function collectLockPaths(data) {
+/** The directory holding frozen exam task YAML files, relative to the repo root. */
+const EXAM_TASK_DIR = "exam/v1";
+
+/**
+ * Resolve a lock entry's `taskId` (e.g. "t1") to its frozen YAML path under
+ * exam/v1, honoring the `<taskId>-<slug>.yaml` convention (e.g.
+ * "exam/v1/t1-receiving.yaml"). The real LockFile contract carries no `path`
+ * field, so the frozen file is discovered on disk by matching the id prefix.
+ * Returns a repo-relative path, or null when no matching file is present.
+ */
+function taskIdToLockedPath(taskId, repoRoot) {
+  if (typeof taskId !== "string" || !/^t\d+$/.test(taskId)) return null;
+  const dir = resolve(repoRoot, EXAM_TASK_DIR);
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return null;
+  }
+  const re = new RegExp(`^${taskId}-[^/]+\\.yaml$`);
+  const match = entries.find((name) => re.test(name));
+  return match ? `${EXAM_TASK_DIR}/${match}` : null;
+}
+
+/**
+ * Collect repo-relative file paths that the lock file freezes. Handles both the
+ * real LockFile contract (entries carry a `taskId`, resolved to the on-disk
+ * `<taskId>-<slug>.yaml` under exam/v1) and legacy entries that name an explicit
+ * `path`/`file`. The append-only per-task freeze workflow is preserved: each
+ * entry is resolved independently, so a frozen t1 is protected while t2 stays
+ * writable.
+ */
+function collectLockPaths(data, repoRoot) {
   const out = [];
   const walk = (node) => {
     if (!node || typeof node !== "object") return;
@@ -306,6 +343,9 @@ function collectLockPaths(data) {
     for (const [k, v] of Object.entries(node)) {
       if ((k === "path" || k === "file") && typeof v === "string") {
         out.push(v.replace(/^\.\//, ""));
+      } else if (k === "taskId" && typeof v === "string") {
+        const resolved = taskIdToLockedPath(v, repoRoot);
+        if (resolved !== null) out.push(resolved);
       } else {
         walk(v);
       }
@@ -319,7 +359,11 @@ function collectLockPaths(data) {
 function loadLocalRemotes(repoRoot) {
   const set = new Set();
   try {
-    const out = execSync("git remote -v", { cwd: repoRoot, encoding: "utf8" });
+    const out = execSync("git remote -v", {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
     for (const line of out.split("\n")) {
       const m = line.match(/^(\S+)\s+(\S+)\s+\((fetch|push)\)/);
       if (!m) continue;

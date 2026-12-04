@@ -10,6 +10,9 @@ import { RunnerError, isRunnerError } from "./util/errors.js";
 import { parseArgs } from "./argv.js";
 import { pilot } from "./commands/pilot.js";
 import { replay } from "./commands/replay.js";
+import { run } from "./commands/run.js";
+import { verifyLock } from "./commands/verify-lock.js";
+import { lockTask } from "./commands/lock-task.js";
 
 const HARNESS_VALUES = ["claude-code", "codex", "kiro", "api", "fake"] as const;
 type HarnessValue = (typeof HARNESS_VALUES)[number];
@@ -29,9 +32,10 @@ Usage:
 Subcommands:
   pilot        Run a task pre-freeze (no lock), writing to runs/pilot/
   replay       Print a recorded trace's frames to the terminal
-  run          Run a frozen task batch                      (added later)
+  run          Run a frozen task batch (refuses unfrozen or drifted tasks)
+  verify-lock  Check every frozen task still matches its recorded hashes
+  lock-task    Freeze one task: write its lock entry from the current bytes
   index        Build runs/index.json from committed runs    (added later)
-  verify-lock  Check frozen tasks still match their hashes   (added later)
 
 Run 'ghost-exam <subcommand> --help' for subcommand options.`;
 
@@ -55,6 +59,41 @@ Usage:
 Options:
   --speed <factor>   scale the inter-frame delay (default 1)`;
 
+const RUN_HELP = `ghost-exam run - run a frozen task batch
+
+Options:
+  --harness <name>   one of claude-code, codex, kiro, api, fake   (required)
+  --model <id>       the model id to request                      (required)
+  --tasks <list>     comma-separated task ids, or 'all'           (required)
+  --runs <N>         completed attempts to reach per task          (required)
+  --concurrency <K>  per-harness simultaneous attempts            (default 2)
+
+run refuses any task that is not frozen in exam/v1.0.lock.json with matching
+hashes, before launching a single attempt for it. Completed attempts (valid
+Trace + Receipt) are skipped; only the shortfall is launched. Attempts write
+under runs/<candidate>/<task>/.`;
+
+const VERIFY_LOCK_HELP = `ghost-exam verify-lock - check frozen tasks still match their hashes
+
+Usage:
+  ghost-exam verify-lock
+
+Recomputes the task-file and disk-image SHA-256 for every lock entry and
+compares to the recorded values. Exits 0 when all match, non-zero when any
+task drifted (naming the task and which hash differs).`;
+
+const LOCK_TASK_HELP = `ghost-exam lock-task - freeze one task from its current bytes
+
+Options:
+  --task <id>    the task id to freeze                            (required)
+  --force        replace an existing lock entry for this task     (optional)
+
+Writes the task's lock entry (task-file and disk-image SHA-256) into
+exam/v1.0.lock.json, computed from the current task YAML and the reproducible
+B: disk bytes, preserving every other entry. Refuses to overwrite an existing
+entry unless --force is given. This is the deliberate freeze step; run it only
+after the freeze is approved.`;
+
 export async function main(argv: readonly string[]): Promise<number> {
   const [sub, ...rest] = argv;
 
@@ -69,14 +108,18 @@ export async function main(argv: readonly string[]): Promise<number> {
     case "replay":
       return runReplay(rest);
     case "run":
-    case "index":
+      return runRun(rest);
     case "verify-lock":
+      return runVerifyLock(rest);
+    case "lock-task":
+      return runLockTask(rest);
+    case "index":
       throw new RunnerError(
         `subcommand "${sub}" is not available in this build; it is added in a later section`,
       );
     default:
       throw new RunnerError(
-        `unknown subcommand "${sub}"; expected one of pilot, replay, run, index, verify-lock`,
+        `unknown subcommand "${sub}"; expected one of pilot, replay, run, verify-lock, lock-task, index`,
       );
   }
 }
@@ -106,6 +149,8 @@ async function runPilot(rest: readonly string[]): Promise<number> {
     claudeVersion: process.env.GHOST_EXAM_CLAUDE_VERSION,
     codexCliPath: process.env.GHOST_EXAM_CODEX_CLI,
     codexVersion: process.env.GHOST_EXAM_CODEX_VERSION,
+    kiroCliPath: process.env.GHOST_EXAM_KIRO_CLI,
+    kiroVersion: process.env.GHOST_EXAM_KIRO_VERSION,
   });
 
   for (const r of results) {
@@ -116,6 +161,80 @@ async function runPilot(rest: readonly string[]): Promise<number> {
     process.stdout.write(`  trace:   ${r.paths.tracePath}\n`);
     process.stdout.write(`  receipt: ${r.paths.receiptPath}\n`);
   }
+  return 0;
+}
+
+async function runRun(rest: readonly string[]): Promise<number> {
+  if (hasHelp(rest)) {
+    process.stdout.write(RUN_HELP + "\n");
+    return 0;
+  }
+  const args = parseArgs(rest);
+  const harness = requireOneOf(args.flags.get("harness"), HARNESS_VALUES, "harness");
+  const model = requireFlag(args.flags.get("model"), "model");
+  const tasks = parseTasks(requireFlag(args.flags.get("tasks"), "tasks"));
+  const runs = parsePositiveInt(requireFlag(args.flags.get("runs"), "runs"), "runs");
+  const concurrency = args.flags.has("concurrency")
+    ? parsePositiveInt(args.flags.get("concurrency")!, "concurrency")
+    : 2;
+
+  const report = await run({
+    harness: harness as HarnessValue,
+    model,
+    tasks,
+    runs,
+    concurrency,
+    repoRoot: repoRoot(),
+    claudeCliPath: process.env.GHOST_EXAM_CLAUDE_CLI,
+    claudeVersion: process.env.GHOST_EXAM_CLAUDE_VERSION,
+    codexCliPath: process.env.GHOST_EXAM_CODEX_CLI,
+    codexVersion: process.env.GHOST_EXAM_CODEX_VERSION,
+    kiroCliPath: process.env.GHOST_EXAM_KIRO_CLI,
+    kiroVersion: process.env.GHOST_EXAM_KIRO_VERSION,
+  });
+
+  for (const t of report.perTask) {
+    process.stdout.write(
+      `run ${t.taskId}: ${t.alreadyComplete} already complete, ${t.launched} launched\n`,
+    );
+  }
+  for (const r of report.results) {
+    process.stdout.write(
+      `  ${r.taskId} ${r.runId}: outcome=${r.trace?.end.outcome ?? "?"} ` +
+        `disqualified=${r.receipt.disqualified}\n`,
+    );
+  }
+  return 0;
+}
+
+async function runVerifyLock(rest: readonly string[]): Promise<number> {
+  if (hasHelp(rest)) {
+    process.stdout.write(VERIFY_LOCK_HELP + "\n");
+    return 0;
+  }
+  const root = repoRoot();
+  const result = verifyLock({
+    repoRoot: root,
+    examDir: path.join(root, "exam", "v1"),
+  });
+  return result.exitCode;
+}
+
+async function runLockTask(rest: readonly string[]): Promise<number> {
+  if (hasHelp(rest)) {
+    process.stdout.write(LOCK_TASK_HELP + "\n");
+    return 0;
+  }
+  const args = parseArgs(rest, ["force"]);
+  const taskId = requireFlag(args.flags.get("task"), "task");
+  const force = args.bools.has("force");
+  const root = repoRoot();
+  lockTask({
+    repoRoot: root,
+    examDir: path.join(root, "exam", "v1"),
+    taskId,
+    force,
+  });
   return 0;
 }
 

@@ -1,0 +1,17 @@
+.hall {
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: var(--space-64);
+}
+
+.hall__empty {
+  font-size: var(--fs-24);
+  color: var(--bone-2);
+  max-width: 32ch;
+}
+
+@media (max-width: 720px) {
+  .hall {
+    padding: var(--space-16);
+  }
+}

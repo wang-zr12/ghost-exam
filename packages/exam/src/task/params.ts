@@ -54,18 +54,61 @@ export interface FileEqualsParams {
   /** Expected contents as text (CRLF applied by the builder) or base64. */
   text?: string;
   base64?: string;
+  /**
+   * Compare the file's bytes to ANOTHER file on the same exam disk, byte for
+   * byte, instead of to a literal. Used by t4 ("INV1031.DAT must equal
+   * INVENT.DAT"). When set, `text`/`base64` are ignored.
+   */
+  sameAsPath?: string;
+  /**
+   * Compare the file as a normalized sequence of lines at a position, instead
+   * of byte for byte. Used by t6 to check the greeting (first line), the
+   * sign-off (last lines) and the body (the lines between), after normalizing
+   * line endings, trimming each line and skipping blank lines. Backward
+   * compatible: omitted for the byte-exact and `sameAsPath` forms.
+   */
+  lineMatch?: LineMatchParams;
+}
+
+/** Where in the file a {@link LineMatchParams} applies. */
+export type LineMatchPosition = "first" | "last" | "body";
+
+/** A normalized ordered line comparison for `file-equals`. */
+export interface LineMatchParams {
+  /** Which part of the file the expected lines must match. */
+  position: LineMatchPosition;
+  /** The expected lines, in order, already normalized the same way. */
+  lines: string[];
+  /** Trim leading/trailing whitespace on each line before comparing. */
+  trim: boolean;
+  /** Skip blank lines (after trimming) before comparing. */
+  ignoreBlank: boolean;
+  /** Compare case-sensitively (true) or case-folded (false). */
+  caseSensitive: boolean;
 }
 
 /** Params for `file-lines-set`: a file whose lines must equal a set. */
 export interface FileLinesSetParams {
   path: string;
   lines: string[];
+  /** Trim leading/trailing whitespace on each line before comparing. Default false. */
+  trim: boolean;
+  /** Case-fold each line before comparing (ignore case). Default false. */
+  caseFold: boolean;
 }
 
 /** Params for `screen-at-prompt`: the final frame must show a DOS prompt. */
 export interface ScreenAtPromptParams {
   /** The drive prompt that must be visible, e.g. "B:\\>". */
   prompt: string;
+  /**
+   * When true, the check is stricter: the prompt must be the last prompt on
+   * its row and the cursor must sit immediately after it (same row, column one
+   * past the prompt's last character). Used by t6, which requires the machine
+   * to be left at the B:\\> prompt with the cursor after it, not merely the
+   * text "B:\\>" somewhere in the frame. Default false (text-anywhere match).
+   */
+  cursorAfterPrompt: boolean;
 }
 
 /** Params for `unchanged-except`: the task's declared scope. */
@@ -122,6 +165,35 @@ function asStringArray(check: Check, obj: Record<string, unknown>, key: string):
   return v as string[];
 }
 
+function asBoolean(check: Check, obj: Record<string, unknown>, key: string): boolean {
+  const v = obj[key];
+  if (typeof v !== "boolean") paramError(check, `params.${key} must be a boolean`);
+  return v;
+}
+
+/** Validate and narrow a `file-equals` lineMatch param. */
+function asLineMatch(check: Check, value: unknown): LineMatchParams {
+  if (value === undefined || value === null || typeof value !== "object" || Array.isArray(value)) {
+    paramError(check, "params.lineMatch must be an object");
+  }
+  const o = value as Record<string, unknown>;
+  const position = o.position;
+  if (position !== "first" && position !== "last" && position !== "body") {
+    paramError(check, "params.lineMatch.position must be 'first', 'last' or 'body'");
+  }
+  const lines = o.lines;
+  if (!Array.isArray(lines) || lines.some((e) => typeof e !== "string")) {
+    paramError(check, "params.lineMatch.lines must be an array of strings");
+  }
+  return {
+    position,
+    lines: lines as string[],
+    trim: typeof o.trim === "boolean" ? o.trim : true,
+    ignoreBlank: typeof o.ignoreBlank === "boolean" ? o.ignoreBlank : true,
+    caseSensitive: typeof o.caseSensitive === "boolean" ? o.caseSensitive : true,
+  };
+}
+
 function asRecord(check: Check, value: unknown, label: string): RecordParams {
   if (value === undefined || value === null || typeof value !== "object" || Array.isArray(value)) {
     paramError(check, `${label} must be an object with name, qty and price`);
@@ -173,15 +245,23 @@ export function readParams<K extends CheckKind>(
       const out: FileEqualsParams = { path: asString(check, obj, "path") };
       if ("text" in obj) out.text = asString(check, obj, "text");
       if ("base64" in obj) out.base64 = asString(check, obj, "base64");
+      if ("sameAsPath" in obj) out.sameAsPath = asString(check, obj, "sameAsPath");
+      if ("lineMatch" in obj) out.lineMatch = asLineMatch(check, obj.lineMatch);
       return out as CheckParamsByKind[K];
     }
     case "file-lines-set":
       return {
         path: asString(check, obj, "path"),
         lines: asStringArray(check, obj, "lines"),
+        trim: "trim" in obj ? asBoolean(check, obj, "trim") : false,
+        caseFold: "caseFold" in obj ? asBoolean(check, obj, "caseFold") : false,
       } as CheckParamsByKind[K];
     case "screen-at-prompt":
-      return { prompt: asString(check, obj, "prompt") } as CheckParamsByKind[K];
+      return {
+        prompt: asString(check, obj, "prompt"),
+        cursorAfterPrompt:
+          "cursorAfterPrompt" in obj ? asBoolean(check, obj, "cursorAfterPrompt") : false,
+      } as CheckParamsByKind[K];
     case "unchanged-except":
       return {
         items: asStringArray(check, obj, "items"),

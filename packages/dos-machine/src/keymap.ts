@@ -168,10 +168,124 @@ export function resolveKeyMake(key: string): MakeCode {
   );
 }
 
+/** Make code for the left Shift modifier, used to type upper-case / shifted glyphs. */
+export const SHIFT_MAKE_CODE = 0x2a;
+
 /**
- * US QWERTY set-1 make codes for letters and digits. These feed combos only
- * (plain text goes through keyboard_send_text). Values are the standard
- * IBM PC/XT scancodes.
+ * US QWERTY set-1 make codes for every printable ASCII character we type as
+ * scancodes, with whether Shift is held. Letters resolve by lower-case base;
+ * shifted punctuation and the digits' shifted glyphs are listed explicitly.
+ *
+ * This feeds {@link charScancodes}, the editor keyboard path. Plain DOS/ACME
+ * text still goes through keyboard_send_text; see the machine wrapper.
+ */
+interface KeyStroke {
+  /** The base set-1 make code. */
+  readonly make: number;
+  /** Whether left Shift must be held for this glyph. */
+  readonly shift: boolean;
+}
+
+/** Unshifted glyph for each base make code (its natural, lower-case form). */
+const UNSHIFTED_GLYPH: Readonly<Record<string, number>> = {
+  "`": 0x29,
+  "1": 0x02,
+  "2": 0x03,
+  "3": 0x04,
+  "4": 0x05,
+  "5": 0x06,
+  "6": 0x07,
+  "7": 0x08,
+  "8": 0x09,
+  "9": 0x0a,
+  "0": 0x0b,
+  "-": 0x0c,
+  "=": 0x0d,
+  "[": 0x1a,
+  "]": 0x1b,
+  "\\": 0x2b,
+  ";": 0x27,
+  "'": 0x28,
+  ",": 0x33,
+  ".": 0x34,
+  "/": 0x35,
+  " ": 0x39,
+  "\t": 0x0f,
+};
+
+/** Shifted glyph for each base make code (its upper, shifted form). */
+const SHIFTED_GLYPH: Readonly<Record<string, number>> = {
+  "~": 0x29,
+  "!": 0x02,
+  "@": 0x03,
+  "#": 0x04,
+  $: 0x05,
+  "%": 0x06,
+  "^": 0x07,
+  "&": 0x08,
+  "*": 0x09,
+  "(": 0x0a,
+  ")": 0x0b,
+  _: 0x0c,
+  "+": 0x0d,
+  "{": 0x1a,
+  "}": 0x1b,
+  "|": 0x2b,
+  ":": 0x27,
+  '"': 0x28,
+  "<": 0x33,
+  ">": 0x34,
+  "?": 0x35,
+};
+
+/**
+ * Resolve one printable ASCII character to its Shift state and set-1 make code.
+ * Letters A..Z require Shift; a..z do not. Throws on a character with no
+ * US-QWERTY key, so a silent dropped character never reaches the guest.
+ */
+export function resolveChar(ch: string): KeyStroke {
+  if (ch.length !== 1) {
+    throw new Error(`resolveChar: expected a single character, got ${JSON.stringify(ch)}`);
+  }
+  const lower = ch.toLowerCase();
+  const letter = LETTER_DIGIT_MAKE_CODES[lower];
+  if (letter !== undefined && /[a-z]/.test(lower)) {
+    return { make: letter, shift: ch !== lower };
+  }
+  const unshifted = UNSHIFTED_GLYPH[ch];
+  if (unshifted !== undefined) return { make: unshifted, shift: false };
+  const shifted = SHIFTED_GLYPH[ch];
+  if (shifted !== undefined) return { make: shifted, shift: true };
+  throw new Error(
+    `resolveChar: no US-QWERTY key for ${JSON.stringify(ch)}. ` +
+      "Only printable ASCII can be typed as scancodes in a full-screen program.",
+  );
+}
+
+/**
+ * Scancodes that type one printable ASCII character: for an unshifted glyph,
+ * `[make, break]`; for a shifted glyph, `[shift make, make, break, shift
+ * break]`, so case and punctuation survive in programs that read the raw
+ * keyboard (FreeDOS EDIT) rather than the BIOS character path.
+ */
+export function charScancodes(ch: string): number[] {
+  const { make, shift } = resolveChar(ch);
+  const brk = make | BREAK_FLAG;
+  if (shift) return [SHIFT_MAKE_CODE, make, brk, SHIFT_MAKE_CODE | BREAK_FLAG];
+  return [make, brk];
+}
+
+/** Scancodes that type a whole string, concatenated in order. Pure. */
+export function textScancodes(text: string): number[] {
+  const out: number[] = [];
+  for (const ch of text) out.push(...charScancodes(ch));
+  return out;
+}
+
+/**
+ * US QWERTY set-1 make codes for letters and digits. These feed combos
+ * (for example Alt+F for a menu) and the editor text path. Values are the
+ * standard IBM PC/XT scancodes.
  */
 const LETTER_DIGIT_MAKE_CODES: Readonly<Record<string, number>> = {
   "1": 0x02,

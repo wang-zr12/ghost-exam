@@ -235,7 +235,7 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
     the server, not the runner).
   - _Requirements: R5.1, R5.2, R5.3_
 
-- [ ] 3.2 Per-harness scheduler and rate-window back-off
+- [x] 3.2 Per-harness scheduler and rate-window back-off
   - Create `src/batch/scheduler.ts`: one semaphore per harness with `--concurrency` slots
     (R10.1). On a rate-limit signal from a harness's stream, stop launching new attempts **for
     that harness**, back off, then resume; other harnesses keep running (R10.2, R10.3). Never
@@ -246,7 +246,7 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
     `R10.4` no retry occurs.
   - _Requirements: R10.1, R10.2, R10.3, R10.4, R12.3_
 
-- [ ] 3.3 Resumable batches
+- [x] 3.3 Resumable batches
   - Create `src/batch/resume.ts`: scan the Candidate_Dir; an attempt counts as completed only
     when **both** its Trace and its Receipt exist and validate against their schemas (R11.2);
     skip completed attempts (R11.1); plan `max(0, N − M)` new attempts to reach `--runs N`
@@ -271,7 +271,7 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
 
 ## 4. Freeze enforcement, verify-lock, and `run`
 
-- [ ] 4.1 Lock read, hashing, and freeze gate
+- [x] 4.1 Lock read, hashing, and freeze gate
   - Create `src/freeze/lock.ts`: `readLock()` parses `exam/v1.0.lock.json` with the contracts
     `LockFile` schema; `hashTask(taskId)`/`hashDisk(taskId)` SHA-256 the task-file and
     disk-image bytes via `path` + `sha256`; `requireFrozen(taskId)` throws a `RunnerError` when
@@ -286,7 +286,7 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
     performed; `exam/v1.0.lock.json` stays absent until the conductor freezes t1.
   - _Requirements: R8.1, R8.2, R8.3, R8.4, R8.5_
 
-- [ ] 4.2 verify-lock subcommand
+- [x] 4.2 verify-lock subcommand
   - Create `src/commands/verify-lock.ts`: recompute both hashes for every lock entry and
     compare to the recorded values (R16.1); all match → exit 0, report "lock verified"
     (R16.2); any mismatch → exit non-zero, report each mismatched task and which hash (task vs
@@ -295,7 +295,7 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
     exits 0; `R16.3` a mismatch exits non-zero listing the task and the differing hash.
   - _Requirements: R16.1, R16.2, R16.3_
 
-- [ ] 4.3 `run` subcommand (frozen-only batch)
+- [x] 4.3 `run` subcommand (frozen-only batch)
   - Create `src/commands/run.ts`: for each target task call `requireFrozen` (R8.1–R8.4), then
     drive the scheduler + resume + `runAttempt` over the requested candidate, tasks, runs, and
     per-harness concurrency; write Trace (server) and Receipt (runner) under

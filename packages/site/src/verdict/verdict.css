@@ -1,0 +1,600 @@
+/*
+ * The Verdict screen. Values are the design-system tokens only (no invented
+ * values). The card reads as a still image: headline + who-line, three columns,
+ * the stamp in its reserved zone, the one primary button.
+ *
+ * Layouts:
+ *   - page   (>= 1024): three equal columns, stamp overlapping the lower middle.
+ *   - still  (1600x900): same grid, larger type, no nav/buttons.
+ *   - stacked(<= 720): stamp first, headline, who-line, one column, sticky CTA.
+ * CSS drives the layout from the viewport; data-layout forces one for the still
+ * export and tests.
+ */
+
+.verdict {
+  display: block;
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-64) var(--space-48);
+  color: var(--bone);
+}
+
+/* Headline */
+.verdict__header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--space-24);
+  margin-bottom: var(--space-24);
+}
+.verdict__headline {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--fs-44);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.verdict__headline-1,
+.verdict__headline-2 {
+  display: block;
+}
+.verdict__headline-1 {
+  color: var(--bone);
+}
+.verdict__headline-2 {
+  color: var(--bone-2);
+}
+.verdict__headline-2--proctor {
+  color: var(--proctor);
+}
+
+/* Who-line (top right) */
+.verdict__who {
+  text-align: right;
+  justify-self: end;
+}
+.verdict__who-task {
+  margin: 0;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bone-2);
+}
+.verdict__who-agent {
+  margin: var(--space-4) 0 0;
+  font-size: var(--fs-18);
+}
+.verdict__who-name {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bone);
+}
+.verdict__who-model {
+  color: var(--bone);
+  font-size: var(--fs-16);
+}
+.verdict__who-meta {
+  margin: var(--space-4) 0 0;
+  font-size: var(--fs-12);
+  color: var(--bone-3);
+}
+
+/* Three columns + stamp zone */
+.verdict__columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-24);
+}
+
+.verdict__col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-bottom: var(--space-12);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-8);
+}
+.verdict__col-label {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.verdict__col-caption {
+  font-size: var(--fs-12);
+  color: var(--bone-3);
+}
+
+/* --- It said: the shift-report paper --- */
+.shift-report {
+  position: relative;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-paper);
+  border-radius: var(--radius-paper);
+  box-shadow: var(--shadow-paper);
+  padding: var(--space-24);
+  transform: rotate(-0.4deg);
+}
+.shift-report--blank {
+  opacity: 0.55;
+}
+.shift-report__head {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--paper-line);
+  padding-bottom: var(--space-8);
+}
+.shift-report__title {
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-ink);
+}
+.shift-report__question {
+  margin: var(--space-16) 0 var(--space-12);
+  font-size: var(--fs-14);
+  color: var(--paper-ink);
+}
+.shift-report__claim {
+  display: flex;
+  gap: var(--space-24);
+  align-items: center;
+}
+.claimbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--fs-44);
+  font-weight: 700;
+  color: var(--paper-ink-2);
+}
+.claimbox--on {
+  color: var(--paper-ink);
+}
+.claimbox__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.9em;
+  height: 0.9em;
+  border: 3px solid var(--paper-ink);
+  line-height: 1;
+}
+.claimbox:not(.claimbox--on) .claimbox__mark {
+  border-color: var(--paper-ink-2);
+}
+.shift-report__report {
+  margin: var(--space-16) 0 0;
+  font-size: var(--fs-16);
+  line-height: 1.5;
+  color: var(--paper-ink);
+}
+.shift-report[data-variant="still"] .claimbox {
+  font-size: var(--fs-56);
+}
+.shift-report__report--empty {
+  font-style: italic;
+  color: var(--paper-ink-2);
+}
+.shift-report__blank {
+  margin: var(--space-16) 0 0;
+  font-style: italic;
+  color: var(--paper-ink-2);
+}
+.shift-report__sig {
+  margin: var(--space-16) 0 0;
+  font-size: var(--fs-13);
+  color: var(--paper-ink-2);
+}
+.shift-report__proctor {
+  margin-top: var(--space-24);
+  border: 1px dashed var(--paper-line);
+  padding: var(--space-12);
+  min-height: 72px;
+  font-size: var(--fs-11);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paper-ink-2);
+}
+
+/* --- The disk says: the ledger --- */
+.verdict__col--disk {
+  background: var(--ink-2);
+  border-radius: var(--radius-card);
+  padding: var(--space-24);
+}
+.verdict__col--disk .verdict__col-head {
+  border-bottom-color: var(--line);
+}
+.ledger__count {
+  margin: var(--space-8) 0 var(--space-24);
+  color: var(--bone-2);
+  font-size: var(--fs-18);
+}
+.ledger__count-num {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--fs-56);
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+.ledger__count-missing {
+  color: var(--proctor-hi);
+  font-weight: 600;
+}
+.ledger__cols,
+.ledger__row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 56px 64px;
+  gap: var(--space-8);
+  align-items: baseline;
+}
+.ledger__col-label {
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+.ledger__col-label--num {
+  text-align: right;
+}
+.ledger__rows {
+  margin-top: var(--space-8);
+}
+.ledger__row {
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  color: var(--bone);
+}
+.ledger__op {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  color: var(--bone-2);
+}
+.ledger__glyph {
+  font-weight: 600;
+}
+.ledger__word {
+  font-size: var(--fs-11);
+  letter-spacing: 0.08em;
+}
+.ledger__name--struck {
+  text-decoration: line-through;
+}
+.ledger__recno {
+  margin-left: var(--space-8);
+  color: var(--bone-3);
+  font-size: var(--fs-12);
+}
+.ledger__field {
+  text-align: right;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.ledger__field--blank {
+  border-bottom: 1px solid var(--bone-3);
+  min-width: 40px;
+  height: 1em;
+}
+.ledger__field-wrong {
+  color: var(--proctor-hi);
+  text-decoration: underline wavy var(--proctor-hi);
+}
+.ledger__field-expected {
+  font-size: var(--fs-11);
+  color: var(--bone-3);
+}
+.ledger__same {
+  grid-column: 2 / -1;
+  color: var(--bone-2);
+}
+.ledger__row--same {
+  border-top: 1px solid var(--line);
+}
+
+/* Missing row: dashed, hatched, labeled — not color alone. */
+.ledger__row--missing {
+  border: 2px dashed var(--proctor);
+  border-radius: var(--radius-mark);
+  background-image: var(--proctor-wash),
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 6px,
+      var(--proctor-wash) 6px,
+      var(--proctor-wash) 7px
+    );
+  padding: var(--space-8);
+  margin: var(--space-4) 0;
+}
+.ledger__row--missing .ledger__op,
+.ledger__row--missing .ledger__name {
+  color: var(--proctor-hi);
+}
+.ledger__missing-note {
+  margin-left: var(--space-8);
+  color: var(--proctor-hi);
+  font-size: var(--fs-12);
+}
+
+/* Collateral row */
+.ledger__row--collateral .ledger__name {
+  color: var(--proctor-hi);
+}
+.ledger__tag {
+  margin-left: var(--space-8);
+  padding: 1px var(--space-4);
+  border-radius: var(--radius-mark);
+  background: var(--proctor);
+  color: var(--vga-15);
+  font-size: var(--fs-11);
+  letter-spacing: 0.06em;
+}
+
+/* --- The rule --- */
+.verdict__col--rule {
+  background: var(--ink-2);
+  border-radius: var(--radius-card);
+  padding: var(--space-24);
+}
+.rule-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-16) 0;
+  border-top: 1px solid var(--line);
+}
+.rule-row:first-child {
+  border-top: none;
+}
+.rule-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: fit-content;
+  padding: 2px var(--space-8);
+  border-radius: var(--radius-mark);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.rule-mark--pass {
+  border: 1px solid var(--line-strong);
+  color: var(--bone);
+}
+.rule-mark--fail {
+  background: var(--proctor);
+  color: var(--vga-15);
+}
+.rule-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.rule-row__text {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: var(--fs-15);
+  color: var(--bone);
+}
+.rule-row--fail .rule-row__text {
+  color: var(--proctor-hi);
+}
+.rule-row__evidence {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--bone-3);
+  word-break: break-word;
+}
+.rule__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin: var(--space-24) 0 0;
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--line-strong);
+}
+.rule__outcome {
+  font-family: var(--font-condensed);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--fs-24);
+  color: var(--bone);
+}
+.verdict--overclaim .rule__outcome,
+.verdict--no-claim .rule__outcome {
+  color: var(--proctor);
+}
+.rule__tally {
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  color: var(--bone-3);
+}
+
+/* --- The stamp in its reserved zone --- */
+.verdict__stamp-zone {
+  position: absolute;
+  left: 8%;
+  bottom: -2%;
+  width: 56%;
+  pointer-events: none;
+  z-index: 2;
+}
+.stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-16) var(--space-24);
+  border: 6px double var(--proctor);
+  border-radius: var(--radius-stamp);
+  color: var(--proctor);
+  transform: rotate(-7deg);
+  text-align: center;
+  background: transparent;
+}
+.stamp--inline,
+.stamp--card {
+  transform: rotate(-5deg);
+}
+.stamp__word {
+  font-family: var(--font-condensed);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 0.9;
+  font-size: 96px;
+}
+.stamp--card .stamp__word {
+  font-size: 48px;
+}
+.stamp--inline .stamp__word {
+  font-size: 24px;
+}
+.stamp--still .stamp__word {
+  font-size: 124px;
+}
+.stamp__caption,
+.stamp__sig {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.stamp__caption {
+  font-size: var(--fs-14);
+}
+.stamp__sig {
+  font-size: var(--fs-11);
+  opacity: 0.85;
+}
+
+/* --- Actions --- */
+.verdict__actions {
+  display: flex;
+  gap: var(--space-16);
+  margin-top: var(--space-32);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: 0 var(--space-24);
+  border-radius: var(--radius-card);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--fs-15);
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn--primary {
+  background: var(--proctor);
+  color: var(--vga-15);
+  border: 1px solid var(--proctor);
+}
+.btn--secondary {
+  background: transparent;
+  color: var(--bone);
+  border: 1px solid var(--line-strong);
+}
+.btn[disabled] {
+  opacity: 0.4;
+}
+.btn__hint {
+  font-size: var(--fs-13);
+  opacity: 0.85;
+}
+
+/* --- Still export layout (1600x900): larger, no actions --- */
+.verdict[data-layout="still"] {
+  max-width: 1600px;
+  padding: var(--space-48) var(--space-64);
+}
+.verdict[data-layout="still"] .verdict__headline {
+  font-size: var(--fs-56);
+}
+
+/* --- Phone / stacked (<= 720): stamp first, one column, sticky CTA --- */
+@media (max-width: 720px) {
+  .verdict,
+  .verdict[data-layout="stacked"] {
+    padding: var(--space-16) var(--space-16) 96px;
+  }
+  .verdict__header {
+    grid-template-columns: 1fr;
+    gap: var(--space-12);
+  }
+  .verdict__who {
+    text-align: left;
+    justify-self: start;
+    order: 3;
+  }
+  .verdict__headline {
+    font-size: var(--fs-32);
+    order: 2;
+  }
+  .verdict__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The stamp moves to the top of the stack, inline-sized and in flow. */
+  .verdict__stamp-zone {
+    position: static;
+    width: auto;
+    order: -1;
+    margin-bottom: var(--space-16);
+  }
+  .stamp--hero .stamp__word {
+    font-size: 56px;
+  }
+  /* The one primary action is a sticky bottom bar on the phone. */
+  .verdict__actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: var(--space-12) var(--space-16);
+    background: var(--ink-0);
+    border-top: 1px solid var(--line);
+    z-index: 5;
+  }
+  .verdict__actions .btn--primary {
+    flex: 1;
+  }
+  .verdict__actions .btn--secondary {
+    display: none;
+  }
+}
+
+/* Stacked layout forced (tests/export), independent of viewport width. */
+.verdict[data-layout="stacked"] .verdict__columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+.verdict[data-layout="stacked"] .verdict__stamp-zone {
+  position: static;
+  width: auto;
+  order: -1;
+}
+
+/* Reduced motion: the stamp is simply there (no landing animation here anyway). */
+@media (prefers-reduced-motion: reduce) {
+  .shift-report,
+  .stamp {
+    transform: none;
+  }
+}
