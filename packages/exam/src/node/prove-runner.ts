@@ -166,7 +166,7 @@ export function realReplayer(examBytes: Uint8Array): Replayer {
       if (!landed) {
         await machine.destroy();
         throw new Error(
-          "Prove_Runner: the machine never reached the B:\\> prompt after boot. Check the curated A: boot floppy (ghostexam-a.img) and its AUTOEXEC.",
+          "Prove_Runner: the machine never reached the B:\\> prompt after boot. Check the curated A: boot floppy (ghostexam-a-2040.img) and its AUTOEXEC.",
         );
       }
       const snapshot = await machine.snapshot();

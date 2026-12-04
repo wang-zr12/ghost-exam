@@ -1,7 +1,9 @@
 // Node loader for the Prove_Runner's machine assets.
 //
 // The Prove_Runner boots the *canonical curated* A: boot floppy
-// (third_party/boot/ghostexam-a.img), not the raw upstream FreeDOS image. The
+// (third_party/boot/ghostexam-a-2040.img), not the raw upstream FreeDOS image.
+// This is the same committed, source-paired image the MCP runtime boots, so a
+// fresh clone proves without any uncurated development input. The
 // curated AUTOEXEC sets the frozen clock, switches to B: and clears the screen,
 // so every attempt starts at the B:\\> prompt against the seed exam disk. The
 // exam floppy (B:) bytes are supplied by the caller.
@@ -27,7 +29,7 @@ const PATHS = {
   bios: "third_party/bios/seabios.bin",
   vgaBios: "third_party/bios/vgabios.bin",
   /** The curated Ghost Exam boot disk (NOT the raw freedos722.img). */
-  bootFloppy: "third_party/boot/ghostexam-a.img",
+  bootFloppy: "third_party/boot/ghostexam-a-2040.img",
 } as const;
 
 /**
