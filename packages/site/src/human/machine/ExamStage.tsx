@@ -14,16 +14,10 @@ import { humanMode } from "../../copy.js";
 import { toContractFrame } from "../crt/toFrame.js";
 import "./stage.css";
 
-// The exam stage (R5, R6, R7). It composes the shared CRT with capture wiring,
-// the on-screen KeyStrip and the ExamMeter, plus "Hand in". Keyboard capture is
-// click-to-type: Esc/Tab/F-keys go to DOS while the glass has focus. Each burst
-// (a printable run flushed on the next named key, or a single named key) is one
-// counted action and one recorded step; the parent stores the frame captured
-// after the burst settles.
-//
-// A burst equals one Action. A printable-character run is accumulated and
-// flushed as one `type` burst when a named key arrives, the glass loses focus,
-// or Hand in is pressed, so a human's action count matches an agent's.
+// Delivery and accounting are separate. Each printable key reaches DOS on the
+// ordered, paced queue immediately. A completed typing run is recorded once,
+// when a named key, blur or hand-in closes it. Live screen reads never add steps.
+const LIVE_KEY_INTERVAL_MS = 120;
 
 export interface RecordedBurst {
   action: Action;
@@ -55,15 +49,13 @@ export interface ExamStageProps {
 
 export function ExamStage(props: ExamStageProps): React.JSX.Element {
   const { machine, frame, startedAtMs, onBurst, onHandIn, disabled = false } = props;
+  const [liveFrame, setLiveFrame] = useState(frame);
+  const submissionQueued = useRef(false);
   const [captured, setCaptured] = useState(false);
   const [inputNotice, setInputNotice] = useState("");
-  // The pending printable run, accumulated until a named key or focus change.
+  // Only successfully delivered characters join the open accounting run.
   const pendingText = useRef("");
-  // A FIFO tail: every burst (type flush, key press, hand-in flush) chains onto
-  // the previous one so they run strictly in order and each awaits the prior
-  // burst's settle. Without this, overlapping async handlers race and the BIOS
-  // 15-key buffer drops characters (R5, R7.2). Mirrors the MCP server, which
-  // serializes one action at a time.
+  // Delivery, trace boundaries and named keys share one FIFO.
   const queueTail = useRef<Promise<void>>(Promise.resolve());
 
   const enqueue = useCallback((job: () => Promise<void>): Promise<void> => {
@@ -102,18 +94,50 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
     [machine, now, onBurst, onHandIn, props.currentLimit, startedAtMs],
   );
 
-  const flushText = useCallback((): Promise<void> => {
+  useEffect(() => { setLiveFrame(frame); }, [frame]);
+  useEffect(() => {
+    if (!disabled) submissionQueued.current = false;
+  }, [disabled]);
+  useEffect(() => {
+    if (disabled) return;
+    const timer = setInterval(() => setLiveFrame(toContractFrame(machine.screen())), 60);
+    return () => clearInterval(timer);
+  }, [disabled, machine]);
+
+  const flushText = useCallback((): Promise<void> => enqueue(async () => {
     const text = pendingText.current;
-    if (text.length === 0) return queueTail.current;
     pendingText.current = "";
-    return enqueue(() =>
-      recordBurst(burstToAction({ kind: "type", text }), () => machine.type(text)),
-    );
-  }, [enqueue, machine, recordBurst]);
+    if (!text) return;
+    // These characters already reached DOS. Record them even if time expired
+    // while they were in flight; never send them a second time at the boundary.
+    const settled = await machine.settle();
+    onBurst({ action: burstToAction({ kind: "type", text }), frame: toContractFrame(settled), tMs: Math.round(now() - startedAtMs) });
+    if (props.currentLimit() !== null) onHandIn();
+  }), [enqueue, machine, now, onBurst, onHandIn, props.currentLimit, startedAtMs]);
+
+  const deliverCharacter = useCallback((text: string): void => {
+    void enqueue(async () => {
+      if (props.currentLimit() !== null) return;
+      const start = now();
+      try {
+        await machine.type(text);
+        pendingText.current += text;
+        setInputNotice("");
+      } catch (error) {
+        if (error instanceof RangeError) { setInputNotice(error.message); return; }
+        throw error;
+      }
+      // Editor delivery already paces scan-code edges. Console delivery also
+      // needs a minimum interval so held keys cannot overflow the BIOS buffer.
+      const remaining = LIVE_KEY_INTERVAL_MS - (now() - start);
+      if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+      setLiveFrame(toContractFrame(machine.screen()));
+    }).catch(props.onError);
+  }, [enqueue, machine, now, props.currentLimit, props.onError]);
 
   const pressKey = useCallback(
     (key: KeyName): Promise<void> => {
-      if (disabled) return queueTail.current;
+      if (disabled || submissionQueued.current) return queueTail.current;
       // A key press flushes any pending text first, then presses, both on the
       // same ordered queue so the sequence reaches DOS exactly as typed.
       void flushText();
@@ -126,21 +150,23 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
-      if (disabled || !captured) return;
+      if (disabled || submissionQueued.current || !captured) return;
       const cap = captureKey({ key: event.key, altKey: event.altKey, ctrlKey: event.ctrlKey });
       if (cap.kind === "ignore") return;
       // Keep Esc/Tab/F-keys and every captured key from reaching the browser.
       event.preventDefault();
       if (cap.kind === "type") {
-        pendingText.current += cap.text;
+        deliverCharacter(cap.text);
       } else {
         void pressKey(cap.key);
       }
     },
-    [captured, disabled, pressKey],
+    [captured, deliverCharacter, disabled, pressKey],
   );
 
   const handIn = useCallback(() => {
+    if (submissionQueued.current) return;
+    submissionQueued.current = true;
     // Hand in waits for the pending text and every queued burst to settle, so
     // the graded disk reflects everything the visitor typed.
     void flushText();
@@ -193,7 +219,7 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
         }}
         onKeyDown={onKeyDown}
       >
-        <Crt frame={frame} step={props.bursts} totalSteps={props.maxActions} scale={1.5} cursorState="live" />
+        <Crt frame={liveFrame} step={props.bursts} totalSteps={props.maxActions} scale={1.5} cursorState="live" />
         {captured ? (
           <span className="exam-stage__chip mono">{humanMode.keyboardCaptured}</span>
         ) : (

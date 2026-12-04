@@ -2,6 +2,13 @@
 
 Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex operated the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
 
+## User play-test repairs
+
+Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries.
+
+- `packages/site/src/human/machine/ExamStage.tsx`
+- `packages/site/src/human/machine/examstage-queue.test.tsx`
+
 ## Redesign 02
 
 At the user's direction, after Kiro spending stopped, Codex implemented Claude's Redesign 02: the question hero and typed real memo, five selected verbatim hand-ins with disk checks and a player score, the trace-derived letter scroll illustration, all active ranked shifts as replayable floppies, and six chore memos. Codex moved the existing Hall tables to `/results`, retained the original-cohort amendment, added static HTML entry points for the named routes and every active replay, and verified desktop, mobile, keyboard and reduced-motion behavior. Reports, checks and screen rows are projected from the recorded traces; counts are computed from the committed ranked index. The optional persistent human-result stamps were not added.
