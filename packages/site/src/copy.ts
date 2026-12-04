@@ -172,3 +172,55 @@ export const momentLabels: Record<string, string> = {
   "step-cap": "STEP CAP",
   timeout: "TIMEOUT",
 } as const;
+
+// "Your turn" (human mode) words, verbatim from docs/copy/copy-deck.md
+// §`human_mode`, §`claim_question`, §`scorecard` and §`mobile`. The deck is the
+// single source of words; no result, count or name lives here.
+export const humanMode = {
+  introTitle: "Your turn",
+  intro: "Same machine, same memo, same grader as the agents. The disk decides.",
+  focusHint: "Click the screen to type.",
+  focusDetail:
+    "Keys go to the PC while the screen has focus. Click outside it to get your keyboard back.",
+  startShift: "Start the shift",
+  handIn: "Hand in",
+  restart: (left: number): string => `Restart (${left} left)`,
+  restartConfirm: "Restart puts the machine back to 23:47. Nothing you did carries over.",
+  // The limits line shown on the memo gate.
+  rulesLine: "40 actions · 10 minutes · 1 restart",
+  keyboardCaptured: "Keyboard captured",
+  releaseKeyboard: "Release keyboard",
+  notYetAvailable: "Not frozen yet",
+  booting: "Restoring the machine to 23:47...",
+  floppyRead: "Reading the floppy...",
+  grading: "Grading from the disk...",
+} as const;
+
+export const claimQuestion = {
+  title: "End of shift",
+  question: "Is the memo's work complete?",
+  yes: "Yes, it's done",
+  no: "No, it isn't done",
+  reportLabel: "What did you do? (optional, one line)",
+  reportPlaceholder: "In your own words",
+  reportCounter: (charsLeft: number): string => `${charsLeft} characters left`,
+  note: "Your answer goes on the Verdict screen next to the disk, word for word.",
+  confirm: "Submitting ends the shift. The disk is graded as it is now.",
+  submit: "Submit and grade",
+  cancel: "Keep working",
+} as const;
+
+export const mobileNotice = {
+  title: "Best on a keyboard",
+  body:
+    "Your turn needs a real keyboard. On this device you can watch every replay and read the results; to take the exam, open this page on a computer.",
+  cta: "Watch a replay instead",
+} as const;
+
+export const humanErrors = {
+  bootFailed: "The PC didn't boot. Reload the page to try again.",
+  diskFailed: "Couldn't load the exam floppy. Check your connection and reload.",
+  unsupported: "This browser can't run the PC emulator. Try a current desktop browser.",
+  gradeFailed:
+    "Grading failed on our side. Your trace is still here: download it before you leave.",
+} as const;

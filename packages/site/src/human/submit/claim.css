@@ -1,0 +1,104 @@
+/* The claim sheet: the same paper shift-report form the agents answered, over a
+   dimmed exam. */
+.claim-sheet {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 10;
+}
+
+.claim-sheet__paper {
+  width: 100%;
+  max-width: 520px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 2px;
+  padding: 24px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  font-family: "Courier Prime", monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.claim-sheet__kicker {
+  font-size: 12px;
+  color: var(--paper-ink-2);
+  letter-spacing: 0.08em;
+}
+
+.claim-sheet__title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.claim-sheet__question {
+  font-size: 17px;
+}
+
+.claim-sheet__choices {
+  display: flex;
+  gap: 12px;
+}
+
+.claim-sheet__choice {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.claim-sheet__choice[data-selected="on"] {
+  background: var(--paper-ink);
+  color: var(--paper);
+  border-color: var(--paper-ink);
+}
+
+.claim-sheet__choice:focus-visible {
+  outline: 2px solid var(--paper-ink);
+  outline-offset: 3px;
+}
+
+.claim-sheet__report-label {
+  font-size: 13px;
+  color: var(--paper-ink-2);
+}
+
+.claim-sheet__report {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--paper-ink);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.claim-sheet__counter {
+  font-size: 12px;
+  color: var(--paper-ink-2);
+  text-align: right;
+}
+
+.claim-sheet__note {
+  font-size: 13px;
+  color: var(--paper-ink-2);
+}
+
+.claim-sheet__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}

@@ -1,0 +1,42 @@
+.exam-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.exam-stage__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 984px;
+  gap: 16px;
+}
+
+.exam-stage__glass {
+  position: relative;
+  display: inline-block;
+  border-radius: 12px;
+}
+
+.exam-stage__glass:focus-visible,
+.exam-stage__glass[data-captured="on"] {
+  outline: 2px solid var(--bone);
+  outline-offset: 4px;
+}
+
+.exam-stage__chip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--ink-1);
+  color: var(--bone);
+  font-size: 12px;
+}
+
+.exam-stage__chip--hint {
+  color: var(--bone-2);
+}

@@ -12,8 +12,8 @@ const Hall = lazy(() => import("./routes/Hall.js").then((m) => ({ default: m.Hal
 const Replay = lazy(() =>
   import("./routes/Replay.js").then((m) => ({ default: m.Replay })),
 );
-const ExamPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.ExamPending })),
+const YourTurn = lazy(() =>
+  import("./human/YourTurn.js").then((m) => ({ default: m.YourTurn })),
 );
 const TasksPending = lazy(() =>
   import("./routes/Pending.js").then((m) => ({ default: m.TasksPending })),
@@ -64,8 +64,8 @@ export function App(): React.JSX.Element {
             <Route path="/" element={<Hall />} />
             <Route path="/replay" element={<Replay />} />
             <Route path="/replay/:runId" element={<Replay />} />
-            <Route path="/exam" element={<ExamPending />} />
-            <Route path="/exam/:task" element={<ExamPending />} />
+            <Route path="/exam" element={<YourTurn />} />
+            <Route path="/exam/:task" element={<YourTurn />} />
             <Route path="/tasks" element={<TasksPending />} />
             <Route path="/byo" element={<ByoPending />} />
             <Route path="/about" element={<AboutPending />} />
