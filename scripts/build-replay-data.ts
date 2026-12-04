@@ -11,13 +11,26 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const output = path.join(root, "packages/site/public/data");
 const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 const revision = git("rev-parse", "HEAD").trim();
-const files = git("ls-tree", "-rz", "--name-only", revision, "--", "exam/v1", "runs").split("\0").filter(Boolean);
+const files = git("ls-tree", "-rz", "--name-only", revision, "--", "exam/v1", "exam/assets/snapshots", "runs").split("\0").filter(Boolean);
 const read = (file: string) => git("show", revision + ":" + file);
 const lock = LockFile.parse(JSON.parse(read("exam/v1.0.lock.json")));
 const tasks = new Map(files.filter(f => /^exam\/v1\/[^/]+\.ya?ml$/.test(f)).map(f => {
   const task = TaskSpec.parse(parse(read(f)));
   return [task.id, task] as const;
 }));
+
+interface SnapshotMetadata {
+  stateSha256: string;
+  examVersion: string;
+  inputs: { freshDisk: string };
+}
+const snapshots = new Map<string, SnapshotMetadata>();
+for (const file of files.filter(name => /^exam\/assets\/snapshots\/[a-f0-9]{64}\.json$/.test(name))) {
+  const meta: SnapshotMetadata = JSON.parse(read(file));
+  if (path.basename(file, ".json") !== meta.stateSha256) throw new Error("Invalid snapshot identity in " + file);
+  snapshots.set(meta.stateSha256, meta);
+}
+const rankedSnapshots = new Map<string, string>();
 
 function writeJson(file: string, value: unknown) {
   const target = path.join(output, file);
@@ -36,6 +49,18 @@ function loadRun(file: string) {
   if (!task || trace.header.runId !== runId || trace.header.taskId !== taskId || trace.header.candidate.harness !== receipt.harness) {
     throw new Error("Inconsistent run identity in " + file);
   }
+  const frozen = lock.tasks.find(entry => entry.taskId === taskId);
+  const snapshot = snapshots.get(trace.header.snapshotSha256);
+  if (!frozen || !snapshot || trace.header.taskSha256 !== frozen.taskSha256 ||
+      trace.header.examVersion !== task.version || snapshot.examVersion !== task.version ||
+      snapshot.inputs.freshDisk !== frozen.diskSha256) {
+    throw new Error("Ranked evidence does not match the active task release: " + file);
+  }
+  const previousSnapshot = rankedSnapshots.get(taskId);
+  if (previousSnapshot && previousSnapshot !== snapshot.stateSha256) {
+    throw new Error("Ranked evidence uses two starting snapshots for " + taskId);
+  }
+  rankedSnapshots.set(taskId, snapshot.stateSha256);
   return {
     ref: { candidate, taskId, runId }, trace, receipt, taskTitle: task.title, examVersion: trace.header.examVersion,
     presentation: toLedgerPresentation(task), maxActions: task.limits.maxActions, pilot: false,
@@ -63,7 +88,13 @@ const taskViews = Array.from(tasks.values(), task => {
   const frozen = lock.tasks.find(t => t.taskId === task.id);
   return { id: task.id, title: task.title, app: task.app, memo: task.memo, rules: task.checks.map(c => c.description),
     referenceActionCount: task.referenceSolution.length, humanParSeconds: task.humanParSeconds ?? null,
-    diskSha256: frozen?.diskSha256 ?? null, frozen: Boolean(frozen) };
+    taskSha256: frozen?.taskSha256 ?? null, diskSha256: frozen?.diskSha256 ?? null,
+    rankedSnapshotSha256: rankedSnapshots.get(task.id) ?? null, frozen: Boolean(frozen) };
 });
+writeJson("ranked-snapshots.json", runs.map(({ ref, trace }) => ({
+  ...ref, examVersion: trace.header.examVersion, taskSha256: trace.header.taskSha256,
+  diskSha256: snapshots.get(trace.header.snapshotSha256)!.inputs.freshDisk,
+  snapshotSha256: trace.header.snapshotSha256,
+})));
 writeJson("replays.json", { examVersion: lock.version, tasks: taskViews, runs: runs.map(r => r.ref), featured: featured?.ref ?? null });
 console.log("Prepared " + runs.length + " committed replays from " + revision.slice(0, 12));

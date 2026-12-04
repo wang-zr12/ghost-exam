@@ -50,6 +50,7 @@ The machine runs FreeDOS in v86. ACME Inventory is a BASIC application written f
 
 - Each graded attempt has a JSONL trace and an adjacent receipt with the task, model, harness and tool audit. A failure before the first exam action can have a receipt alone. [Attempt archive](runs/)
 - The task YAML defines the memo, reference and grading checks. The freeze file records the hashes of the task and starting disk. Run `npm run exam:prove` to exercise the reference and blank submissions in DOS. [Tasks](exam/v1/) · [Freeze file](exam/v1.0.lock.json)
+- The site build writes `data/ranked-snapshots.json` with the task version, task hash, disk hash and starting machine hash for each ranked run. It checks each run against the active task lock and rejects mixed starting snapshots for a task. [Original ranked snapshot manifest](docs/benchmark/ranked-snapshots-original.tsv)
 - Calibration pilots are preserved separately. The receipt notes document known metadata limitations. [Pilots](runs/pilot/) · [Receipt notes](docs/benchmark/receipt-notes.md)
 
 Ghost Exam was built for the Frankenstein category of Kiroween 2026. Its own code uses the MIT license. The bundled emulator, firmware, DOS programs and typefaces retain their upstream licenses. [Project license](LICENSE) · [Third-party notices](third_party/NOTICES.md)
