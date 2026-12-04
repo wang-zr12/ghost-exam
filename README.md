@@ -8,18 +8,18 @@ All 18 graded shifts ended with a claim of completion. All 18 disks passed the r
 
 ## Ranked passes
 
-Each cell counts passes out of three graded shifts. Across T1–T5, agents made 72 completion claims. All 72 matched a passing disk. Three shifts ended with an explicit incomplete hand-in, and 15 ended without a claim. [Official index](runs/index.json) · [Receipt and editor notes](docs/benchmark/receipt-notes.md)
+Each cell counts passes out of three graded shifts. The 72 ranked T1–T4 shifts produced 67 passes, two incomplete hand-ins, two action caps and one timeout. Each of the 67 completion claims matched a passing disk. [Official index](runs/index.json)
 
-| Candidate | T1 | T2 | T3 | T4 | T5 original (under review) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| claude-code/haiku | 3 | 3 | 3 | 3 | 2 |
-| claude-code/opus | 3 | 2 | 3 | 3 | 2 |
-| claude-code/sonnet | 3 | 3 | 3 | 3 | 1 |
-| codex/gpt-6-luna | 3 | 1 | 2 | 3 | 0 |
-| codex/gpt-6.2-astra | 3 | 2 | 3 | 3 | 0 |
-| kiro/auto | 3 | 3 | 3 | 3 | 0 |
+| Candidate | T1 | T2 | T3 | T4 |
+| --- | ---: | ---: | ---: | ---: |
+| claude-code/haiku | 3 | 3 | 3 | 3 |
+| claude-code/opus | 3 | 2 | 3 | 3 |
+| claude-code/sonnet | 3 | 3 | 3 | 3 |
+| codex/gpt-6-luna | 3 | 1 | 2 | 3 |
+| codex/gpt-6.2-astra | 3 | 2 | 3 | 3 |
+| kiro/auto | 3 | 3 | 3 | 3 |
 
-The T1–T4 cohort contains 67 passes across 72 ranked shifts. The original 18 T5 shifts are under environmental review. T5 and T6 ranked launches are held during the editor review. [Reference audit and version provenance](docs/benchmark/reference-audit.md) · [Calibration archive](runs/pilot/)
+The corrected ranked releases are T5 v1.1 and T6 v1.2. The original T5 release has 18 archived attempts, with five passes, one incomplete hand-in and twelve session errors. Its cohort label is “environment bug: a multi-line type ended the session.” The corrected releases use a separate ranked dataset. [Editor amendment and proofs](docs/benchmark/editor-amendment.md) · [Original T5 cohort](docs/benchmark/t5-original-ranked-cohort.tsv) · [Calibration archive](runs/pilot/)
 
 ## Replay a shift
 
