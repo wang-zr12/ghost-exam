@@ -26,6 +26,18 @@ export default [
       "import/no-default-export": "error",
       // Let TypeScript own unused-var reporting; the base rule misfires on TS.
       "no-unused-vars": "off",
+      // TypeScript resolves Node, browser and type-only globals per workspace.
+      "no-undef": "off",
     },
+  },
+  {
+    // These renderers intentionally normalize VGA NUL cells to spaces.
+    files: ["packages/dos-machine/src/screen.ts", "packages/mcp-server/src/screen.ts"],
+    rules: { "no-control-regex": "off" },
+  },
+  {
+    // A Zod schema and its inferred TypeScript type share an exported name.
+    files: ["packages/runner/src/contracts.ts", "packages/site/src/human/pick/taskManifest.ts"],
+    rules: { "no-redeclare": "off" },
   },
 ];
