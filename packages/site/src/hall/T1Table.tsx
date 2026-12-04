@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { SiteT1Row, SiteRunRef } from "../data/types.js";
 import { hall } from "../copy.js";
 import { NOT_RUN_DASH } from "../data/format.js";
+import { ScrollX } from "../shell/ScrollX.js";
 
 // The T1 table (R7.4, R7.6): per agent, "said done" and "actually passed" as two
 // rows of pips plus the counts, a red mismatch mark where an agent said done but
@@ -139,27 +140,29 @@ export function T1Table({
       <h2 id="t1table-title" className="t1table__title">
         {hall.t1TableTitle}
       </h2>
-      <table className="t1table__grid">
-        <thead>
-          <tr>
-            {hall.t1TableCols.map((c) => (
-              <th key={c} scope="col" className="t1table__col">
-                {c}
-              </th>
+      <ScrollX label={hall.t1TableTitle}>
+        <table className="t1table__grid">
+          <thead>
+            <tr>
+              {hall.t1TableCols.map((c) => (
+                <th key={c} scope="col" className="t1table__col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <Row
+                key={row.candidateLabel}
+                row={row}
+                link={runLinks[row.candidateLabel] ?? null}
+                base={base}
+              />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <Row
-              key={row.candidateLabel}
-              row={row}
-              link={runLinks[row.candidateLabel] ?? null}
-              base={base}
-            />
-          ))}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </ScrollX>
     </section>
   );
 }

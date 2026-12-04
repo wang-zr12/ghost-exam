@@ -55,7 +55,8 @@
   margin: 0 0 var(--space-24);
 }
 .t1table__grid {
-  width: 100%;
+  width: auto;
+  min-width: 100%;
   border-collapse: collapse;
 }
 .t1table__col {
@@ -141,7 +142,8 @@
   overflow-x: auto;
 }
 .lb__grid {
-  width: 100%;
+  width: auto;
+  min-width: 100%;
   border-collapse: collapse;
 }
 .lb__th {

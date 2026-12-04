@@ -4,6 +4,7 @@ import type { SiteLeaderboardRow, SiteRunRef } from "../data/types.js";
 import { hall, leaderboard as copy } from "../copy.js";
 import { cell, percent, score as fmtScore, count as fmtCount, money } from "../data/format.js";
 import { sortRows, ariaSort, type SortColumn, type SortDirection } from "./sort.js";
+import { ScrollX } from "../shell/ScrollX.js";
 
 // The leaderboard (R7.5, R7.6, R11.4): a dense sortable table. Each header is a
 // button that toggles sort and exposes `aria-sort`; the three dominant columns
@@ -105,7 +106,7 @@ export function Leaderboard({
       <h2 id="lb-title" className="lb__title">
         {hall.leaderboardTitle}
       </h2>
-      <div className="lb__scroll">
+      <ScrollX label={hall.leaderboardTitle} className="lb__scroll">
         <table className="lb__grid">
           <thead>
             <tr>
@@ -170,7 +171,7 @@ export function Leaderboard({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
       <p className="lb__footnote">{copy.footnote}</p>
     </section>
   );

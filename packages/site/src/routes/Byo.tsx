@@ -18,7 +18,12 @@ export function Byo(): React.JSX.Element {
           <h2 className="textpage__heading">{block.heading}</h2>
           <p className="textpage__item">{block.lead}</p>
           {block.code && (
-            <pre className="codeblock mono">
+            <pre
+              className="codeblock mono"
+              tabIndex={0}
+              role="region"
+              aria-label={`${block.heading} commands`}
+            >
               <code>{block.code}</code>
             </pre>
           )}

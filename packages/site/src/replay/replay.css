@@ -43,6 +43,14 @@
   position: relative;
 }
 
+/* The CRT is a fixed 960px glass at s = 1.5; this keeps it inside the stage
+   column on a narrow viewport instead of widening the page. ScrollX makes it a
+   keyboard-focusable scroll region only when it actually overflows. */
+.replay__crt-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .replay__corner-stamp {
   position: absolute;
   top: -12px;

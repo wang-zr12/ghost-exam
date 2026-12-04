@@ -25,14 +25,15 @@ export function encodeRedirect(base: string, fullPath: string): string {
 // The same-origin path index.html restores from a `redirect` param value, or
 // null when the value is absent or not a same-origin absolute path (so a
 // protocol-relative "//evil" or an absolute URL is rejected).
+//
+// The value is already decoded once by the caller: `URLSearchParams.get`
+// percent-decodes the query value it returns, and the inline script in
+// index.html reads the param the same way. Decoding again here would be a
+// double decode that corrupts a literal encoded ampersand ("%26" in the
+// original query would become a real "&"), so the function treats `redirect`
+// as the final path and only validates its origin.
 export function decodeRedirect(redirect: string | null): string | null {
   if (!redirect) return null;
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(redirect);
-  } catch {
-    return null;
-  }
-  if (decoded.charAt(0) !== "/" || decoded.charAt(1) === "/") return null;
-  return decoded;
+  if (redirect.charAt(0) !== "/" || redirect.charAt(1) === "/") return null;
+  return redirect;
 }

@@ -515,13 +515,17 @@
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  /* Small red text on ink: the high-contrast red variant meets WCAG AA
+     (--proctor is only 4.9:1 on ink and dips below 4.5:1 on the ink-2 card,
+     while --proctor-hi is 6.1:1+). The stamp word stays --proctor because it is
+     large text. */
+  color: var(--proctor-hi);
 }
 .stamp__caption {
   font-size: var(--fs-14);
 }
 .stamp__sig {
   font-size: var(--fs-11);
-  opacity: 0.85;
 }
 
 /* --- Actions --- */
@@ -544,7 +548,11 @@
   cursor: pointer;
 }
 .btn--primary {
-  background: var(--proctor);
+  /* The single proctor-red action. White on --proctor is only 3.95:1 (below the
+     4.5:1 AA threshold for the 15px label), so the fill uses the deeper proctor
+     red, which gives 6.3:1 with white and stays the one accent. The border keeps
+     --proctor so the button still reads as the proctor's red at a glance. */
+  background: var(--proctor-deep);
   color: var(--vga-15);
   border: 1px solid var(--proctor);
 }

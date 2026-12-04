@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { footer } from "../copy.js";
+import { REPO_URL } from "../repo.js";
 import "./Footer.css";
-
-const REPO_URL = "https://github.com/" as const;
 
 export function Footer(): React.JSX.Element {
   return (
