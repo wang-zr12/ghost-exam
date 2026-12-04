@@ -1,0 +1,20 @@
+{
+  "harness": "claude-code",
+  "harnessVersion": "2.1.336",
+  "model": "claude-sonnet-5-5",
+  "exitStatus": "ok",
+  "wallMs": 54229,
+  "tokens": {
+    "inputTokens": 34,
+    "cachedInputTokens": 207033,
+    "outputTokens": 3400,
+    "reasoningTokens": null
+  },
+  "apiEquivalentUsd": 0.135357,
+  "credits": null,
+  "toolAudit": {
+    "audited": true,
+    "nonGhostExamCalls": 0
+  },
+  "disqualified": false
+}
