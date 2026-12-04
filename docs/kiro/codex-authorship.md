@@ -29,6 +29,7 @@ Claude, the design agent, made a small polish pass directly in the site after th
 - `packages/site/src/sound/engine.ts` again, and `packages/site/src/sound/assets/` (recorded thunder and rain for the intro, an original music loop for pages; the synthesized rain-and-drone bed is gone)
 - `packages/site/src/intro/runtime.ts` again (thunder with the flash, rain that fades after the camera pulls back, music from the title card)
 - `third_party/NOTICES.md` (credits for the two Wikimedia Commons recordings)
+- `packages/site/src/intro/runtime.ts`, `scene.html` and `scene.css` again (a "Begin the night shift" gate, so the first click starts the sound and the intro together)
 
 ## Intro 03
 

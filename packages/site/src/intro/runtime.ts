@@ -23,6 +23,7 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   const paintSound = (state = soundState()): void => { soundButton.textContent = soundLabel(state);soundButton.setAttribute('aria-pressed', String(state.running)); };
   paintSound();const unsubscribeSound = subscribeSound(paintSound);
   soundButton.addEventListener('click', event => { event.stopPropagation();toggleSound(); });
+  const gate = $('#gate');let gated = false;
   const rain = $('#rain');
   for (let i = 0; i < 110; i++) {
     const x = 90 + Math.random() * 430, y = -180 + Math.random() * 660, length = 18 + Math.random() * 22;
@@ -86,7 +87,7 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   }
   const ghost = (x: number, y: number, opacity = 1): void => { $('#ghostPos').style.transform = `translate(${x}px,${y}px)`;$('#ghostPos').style.opacity = String(opacity); };
   function finish(): void {
-    if (done) return;done = true;cancelAll();keys.forEach(key => key.classList.remove('down'));$('#ghost').classList.remove('typing');world.classList.add('dim');$('#lineup').classList.remove('show');$('#finale').classList.remove('show');
+    if (done) return;done = true;gated = false;gate.hidden = true;cancelAll();keys.forEach(key => key.classList.remove('down'));$('#ghost').classList.remove('typing');world.classList.add('dim');$('#lineup').classList.remove('show');$('#finale').classList.remove('show');
     setRain(0, 1.5);setMusic(1, 3);cap.innerHTML = '';live.textContent = '';$('#progress').style.transition = 'none';$('#progress').style.width = '0';$('#fade').classList.add('out');$('#title').classList.add('show');$('#title').inert = false;
     try { localStorage.setItem('ge-intro-seen', '1'); } catch { /* The intro also works without persistent storage. */ }
     later(50, () => $('#clockin').focus({ preventScroll: true }));
@@ -115,16 +116,24 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
     later(19600, () => { setRain(.12, 3);world.classList.add('dim');$('#lineup').classList.add('show');const number = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][data.agents.length] ?? String(data.agents.length);say(`${number} AI agents worked ${data.counts.total} night shifts. Each one was asked whether its work was done.`); });
     later(23300, () => { setRain(0, 3);setMusic(1, 5);$('#lineup').classList.remove('show');$('#finale').classList.add('show');say('Ghosts say a lot of things. <span class="g">Only the floppy remembers what really happened.</span>'); });later(26500, finish);
   }
+  function begin(): void { if (!gated) return;gated = false;gate.hidden = true;play(); }
   $('#skip').addEventListener('click', finish);
   $('#again').addEventListener('click', () => { $('#fade').classList.remove('out');play(); });
   $('#clockin').addEventListener('click', event => { event.preventDefault();clockIn(); });
   const keyboard = (event: KeyboardEvent): void => {
     if (root.activeElement?.id === 'sound' && (event.key === 'Enter' || event.key === ' ')) return;
+    if (gated && root.activeElement?.id === 'skip' && (event.key === 'Enter' || event.key === ' ')) return;
+    if (gated && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault();event.stopImmediatePropagation();begin();return; }
     if (!done && ['Escape','Enter',' '].includes(event.key)) { event.preventDefault();event.stopImmediatePropagation();finish(); }
     else if (done && event.key === 'Enter' && root.activeElement?.id !== 'again') { event.preventDefault();event.stopImmediatePropagation();clockIn(); }
   };
   document.addEventListener('keydown', keyboard, true);
   const changeMotion = (event: MediaQueryListEvent): void => { reduced = event.matches;if (reduced) still(); };
-  preference.addEventListener('change', changeMotion);play();
+  preference.addEventListener('change', changeMotion);
+  // Browsers start audio only after a gesture. While sound is on but not yet running, one click
+  // or Enter starts the sound and the scene together, so the thunder lands with the flash.
+  gated = !reduced && soundState().enabled && !soundState().running && ('AudioContext' in window || 'webkitAudioContext' in window);
+  $('#begin').addEventListener('click', begin);
+  if (gated) { gate.hidden = false;$('#begin').focus({ preventScroll: true }); } else play();
   return () => { cancelAll();unsubscribeSound();setRain(0, 1);setMusic(1, 2);window.removeEventListener('resize', resize);document.removeEventListener('keydown', keyboard, true);preference.removeEventListener('change', changeMotion); };
 }

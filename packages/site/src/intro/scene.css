@@ -131,7 +131,12 @@ button{font:inherit}
 .btn.primary:hover,.btn.primary:focus-visible{box-shadow:0 0 24px rgba(239,228,204,.45);outline:none}
 .btn.ghosty{background:transparent;color:var(--ghost);border-color:rgba(217,236,255,.4)}
 .btn.ghosty:hover,.btn.ghosty:focus-visible{border-color:var(--ghost);outline:none}
-#title .hint{font-family:"Courier New",monospace;font-size:13px;color:rgba(217,236,255,.72);margin:0}
+#title .hint,#gate .hint{font-family:"Courier New",monospace;font-size:13px;color:rgba(217,236,255,.72);margin:0}
+
+/* first-gesture gate: under the HUD, so Skip and the sound switch stay reachable */
+#gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;padding:6vw;text-align:center;background:#000;z-index:4}
+#gate[hidden]{display:none}
 
 @media (max-width:720px){
   .row{grid-template-columns:repeat(3,minmax(0,110px));row-gap:4vh}

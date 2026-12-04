@@ -233,6 +233,12 @@
   <p class="sr" id="live" aria-live="polite"></p>
   <div id="progress"></div>
 
+  <!-- first gesture: starts the sound and the scene together -->
+  <section id="gate" aria-label="Start the intro" hidden>
+    <button class="btn primary" id="begin" type="button">▶ Begin the night shift</button>
+    <p class="hint">sound on · press Enter to begin, Esc to skip</p>
+  </section>
+
   <!-- title card -->
   <section id="title" aria-labelledby="titleH" inert>
     <svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ghostSym"/></svg>
