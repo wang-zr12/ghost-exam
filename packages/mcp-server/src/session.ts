@@ -116,8 +116,8 @@ function errorResult(message: string): ToolResult {
   return { text: message, isError: true };
 }
 
-/** The curated boot floppy proven to reach `B:\>` with the exam clock. */
-const BOOT_FLOPPY_PATH = ["third_party", "boot", "ghostexam-a.img"] as const;
+/** The curated, source-paired boot floppy proven to reach `B:\>` with the exam clock. */
+const BOOT_FLOPPY_PATH = ["third_party", "boot", "ghostexam-a-2040.img"] as const;
 
 /** Default task limits, used when the spec omits a field. */
 interface Limits {
@@ -629,8 +629,8 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
   const assets = await loadAssets({ repoRoot: root });
 
   const bootMachine = async (_cfg: ServerConfig, examFloppy: Uint8Array): Promise<SessionMachine> => {
-    // Override the boot floppy with the curated image proven to reach `B:\>`
-    // with the exam clock; the task's B: disk is mounted at fdb through assets.
+    // Mount the curated, source-paired boot floppy (A:), proven to reach `B:\>`
+    // with the exam clock; the task's B: disk is mounted at fdb via examFloppy.
     const machine = await DosMachine.boot({ ...assets, bootFloppy: bootBytes, examFloppy });
     return machine;
   };

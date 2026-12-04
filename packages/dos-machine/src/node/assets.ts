@@ -1,8 +1,10 @@
 // Node loader for the real hardware assets under third_party/.
 //
-// WP2 boots the original FreeDOS boot disk (A:) and the BIOS pair. The exam
-// floppy (B:) is supplied by the caller as bytes, so this package does not
-// depend on @ghost-exam/fat12 or any disk builder.
+// WP2 boots the curated Ghost Exam boot disk (A:) and the BIOS pair. The curated
+// image is committed and source-paired, so a fresh clone boots without any
+// private, uncurated input present. The exam floppy (B:) is supplied by the
+// caller as bytes, so this package does not depend on @ghost-exam/fat12 or any
+// disk builder.
 
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -24,7 +26,10 @@ export interface LoadAssetsOptions {
 const DEFAULT_PATHS = {
   bios: "third_party/bios/seabios.bin",
   vgaBios: "third_party/bios/vgabios.bin",
-  bootFloppy: "third_party/boot/freedos722.img",
+  // The curated, source-paired A: image proven to reach `B:\>` with the exam
+  // clock. It is committed, so a fresh clone boots without the uncurated
+  // development input. Override via `bootFloppy` for a custom image.
+  bootFloppy: "third_party/boot/ghostexam-a-2040.img",
 } as const;
 
 /** Walk up from this file to the repo root (the dir with a package.json workspace). */
@@ -35,8 +40,10 @@ function defaultRepoRoot(): string {
 }
 
 /**
- * Read the BIOS pair and the original boot floppy from third_party/. Returns a
- * {@link MachineAssets} ready to pass to {@link DosMachine.boot}.
+ * Read the BIOS pair and the curated boot floppy from third_party/. Returns a
+ * {@link MachineAssets} ready to pass to {@link DosMachine.boot}. Callers that
+ * need a different A: image override `bootFloppy` on the returned assets before
+ * booting.
  */
 export async function loadAssets(options: LoadAssetsOptions = {}): Promise<MachineAssets> {
   const root = options.repoRoot ?? defaultRepoRoot();
