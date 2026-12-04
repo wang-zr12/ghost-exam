@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "@ghost-exam/contracts": "*",
+    "@ghost-exam/exam": "*",
+    "@ghost-exam/fat12": "*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
