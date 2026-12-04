@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
-import type { MachineAssets } from "./machine.ts";
+import type { MachineAssets } from "./machine.js";
 
 /** Where to find the third_party assets, and an optional exam floppy. */
 export interface LoadAssetsOptions {

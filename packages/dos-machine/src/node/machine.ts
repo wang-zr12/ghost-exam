@@ -9,23 +9,53 @@ import {
   CHUNK_INTERVAL_MS,
   MAX_CHUNK_SIZE,
   chunkText,
-} from "../pacing.ts";
+} from "../pacing.js";
 import {
   comboScancodes,
   specialKeyScancodes,
+  textScancodes,
   type Modifier,
   type SpecialKey,
-} from "../keymap.ts";
+} from "../keymap.js";
 import {
   SCREEN_COLS,
   SCREEN_ROWS,
+  decodeAttr,
   frameContainsAll,
+  isFullScreenTextUi,
   makeTextFrame,
+  type AttrCell,
   type ScreenPattern,
   type TextFrame,
-} from "../screen.ts";
+} from "../screen.js";
 
 const require = createRequire(import.meta.url);
+
+/** Read access to CPU memory, used as independent colour/cursor sources. */
+interface CpuLike {
+  /** Byte read through the CPU's physical read path. */
+  read8?(address: number): number;
+  /** Byte read through the memory-map dispatcher (VGA aperture included). */
+  mmap_read8?(address: number): number;
+  /** Installed hardware devices; we use the VGA. */
+  devices?: { vga?: VgaLike };
+}
+
+/** The slice of the VGA device we read for colours and the hardware cursor. */
+interface VgaLike {
+  /** Decoded read of VGA memory at a physical address (text char/attr bytes). */
+  vga_memory_read?(address: number): number;
+  /** Raw interleaved text-mode memory (char, attr, char, attr, ...). */
+  vga_memory?: Uint8Array;
+  /** Hardware cursor location as a linear cell offset from the display start. */
+  cursor_address?: number;
+  /** Latched start address (cells) of the visible page. */
+  start_address_latched?: number;
+  /** Current start address (cells) of the visible page. */
+  start_address?: number;
+  /** Columns per row (80 in our text mode). */
+  max_cols?: number;
+}
 
 /** Minimal shape of the v86 class we use, so we need no @types from v86 runtime. */
 interface V86Like {
@@ -34,10 +64,10 @@ interface V86Like {
   save_state(): Promise<ArrayBuffer>;
   restore_state(state: ArrayBuffer): Promise<void>;
   keyboard_send_text(text: string): void;
-  keyboard_send_scancodes(codes: number[]): void;
+  keyboard_send_scancodes(codes: number[], intervalMs?: number): Promise<void> | void;
   read_memory(offset: number, length: number): Uint8Array;
   get_disk_fdb?(): unknown;
-  v86?: { cpu?: { devices?: { fdc?: { drives?: FdcDrive[] } } } };
+  v86?: { cpu?: ({ devices?: { fdc?: { drives?: FdcDrive[] } } } & CpuLike) };
   screen_adapter?: { get_text_screen?(): string[] };
   destroy?(): Promise<void> | void;
 }
@@ -71,6 +101,16 @@ export interface MachineOptions {
   readonly wasmPath?: string;
   /** Override the pause between key chunks, ms. Default {@link CHUNK_INTERVAL_MS}. */
   readonly chunkIntervalMs?: number;
+  /**
+   * Pause between make/break edges for text typed in a full-screen text UI,
+   * ms. Default 65. Only used when the screen is detected as a TUI.
+   */
+  readonly editorTextEdgeMs?: number;
+  /**
+   * Pause between make/break edges for special keys and modifier combos in a
+   * full-screen text UI, ms. Default 130.
+   */
+  readonly editorKeyEdgeMs?: number;
 }
 
 /** Options for {@link DosMachine.settle}. */
@@ -102,6 +142,14 @@ const DEFAULT_SETTLE_GRACE_MS = 150;
 const DOS_PROMPT = /[A-Z]:\\>/;
 const RESTORE_SETTLE_MS = 250; // steering: wait >= 200 ms after restore.
 
+// Editor keyboard pacing (measured). In a full-screen text UI the BIOS
+// character path drops case and spaces, so every keystroke is sent as raw
+// scancodes with a pause between each make/break edge. Letters and text land
+// reliably at ~65 ms per edge; combos and special keys (Alt+letter for a menu,
+// Enter) want the slower ~130 ms the menu driver needs.
+const EDITOR_TEXT_EDGE_MS = 65;
+const EDITOR_KEY_EDGE_MS = 130;
+
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   // Slice exactly to the file's bytes, as the loader options require.
   return bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
@@ -120,6 +168,8 @@ function sleep(ms: number): Promise<void> {
 export class DosMachine {
   readonly #emulator: V86Like;
   readonly #chunkIntervalMs: number;
+  readonly #editorTextEdgeMs: number;
+  readonly #editorKeyEdgeMs: number;
 
   /** Monotonic time (ms) of the last observed screen write. */
   #lastScreenWriteAt = performance.now();
@@ -127,9 +177,23 @@ export class DosMachine {
   /** Monotonic time (ms) of the last key/text we sent to the guest. */
   #lastInputAt = 0;
 
-  private constructor(emulator: V86Like, chunkIntervalMs: number) {
+  /**
+   * Whether the last settled screen looked like a full-screen text UI. The
+   * keyboard uses this to pick the editor-safe scancode path. It is refreshed
+   * on every settle/readScreen, so it tracks the live screen, never a task id.
+   */
+  #editorMode = false;
+
+  private constructor(
+    emulator: V86Like,
+    chunkIntervalMs: number,
+    editorTextEdgeMs: number,
+    editorKeyEdgeMs: number,
+  ) {
     this.#emulator = emulator;
     this.#chunkIntervalMs = chunkIntervalMs;
+    this.#editorTextEdgeMs = editorTextEdgeMs;
+    this.#editorKeyEdgeMs = editorKeyEdgeMs;
     // Track screen activity so settle() can wait for a quiet window.
     this.#emulator.add_listener("screen-put-char", () => {
       this.#lastScreenWriteAt = performance.now();
@@ -139,6 +203,11 @@ export class DosMachine {
   /** The underlying v86 instance, for advanced callers. */
   get emulator(): V86Like {
     return this.#emulator;
+  }
+
+  /** Whether the machine currently judges the screen to be a full-screen text UI. */
+  get inEditorMode(): boolean {
+    return this.#editorMode;
   }
 
   /**
@@ -173,6 +242,8 @@ export class DosMachine {
     const machine = new DosMachine(
       emulator,
       options.chunkIntervalMs ?? CHUNK_INTERVAL_MS,
+      options.editorTextEdgeMs ?? EDITOR_TEXT_EDGE_MS,
+      options.editorKeyEdgeMs ?? EDITOR_KEY_EDGE_MS,
     );
 
     const ok = await waitForScreen(
@@ -211,13 +282,18 @@ export class DosMachine {
   // --- Screen --------------------------------------------------------------
 
   /**
-   * Read the whole 80x25 screen from the adapter as a settled frame. Prefer
-   * {@link settle} first; this method reads immediately.
+   * Read the whole 80x25 screen as a settled frame. Characters come from the
+   * emulator's screen adapter (R10.1). The colour layer comes from VGA text
+   * memory when a source works headless (R10.4/R10.5); otherwise the Frame is
+   * text-only. Also refreshes the editor-mode flag (see {@link inEditorMode}).
    */
   readScreen(): TextFrame {
-    const rows = this.#readRows();
+    const rows = this.#readRowsFromAdapter();
+    const attrs = this.#readAttrsFromVga();
     const cursor = this.#readCursor();
-    return makeTextFrame(rows, cursor);
+    const frame = makeTextFrame(rows, cursor, attrs);
+    this.#editorMode = isFullScreenTextUi(frame);
+    return frame;
   }
 
   /**
@@ -269,38 +345,127 @@ export class DosMachine {
     }
   }
 
-  #readRows(): string[] {
+  #readRowsFromAdapter(): string[] {
     const adapter = this.#emulator.screen_adapter;
     if (adapter && typeof adapter.get_text_screen === "function") {
       const rows = adapter.get_text_screen();
       if (Array.isArray(rows)) return rows.map((r) => String(r));
     }
-    // Fallback: build from VGA text memory at 0xB8000 (char byte, attr byte).
-    return this.#readRowsFromVga();
+    // Last resort: a blank screen, so the frame is still well formed.
+    return [];
   }
 
-  #readRowsFromVga(): string[] {
-    const mem = this.#emulator.read_memory(0xb8000, SCREEN_COLS * SCREEN_ROWS * 2);
-    const rows: string[] = [];
+  /**
+   * Read colour attributes straight from VGA text memory.
+   *
+   * `read_memory(0xB8000, ...)` is unreliable headless (it reads back zero for
+   * the attribute plane), so we try the colour sources in the measured probe
+   * order and use the first that yields real bytes:
+   *   1. `cpu.read8` at the 0xB8000 aperture,
+   *   2. `cpu.mmap_read8` at the same aperture,
+   *   3. the VGA device's `vga_memory_read`,
+   *   4. the VGA device's raw `vga_memory` buffer.
+   *
+   * Returns null when no source works, so the Frame is text-only (colours
+   * absent) per the contract. Colours are never guessed.
+   */
+  #readAttrsFromVga(): AttrCell[][] | null {
+    const read = this.#vgaCellReader();
+    if (!read) return null;
+
+    const attrs: AttrCell[][] = [];
     for (let r = 0; r < SCREEN_ROWS; r++) {
-      let line = "";
+      const attrRow: AttrCell[] = [];
       for (let c = 0; c < SCREEN_COLS; c++) {
-        const code = mem[(r * SCREEN_COLS + c) * 2] ?? 0;
-        line += code === 0 ? " " : String.fromCharCode(code);
+        const cell = (r * SCREEN_COLS + c) * 2;
+        attrRow.push(decodeAttr(read(cell + 1)));
       }
-      rows.push(line);
+      attrs.push(attrRow);
     }
-    return rows;
+    return attrs;
   }
 
+  /**
+   * Resolve a function that reads one byte of VGA text memory by its offset
+   * from 0xB8000, honouring the display start page, using the first working
+   * source in the probe order. Returns null when no source is usable.
+   */
+  #vgaCellReader(): ((offset: number) => number) | null {
+    const cpu = this.#emulator.v86?.cpu;
+    const vga = cpu?.devices?.vga;
+    const base = 0xb8000;
+
+    // The visible page may be scrolled; VGA start address is in cells.
+    const startCells = vga
+      ? (vga.start_address_latched ?? vga.start_address ?? 0)
+      : 0;
+    const startBytes = startCells * 2;
+
+    const probe = (read: (addr: number) => number): ((offset: number) => number) | null => {
+      try {
+        // Sample a couple of cells to confirm the source returns plausible bytes.
+        const a = read(base) & 0xff;
+        const b = read(base + 1) & 0xff;
+        if (a === 0 && b === 0) {
+          // Could be a genuinely blank first cell; sample more before rejecting.
+          let seen = 0;
+          for (let i = 0; i < SCREEN_COLS * 2; i += 2) seen |= read(base + i) & 0xff;
+          if (seen === 0) return null;
+        }
+        return (offset: number) => read(base + startBytes + offset) & 0xff;
+      } catch {
+        return null;
+      }
+    };
+
+    if (cpu && typeof cpu.read8 === "function") {
+      const r = probe((addr) => cpu.read8!(addr));
+      if (r) return r;
+    }
+    if (cpu && typeof cpu.mmap_read8 === "function") {
+      const r = probe((addr) => cpu.mmap_read8!(addr));
+      if (r) return r;
+    }
+    if (vga && typeof vga.vga_memory_read === "function") {
+      const r = probe((addr) => vga.vga_memory_read!(addr));
+      if (r) return r;
+    }
+    if (vga && vga.vga_memory instanceof Uint8Array) {
+      const mem = vga.vga_memory;
+      // vga_memory is indexed from the aperture base, not a physical address.
+      const r = probe((addr) => mem[addr - base] ?? 0);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  /**
+   * Read the cursor row/column. Prefers the VGA hardware cursor
+   * (`cursor_address` relative to the display start, with `max_cols` columns),
+   * falling back to the BIOS data area (`read_memory(0x450, 2)` → col, row).
+   */
   #readCursor(): { row: number; col: number } | null {
+    const vga = this.#emulator.v86?.cpu?.devices?.vga;
+    if (vga && typeof vga.cursor_address === "number") {
+      const cols = vga.max_cols && vga.max_cols > 0 ? vga.max_cols : SCREEN_COLS;
+      const start = vga.start_address_latched ?? vga.start_address ?? 0;
+      const rel = vga.cursor_address - start;
+      if (rel >= 0) {
+        const row = Math.floor(rel / cols);
+        const col = rel % cols;
+        if (row >= 0 && row < SCREEN_ROWS && col >= 0 && col < SCREEN_COLS) {
+          return { row, col };
+        }
+      }
+    }
+    // Validated BDA fallback.
     try {
       // BIOS data area: 0x450 holds column then row for page 0.
       const bda = this.#emulator.read_memory(0x450, 2);
       const col = bda[0];
       const row = bda[1];
       if (col === undefined || row === undefined) return null;
-      if (col > SCREEN_COLS || row > SCREEN_ROWS) return null;
+      if (col >= SCREEN_COLS || row >= SCREEN_ROWS) return null;
       return { row, col };
     } catch {
       return null;
@@ -310,11 +475,21 @@ export class DosMachine {
   // --- Keyboard ------------------------------------------------------------
 
   /**
-   * Type printable text, paced into chunks of at most 8 characters sent
-   * {@link CHUNK_INTERVAL_MS} apart, so the 15-key BIOS buffer never overflows.
-   * Optionally presses Enter at the end.
+   * Type printable text. On the plain DOS command line this uses the fast
+   * paced BIOS character path (chunks of at most 8 characters sent
+   * {@link CHUNK_INTERVAL_MS} apart), which is what DOS and the ACME app read.
+   *
+   * In a full-screen text UI (detected from the screen's colour attributes),
+   * the BIOS character path drops case and spaces, so every character is sent
+   * as raw make/break scancodes paced edge by edge instead. Case, spaces and
+   * punctuation are preserved either way. Optionally presses Enter at the end.
    */
   async typeText(text: string, options: TypeOptions = {}): Promise<void> {
+    if (this.#editorMode) {
+      await this.#typeTextAsScancodes(text);
+      if (options.enter) await this.pressKey("enter");
+      return;
+    }
     const chunks = chunkText(text, MAX_CHUNK_SIZE);
     for (let i = 0; i < chunks.length; i++) {
       // Defensive: the chunker guarantees this, but assert the contract here.
@@ -332,24 +507,60 @@ export class DosMachine {
     }
   }
 
-  /** Press one special key (enter, esc, arrows, F-keys, ...). */
+  /**
+   * Type text in a full-screen text UI as raw scancodes, pacing each make/break
+   * edge so the program's keyboard handler never drops a character.
+   */
+  async #typeTextAsScancodes(text: string): Promise<void> {
+    const codes = textScancodes(text);
+    await this.#sendPacedScancodes(codes, this.#editorTextEdgeMs);
+  }
+
+  /**
+   * Press one special key (enter, esc, arrows, F-keys, ...). In editor mode the
+   * make/break edges are paced; otherwise they are sent in one burst, which the
+   * DOS prompt accepts.
+   */
   async pressKey(key: SpecialKey): Promise<void> {
-    this.#emulator.keyboard_send_scancodes(specialKeyScancodes(key));
+    const codes = specialKeyScancodes(key);
+    if (this.#editorMode) {
+      await this.#sendPacedScancodes(codes, this.#editorKeyEdgeMs);
+      return;
+    }
+    this.#emulator.keyboard_send_scancodes(codes);
     this.#lastInputAt = performance.now();
   }
 
   /**
    * Press a modifier+key combo, for example alt+"f" to open a FreeDOS EDIT
-   * menu. `key` may be a special key name or a single letter/digit.
+   * menu. `key` may be a special key name or a single letter/digit. In editor
+   * mode each make/break edge is paced, because a menu driver reads the raw
+   * keyboard and misses an all-at-once burst; otherwise it is sent in one call.
    */
   async pressCombo(modifiers: Modifier[], key: string): Promise<void> {
-    this.#emulator.keyboard_send_scancodes(comboScancodes(modifiers, key));
+    const codes = comboScancodes(modifiers, key);
+    if (this.#editorMode) {
+      await this.#sendPacedScancodes(codes, this.#editorKeyEdgeMs);
+      return;
+    }
+    this.#emulator.keyboard_send_scancodes(codes);
     this.#lastInputAt = performance.now();
   }
 
   /** Send raw scancodes. Escape hatch for keys not in the map. */
   sendScancodes(codes: number[]): void {
     this.#emulator.keyboard_send_scancodes(codes);
+    this.#lastInputAt = performance.now();
+  }
+
+  /**
+   * Send scancodes with a pause between every byte (make or break edge), using
+   * v86's built-in per-code interval. Awaits completion so callers settle only
+   * after the whole sequence has been delivered.
+   */
+  async #sendPacedScancodes(codes: number[], edgeMs: number): Promise<void> {
+    this.#lastInputAt = performance.now();
+    await this.#emulator.keyboard_send_scancodes(codes, edgeMs);
     this.#lastInputAt = performance.now();
   }
 
