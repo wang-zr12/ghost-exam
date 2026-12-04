@@ -1,8 +1,14 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { scancodesForKeyName } from "../src/browser/index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createBrowserMachine,
+  scancodesForKeyName,
+  type BrowserMachineUrls,
+  type V86Instance,
+  type V86Module,
+} from "../src/browser/index.js";
 
 // R5.2 / R5.3 / R6.3: the browser loader resolves named keys through the shared
 // keymap. A combo is modifier make, key make, key break, modifier break, so
@@ -27,6 +33,112 @@ describe("scancodesForKeyName (R5.2, R5.3, R6.3)", () => {
 
   it("rejects an unknown key with an actionable message", () => {
     expect(() => scancodesForKeyName("meta+x")).toThrow(/unknown key/);
+  });
+});
+
+// R5 (production fix): on a real browser v86 the keyboard adapter registers
+// window DOM listeners that turn each physical key into scancodes on top of our
+// React capture, so DOS receives every burst twice (e.g. "INVENTINVENT"). The
+// loader detaches exactly those DOM listeners via `keyboard_adapter.destroy()`
+// after "emulator-ready", and must keep the programmatic text path working.
+describe("keyboard DOM detach on boot (R5)", () => {
+  const urls: BrowserMachineUrls = {
+    libv86: "about:blank",
+    wasm: "wasm",
+    bios: "bios",
+    vgaBios: "vgabios",
+    bootFloppy: "boot",
+    examDisk: "exam",
+  };
+
+  interface FakeInstance extends V86Instance {
+    readyListeners: Array<(arg: unknown) => void>;
+    adapterDestroyed: boolean;
+    disableKeyboardCalled: boolean;
+    setEnabledArg: boolean | null;
+    sentText: string[];
+  }
+
+  function makeFakeModule(): { module: V86Module; instances: FakeInstance[] } {
+    const instances: FakeInstance[] = [];
+    const module: V86Module = {
+      V86: class {
+        constructor() {
+          const self = this as unknown as FakeInstance;
+          self.readyListeners = [];
+          self.adapterDestroyed = false;
+          self.disableKeyboardCalled = false;
+          self.setEnabledArg = null;
+          self.sentText = [];
+          self.add_listener = (event, cb) => {
+            if (event === "emulator-ready") {
+              self.readyListeners.push(cb);
+              // Fire asynchronously so waitForEvent subscribes first.
+              setTimeout(() => cb(undefined), 0);
+            }
+          };
+          self.remove_listener = () => {};
+          self.keyboard_adapter = {
+            destroy: () => {
+              self.adapterDestroyed = true;
+            },
+          };
+          self.keyboard_send_text = (text: string) => {
+            self.sentText.push(text);
+          };
+          self.keyboard_send_scancodes = () => {};
+          // These must never be called: they would also kill programmatic text.
+          (self as unknown as { disable_keyboard: () => void }).disable_keyboard = () => {
+            self.disableKeyboardCalled = true;
+          };
+          (self as unknown as { keyboard_set_enabled: (v: boolean) => void }).keyboard_set_enabled = (
+            v: boolean,
+          ) => {
+            self.setEnabledArg = v;
+          };
+          self.screen_adapter = { get_text_screen: () => [] };
+          instances.push(self);
+        }
+      } as unknown as V86Module["V86"],
+    };
+    return { module, instances };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("destroys the keyboard adapter DOM listeners after emulator-ready (R5)", async () => {
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(0),
+    }));
+    const { module, instances } = makeFakeModule();
+    const machine = createBrowserMachine(urls, {
+      loadV86Module: async () => module,
+    });
+    await machine.boot();
+    expect(instances).toHaveLength(1);
+    const inst = instances[0] as FakeInstance;
+    expect(inst.adapterDestroyed).toBe(true);
+  });
+
+  it("keeps programmatic text working and never disables the keyboard (R5)", async () => {
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(0),
+    }));
+    const { module, instances } = makeFakeModule();
+    const machine = createBrowserMachine(urls, {
+      loadV86Module: async () => module,
+      chunkIntervalMs: 0,
+    });
+    await machine.boot();
+    await machine.type("INVENT");
+    const inst = instances[0] as FakeInstance;
+    expect(inst.sentText.join("")).toBe("INVENT");
+    expect(inst.disableKeyboardCalled).toBe(false);
+    expect(inst.setEnabledArg).toBeNull();
   });
 });
 

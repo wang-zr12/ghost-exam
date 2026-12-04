@@ -201,6 +201,7 @@ export const cta = {
   watchRun: "Watch this run",
   jumpMissing: "Jump to the missing step",
   openTrace: "Open the trace",
+  downloadTrace: "Download trace (.jsonl)",
   seeTasks: "Read the exam paper",
   byo: "Bring your own agent",
   byoLong: "Run it on your agent",

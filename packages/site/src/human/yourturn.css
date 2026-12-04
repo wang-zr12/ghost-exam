@@ -21,3 +21,17 @@
 .yourturn--verdict {
   padding: 32px 16px;
 }
+
+.yourturn--replay {
+  padding: 24px 16px;
+  align-items: stretch;
+}
+
+/* The after-verdict / after-replay actions: replay, jump, download. */
+.yourturn__after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}

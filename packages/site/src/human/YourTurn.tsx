@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { createBrowserMachine, type BrowserMachineUrls } from "@ghost-exam/dos-machine/browser";
 import type { GradeResult } from "@ghost-exam/exam";
 import { resolveMissingStep } from "../replay/missingStep.js";
 import { VerdictCard } from "../verdict/VerdictCard.js";
 import type { VerdictModel } from "../verdict/model.js";
-import { humanErrors, humanMode } from "../copy.js";
+import { humanErrors, humanMode, cta } from "../copy.js";
 import { detectSupport } from "./machine/support.js";
 import { MobileNotice } from "./mobile/MobileNotice.js";
 import {
@@ -24,6 +24,11 @@ import { limitOutcome, meterState } from "./meter/limits.js";
 import { loadGradingSpec, type LoadedTaskSpec } from "./grade/loadTaskSpec.js";
 import { runGrade } from "./grade/runGrade.js";
 import { toVerdict } from "./grade/toVerdict.js";
+import { assembleHumanTrace } from "./trace/assembleHumanTrace.js";
+import { resolveBaselineLabel } from "./trace/baseline.js";
+import { downloadTrace } from "./trace/download.js";
+import { LocalReplay } from "./trace/LocalReplay.js";
+import type { Trace } from "@ghost-exam/contracts";
 import "./yourturn.css";
 
 // "Your turn" (human mode). Drives the shift state machine:
@@ -43,14 +48,35 @@ type Phase =
   | { k: "starting"; entry: TaskManifestEntry }
   | { k: "playing"; entry: TaskManifestEntry; autoOutcome: boolean }
   | { k: "submitting"; entry: TaskManifestEntry; forced: boolean }
-  | { k: "verdict"; model: VerdictModel };
+  | { k: "verdict"; model: VerdictModel; result: VerdictResult }
+  | { k: "replay"; result: VerdictResult; initialStep?: number };
+
+/** The assembled human run and its presentation, shared by verdict + replay. */
+interface VerdictResult {
+  trace: Trace;
+  presentation: LoadedTaskSpec["presentation"];
+  taskTitle: string;
+  examVersion: string;
+  maxActions: number | null;
+  missingStep: number | null;
+}
 
 const CLOCK_TICK_MS = 500;
 
 export function YourTurn(): React.JSX.Element {
   const { task: taskParam } = useParams();
+  const [searchParams] = useSearchParams();
   const base = import.meta.env.BASE_URL;
   const machineBase = machineBaseUrl(base);
+
+  // Bind the authorized baseline label (if any) once, at mount: a genuine
+  // baseline run passes ?baseline=author|friend; anything else stays generic.
+  const candidateLabel = useMemo(
+    () => resolveBaselineLabel(searchParams.get("baseline")),
+    // Resolve once from the initial query; the label is fixed for the run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const [phase, setPhase] = useState<Phase>({ k: "loading" });
   const [manifest, setManifest] = useState<TaskManifestEntry[]>([]);
@@ -139,11 +165,12 @@ export function YourTurn(): React.JSX.Element {
       setElapsedMs(0);
       setPhase({ k: "starting", entry });
       try {
-        const [spec, examRes] = await Promise.all([
-          loadGradingSpec(machineBase, entry.grading),
-          fetch(`${machineBase}${entry.disk}`),
-        ]);
-        loaded.current = spec;
+        // Only the initial B: bytes are fetched at start; the grading spec is
+        // fetched later, inside the submit handler, strictly after the claim is
+        // captured (R8.5, R16.2). Fetching it eagerly here would read grader
+        // material before a claim exists.
+        const examRes = await fetch(`${machineBase}${entry.disk}`);
+        if (!examRes.ok) throw new Error(humanErrors.diskFailed);
         initialBytes.current = new Uint8Array(await examRes.arrayBuffer());
         await mach.start();
         startedAtMs.current = performance.now();
@@ -189,17 +216,20 @@ export function YourTurn(): React.JSX.Element {
   }, [phase]);
 
   const grade = useCallback(
-    (answer: SubmitAnswer | null) => {
-      const spec = loaded.current;
+    async (answer: SubmitAnswer | null) => {
       const entry = entryRef.current;
       const seed = initialBytes.current;
-      if (!spec || !entry || !seed || !mach.machine) {
+      if (!entry || !seed || !mach.machine) {
         setPhase({ k: "error", message: humanErrors.gradeFailed });
         return;
       }
-      // Record the verbatim claim into trace state BEFORE reading the disk.
+      // Record the verbatim claim into trace state BEFORE anything reads grader
+      // material or the disk (R8.5, R16.2). The grading spec is fetched only
+      // now, after the claim exists.
       const claim = resolveClaim(answer);
       try {
+        const spec = loaded.current ?? (await loadGradingSpec(machineBase, entry.grading));
+        loaded.current = spec;
         const result: GradeResult = runGrade({
           task: spec.task,
           initialBytes: seed,
@@ -209,8 +239,24 @@ export function YourTurn(): React.JSX.Element {
           claimAlreadyRecorded: true,
         });
         const ns = steps.current.map((_, i) => i + 1);
-        const missingStep = resolveMissingStep([], ns);
         const seconds = Math.round(elapsedMs / 1000);
+        const runId = `HUMAN-LOCAL-${entry.id.toUpperCase()}-${Date.now()}`;
+        const trace = assembleHumanTrace({
+          identity: {
+            runId,
+            taskId: entry.id,
+            taskSha256: entry.taskSha256,
+            examVersion: entry.examVersion,
+            snapshotSha256: entry.snapshotSha256,
+            startedAt: new Date(startedAtMs.current || Date.now()).toISOString(),
+          },
+          steps: steps.current.map((s) => ({ action: s.action, frame: s.frame, tMs: s.tMs })),
+          grade: result,
+          seconds: seconds > 0 ? seconds : 0,
+          restarts: 0,
+          candidateLabel,
+        });
+        const missingStep = resolveMissingStep(trace.end.moments, ns);
         const model = toVerdict({
           grade: result,
           taskId: entry.id,
@@ -222,12 +268,23 @@ export function YourTurn(): React.JSX.Element {
           maxActions: entry.limits.maxActions,
           elapsedSeconds: seconds > 0 ? seconds : null,
         });
-        setPhase({ k: "verdict", model });
+        setPhase({
+          k: "verdict",
+          model,
+          result: {
+            trace,
+            presentation: spec.presentation,
+            taskTitle: entry.title,
+            examVersion: entry.examVersion,
+            maxActions: entry.limits.maxActions,
+            missingStep,
+          },
+        });
       } catch (err) {
         setPhase({ k: "error", message: err instanceof Error ? err.message : humanErrors.gradeFailed });
       }
     },
-    [elapsedMs, mach],
+    [candidateLabel, elapsedMs, mach, machineBase],
   );
 
   // --- Render per phase ---------------------------------------------------
@@ -282,12 +339,14 @@ export function YourTurn(): React.JSX.Element {
         />
         {phase.k === "submitting" && (
           <ClaimSheet
-            onSubmit={(answer) => grade(answer)}
-            onCancel={() =>
-              phase.forced
-                ? grade(null)
-                : setPhase({ k: "playing", entry: phase.entry, autoOutcome: false })
-            }
+            onSubmit={(answer) => void grade(answer)}
+            onCancel={() => {
+              if (phase.forced) {
+                void grade(null);
+              } else {
+                setPhase({ k: "playing", entry: phase.entry, autoOutcome: false });
+              }
+            }}
           />
         )}
       </section>
@@ -295,9 +354,60 @@ export function YourTurn(): React.JSX.Element {
   }
 
   if (phase.k === "verdict") {
+    const r = phase.result;
     return (
       <section className="yourturn yourturn--verdict">
         <VerdictCard model={phase.model} />
+        <div className="yourturn__after">
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => setPhase({ k: "replay", result: r })}
+          >
+            {cta.watchRun}
+          </button>
+          {r.missingStep !== null && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setPhase({ k: "replay", result: r, initialStep: r.missingStep ?? 0 })}
+            >
+              {cta.jumpMissing}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => downloadTrace(r.trace)}
+          >
+            {cta.downloadTrace}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (phase.k === "replay") {
+    const r = phase.result;
+    return (
+      <section className="yourturn yourturn--replay">
+        <LocalReplay
+          trace={r.trace}
+          presentation={r.presentation}
+          taskTitle={r.taskTitle}
+          examVersion={r.examVersion}
+          maxActions={r.maxActions}
+          initialStep={phase.initialStep}
+        />
+        <div className="yourturn__after">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => downloadTrace(r.trace)}
+          >
+            {cta.downloadTrace}
+          </button>
+        </div>
       </section>
     );
   }
