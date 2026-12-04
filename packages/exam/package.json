@@ -8,6 +8,8 @@
   },
   "dependencies": {
     "@ghost-exam/contracts": "*",
+    "@ghost-exam/dos-machine": "*",
+    "@ghost-exam/fat12": "*",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
