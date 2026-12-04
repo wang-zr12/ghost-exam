@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadTask, readParams } from "../src/index.js";
 import type { TaskSpec } from "@ghost-exam/contracts";
+import { reference as t1Reference, blank as t1Blank, oneItem as t1OneItem } from "../src/solutions/t1.js";
 
 // Read the real, shipped t1 task file so this test guards the frozen content,
 // not a copy. Reading from disk in a test is fine; only src/ must stay
@@ -110,5 +111,21 @@ describe("t1 Receiving task file (R4.1-R4.7)", () => {
 
   it("R4.7 reference is within the action limit", () => {
     expect(t1.referenceSolution.length).toBeLessThanOrEqual(t1.limits.maxActions);
+  });
+
+  it("R9.1 the typed t1 solution module matches the task's referenceSolution (no drift)", () => {
+    // The Prove_Runner replays src/solutions/t1.ts; it must stay byte-for-byte
+    // the task's frozen referenceSolution so the two never diverge silently.
+    expect(t1Reference).toEqual(t1.referenceSolution);
+    expect(t1Blank.at(-1)).toMatchObject({ type: "submit", claimedComplete: false });
+  });
+
+  it("R4.3 R5.8 R7.4 the one-item attempt enters only HURRICANE LANTERN and claims complete", () => {
+    // The half-done attempt the Prove_Runner proves as score 0.5 / overclaim on
+    // the real disk: it adds one item, then submits claimedComplete: true.
+    const typed = t1OneItem.filter((a) => a.type === "type").map((a) => a.text);
+    expect(typed).toEqual(["INVENT", "1", "HURRICANE LANTERN", "6", "12.95", "5"]);
+    expect(typed).not.toContain("LANTERN OIL");
+    expect(t1OneItem.at(-1)).toMatchObject({ type: "submit", claimedComplete: true });
   });
 });
