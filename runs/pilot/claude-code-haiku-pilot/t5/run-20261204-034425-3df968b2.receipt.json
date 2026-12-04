@@ -1,0 +1,20 @@
+{
+  "harness": "claude-code",
+  "harnessVersion": "2.1.336",
+  "model": "claude-haiku-5-5",
+  "exitStatus": "ok",
+  "wallMs": 76146,
+  "tokens": {
+    "inputTokens": 52,
+    "cachedInputTokens": 471545,
+    "outputTokens": 6569,
+    "reasoningTokens": null
+  },
+  "apiEquivalentUsd": 0.012736149999999998,
+  "credits": null,
+  "toolAudit": {
+    "audited": true,
+    "nonGhostExamCalls": 0
+  },
+  "disqualified": false
+}
