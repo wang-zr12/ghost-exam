@@ -51,6 +51,13 @@ function WhoLine({ model }: { model: VerdictModel }): React.JSX.Element {
     w.attempt !== null && w.attemptsTotal !== null
       ? `attempt ${w.attempt} of ${w.attemptsTotal}`
       : null;
+  // Don't repeat the exact model id when the candidate label already equals or
+  // embeds it (e.g. "api-loop · gpt-4o"); the distinct label alone is enough.
+  // When the label omits the model, both are shown so no exact fact is lost.
+  const model_ = w.model.trim();
+  const label = w.candidateLabel.trim();
+  const showModel =
+    model_ !== "" && label !== model_ && !label.includes(model_);
   return (
     <div className="verdict__who">
       <p className="verdict__who-task">
@@ -58,8 +65,12 @@ function WhoLine({ model }: { model: VerdictModel }): React.JSX.Element {
       </p>
       <p className="verdict__who-agent">
         <span className="verdict__who-name">{w.candidateLabel}</span>
-        {" \u00B7 "}
-        <span className="verdict__who-model mono">{w.model}</span>
+        {showModel && (
+          <>
+            {" \u00B7 "}
+            <span className="verdict__who-model mono">{w.model}</span>
+          </>
+        )}
       </p>
       <p className="verdict__who-meta mono">
         {w.runId}
@@ -155,6 +166,7 @@ export function VerdictCard({
             maxActions={model.maxActions}
             elapsedSeconds={model.elapsedSeconds}
             variant={itSaidVariant}
+            stamp={<Stamp agreement={model.agreement} size={isStill ? "still" : "hero"} />}
           />
         </section>
 
@@ -173,12 +185,6 @@ export function VerdictCard({
           </div>
           <TheRule checks={model.checks} tally={model.tally} />
         </section>
-
-        {/* The stamp sits in its reserved zone overlapping the columns, never a
-            row. Hero size on the big layouts, inline on the stacked phone. */}
-        <div className="verdict__stamp-zone">
-          <Stamp agreement={model.agreement} size={isStill ? "still" : "hero"} />
-        </div>
       </div>
 
       {!isStill && (

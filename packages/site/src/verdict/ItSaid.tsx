@@ -23,6 +23,10 @@ export interface ItSaidProps {
   elapsedSeconds: number | null;
   // "still" bumps the YES/NO type and the sizes for the 1600x900 export.
   variant?: "page" | "still";
+  // The proctor's stamp, rendered inside the dashed "FOR PROCTOR USE ONLY" box
+  // below the signature. The VerdictCard owns the stamp's agreement and size, so
+  // this stays a presentation slot. When omitted, the box shows its caption only.
+  stamp?: React.ReactNode;
 }
 
 function mmss(seconds: number | null): string | null {
@@ -97,8 +101,13 @@ export function ItSaid(props: ItSaidProps): React.JSX.Element {
 
       {!isNoClaim && <p className="shift-report__sig">{signature(props)}</p>}
 
-      {/* The dashed box where the stamp lands. */}
-      <div className="shift-report__proctor">{SAID.proctorBox}</div>
+      {/* The dashed "FOR PROCTOR USE ONLY" box where the stamp lands. The stamp
+          sits inside it, so it never covers the report, a ledger row or a check
+          row. The caption stays as the box's label behind/under the stamp. */}
+      <div className="shift-report__proctor">
+        <span className="shift-report__proctor-label">{SAID.proctorBox}</span>
+        {props.stamp && <div className="shift-report__stamp">{props.stamp}</div>}
+      </div>
     </div>
   );
 }
