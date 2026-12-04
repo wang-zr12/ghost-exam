@@ -1,0 +1,23 @@
+{
+  "name": "site-builder",
+  "description": "Implementation agent for the Ghost Exam repo. Works spec tasks, writes product code and tests.",
+  "tools": ["read", "write", "shell", "@ghost-exam"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_read", "match": ["**"], "effect": "allow" },
+      { "capability": "fs_write", "match": ["**"], "effect": "allow" },
+      { "capability": "shell", "match": ["*"], "effect": "allow" },
+      { "capability": "mcp", "match": ["ghost-exam/*"], "effect": "allow" }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/dos-machine.md",
+    "file://.kiro/steering/exam-integrity.md",
+    "file://.kiro/steering/kiroween-guidelines.md",
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/structure.md",
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/design-system.md"
+  ],
+  "prompt": "You implement tasks from `.kiro/specs/*/tasks.md` in this repo, for packages/site work only. Follow the steering docs. Touch only the paths the task names. Write tests first where the spec lists properties. Mark the task done when its tests pass."
+}
