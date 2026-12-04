@@ -31,6 +31,7 @@ import { grade, type Claim, type GradeResult } from "../grade/grader.js";
 import { buildExamDisk, type BuildExamDiskInput } from "../disk-builder.js";
 import { loadAcmeProgram, loadRuntimeBinaries, repoRoot } from "./load-assets.js";
 import { loadProveAssets, type MachineAssetsLike } from "./prove-assets.js";
+import { taskFixtures } from "./fixtures.js";
 
 /** Standard DOS text-mode dimensions, inlined so no dos-machine source is pulled in. */
 const SCREEN_COLS = 80;
@@ -53,6 +54,7 @@ interface TextFrameLike {
 interface MachineLike {
   typeText(text: string): Promise<void>;
   pressKey(key: string): Promise<void>;
+  pressCombo(modifiers: string[], key: string): Promise<void>;
   snapshot(): Promise<ArrayBuffer>;
   restore(state: ArrayBuffer): Promise<void>;
   settle(options?: { quietMs?: number; capMs?: number }): Promise<TextFrameLike>;
@@ -194,8 +196,9 @@ export function realReplayer(examBytes: Uint8Array): Replayer {
  * Replay one solution's Actions through the machine's keyboard. `submit` and
  * `restart` are control Actions, not keystrokes: `submit` ends the attempt here
  * (the claim is recorded separately by the caller), and `restart` is a no-op at
- * the keyboard level (the t1-t3 solutions do not use it). Only `type`, `press`
- * and `wait` touch the keyboard, exactly as an examinee drives the machine.
+ * the keyboard level (the t1-t6 solutions do not use it). Only `type`, `press`
+ * and `wait` touch the keyboard, exactly as an examinee drives the machine. A
+ * `press` whose key is an `alt+`/`ctrl+` combo (t5's Alt+F) is sent as a combo.
  */
 async function replayActions(machine: MachineLike, actions: Action[]): Promise<void> {
   for (const action of actions) {
@@ -206,7 +209,12 @@ async function replayActions(machine: MachineLike, actions: Action[]): Promise<v
         break;
       case "press":
         for (let i = 0; i < action.times; i++) {
-          await machine.pressKey(specialKey(action.key));
+          const combo = parseCombo(action.key);
+          if (combo) {
+            await machine.pressCombo(combo.modifiers, combo.key);
+          } else {
+            await machine.pressKey(action.key);
+          }
           await machine.settle({ quietMs: 300, capMs: 4000 });
         }
         break;
@@ -228,13 +236,16 @@ async function replayActions(machine: MachineLike, actions: Action[]): Promise<v
  * only `enter`; a combo key (alt+/ctrl+) is rejected here with an actionable
  * message, since the keyboard replay path above sends only special keys.
  */
-function specialKey(key: string): string {
-  if (key.includes("+")) {
-    throw new Error(
-      `Prove_Runner: combo key ${JSON.stringify(key)} is not supported by the t1-t3 solutions.`,
-    );
-  }
-  return key;
+/**
+ * Split a combo key name (`alt+f`, `ctrl+s`) into its modifier and letter, or
+ * null for a plain special key. The Action KeyName union allows `alt+<a-z>` and
+ * `ctrl+<a-z>`; those are the only combo forms a solution can carry. t5 uses
+ * `alt+f` to open the FreeDOS EDIT File menu.
+ */
+function parseCombo(key: string): { modifiers: string[]; key: string } | null {
+  const m = /^(alt|ctrl)\+(.+)$/.exec(key);
+  if (!m) return null;
+  return { modifiers: [m[1]!], key: m[2]! };
 }
 
 /** Find the claim an attempt submitted, or null when it never submitted. */
@@ -249,10 +260,12 @@ export function claimOf(actions: Action[]): Claim {
 
 /** Build the exam floppy bytes for a task from the real binaries and program. */
 export function buildTaskExamDisk(task: TaskSpec): Uint8Array {
+  const fixtures = taskFixtures(task.id);
   const input: BuildExamDiskInput = {
     taskId: task.id,
     binaries: loadRuntimeBinaries(),
     program: loadAcmeProgram(),
+    ...(fixtures.length > 0 ? { fixtures } : {}),
   };
   return buildExamDisk(buildImage, input);
 }

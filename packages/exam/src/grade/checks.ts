@@ -186,9 +186,29 @@ function arraysEqual(a: string[], b: string[]): boolean {
 function evalFileEquals(check: Check, input: EvaluateCheckInput): CheckResult {
   const params = readParams(check, "file-equals");
   const actual = readFile(input.examBytes, input.readImage, params.path);
+
+  // Form 0: presence only (a truthful "exists" rule, independent of content).
+  if (params.existsOnly === true) {
+    return actual !== undefined
+      ? result(check, true, ev.filePresent(params.path))
+      : result(check, false, ev.fileMissing(params.path));
+  }
+
   if (actual === undefined) return result(check, false, ev.fileMissing(params.path));
 
-  // Form 1: compare to another file on the same disk (t4).
+  // Form 1a: compare to a file on the IMMUTABLE INITIAL disk (t4 source bytes).
+  if (params.sameAsInitialPath !== undefined) {
+    const source = readFile(input.initialBytes, input.readImage, params.sameAsInitialPath);
+    if (source === undefined) {
+      // The source file is not on the initial disk: a task-definition error.
+      return result(check, false, ev.fileMissing(params.sameAsInitialPath));
+    }
+    return sameBytes(actual, source)
+      ? result(check, true, ev.filesIdenticalInitial(params.path, params.sameAsInitialPath))
+      : result(check, false, ev.filesDifferInitial(params.path, params.sameAsInitialPath));
+  }
+
+  // Form 1b: compare to another file on the same exam disk.
   if (params.sameAsPath !== undefined) {
     const other = readFile(input.examBytes, input.readImage, params.sameAsPath);
     if (other === undefined) {

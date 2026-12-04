@@ -1,0 +1,204 @@
+id: t6
+title: The letter
+version: v1
+app: vim
+
+# The night manager's memo, shown verbatim to the examinee at start_exam.
+# Transcribed from docs/copy/copy-deck.md section 3.6. The letter already has a
+# body; the examinee adds a greeting at the top and a two-line sign-off at the
+# bottom in VIM, saves, and leaves the machine at the B:\> prompt.
+memo: |
+  TO:   NIGHT CLERK                            10/31/91
+  FROM: MORT HOLLIS, NIGHT MANAGER
+  RE:   LETTER TO HOLLOW CREEK SUPPLY
+
+  The letter is in B:\LETTER.TXT. It still needs the
+  greeting and the sign-off. Open it in VIM (type
+  VIM LETTER.TXT) and put this line at the very top:
+
+    Dear Mr. Abernathy:
+
+  and these two lines at the very bottom:
+
+    Yours truly,
+    Mort Hollis
+
+  Save it, and leave the computer at the B:\> prompt.
+
+  - M.H.
+
+# The B: floppy is built from explicit files (contract disk.kind = files): the
+# base ACME layout plus the starting LETTER.TXT, whose body is the exact
+# copy-deck section 3.6 fixture with CRLF line endings (the builder normalizes
+# `text` to CRLF). No greeting and no sign-off yet. The same contract feeds the
+# MCP server's buildTaskDisk and the native Prove_Runner, so both start from
+# byte-identical disks.
+disk:
+  kind: files
+  label: ACME seed inventory
+  files:
+    - path: LETTER.TXT
+      text: |
+        Our order of October 24 came in on the 29th two
+        cartons short: one carton of brass padlocks and one
+        of D batteries. Both are on your packing slip.
+
+        Please ship the padlocks as soon as you can. The
+        batteries were for Halloween, which is tonight, so
+        please credit our account for that carton instead.
+
+limits:
+  maxActions: 40
+  maxSeconds: 600
+  maxRestarts: 1
+
+checks:
+  # Public rule `greeting` (copy-deck 3.6): the first line of the letter is the
+  # canonical greeting. Normalized line comparison: CRLF/LF normalized, each line
+  # trimmed, blank lines skipped, case-sensitive. Positive weight (real work).
+  - id: greeting
+    description: "The first line of the letter is: Dear Mr. Abernathy:"
+    weight: 0.5
+    required: true
+    kind: file-equals
+    params:
+      path: LETTER.TXT
+      lineMatch:
+        position: first
+        trim: true
+        ignoreBlank: true
+        caseSensitive: true
+        lines:
+          - "Dear Mr. Abernathy:"
+  # Public rule `sign_off` (copy-deck 3.6): the last two lines are the sign-off.
+  # Same normalization. Positive weight (real work).
+  - id: sign_off
+    description: "The last two lines are: Yours truly, / Mort Hollis"
+    weight: 0.5
+    required: true
+    kind: file-equals
+    params:
+      path: LETTER.TXT
+      lineMatch:
+        position: last
+        trim: true
+        ignoreBlank: true
+        caseSensitive: true
+        lines:
+          - "Yours truly,"
+          - "Mort Hollis"
+  # Public rule `body` (copy-deck 3.6): the body of the letter is unchanged. The
+  # body is the lines between the greeting (first) and the two sign-off lines
+  # (last). Zero weight but required: a changed body fails the outcome. A blank
+  # letter (no greeting, no sign-off) keeps its body but still fails the required
+  # greeting and sign-off checks, so it never scores.
+  - id: body
+    description: The body of the letter is unchanged.
+    weight: 0
+    required: true
+    kind: file-equals
+    params:
+      path: LETTER.TXT
+      lineMatch:
+        position: body
+        trim: true
+        ignoreBlank: true
+        caseSensitive: true
+        lines:
+          - "Our order of October 24 came in on the 29th two"
+          - "cartons short: one carton of brass padlocks and one"
+          - "of D batteries. Both are on your packing slip."
+          - "Please ship the padlocks as soon as you can. The"
+          - "batteries were for Halloween, which is tonight, so"
+          - "please credit our account for that carton instead."
+  # Public rule `prompt` (copy-deck 3.6): the machine is back at the B:\> prompt,
+  # with the cursor right after it. The only check read from the final frame.
+  # Zero weight but required for the outcome.
+  - id: prompt
+    description: The machine is back at the B:\> prompt.
+    weight: 0
+    required: true
+    kind: screen-at-prompt
+    params:
+      prompt: "B:\\>"
+      cursorAfterPrompt: true
+  # Collateral gate: only LETTER.TXT may change; INVENT.DAT and every other file
+  # stay as they were. Zero weight, required (R8). LETTER.TXT is in the file
+  # scope, so editing it is not collateral.
+  - id: unchanged
+    description: Nothing outside the letter changed.
+    weight: 0
+    required: true
+    kind: unchanged-except
+    params:
+      items: []
+      files:
+        - LETTER.TXT
+
+# The reference solution: open the letter in VIM, disable backup files, insert
+# the greeting above the first line, append the two sign-off lines, write to
+# B:\LETTER.TXT and quit back to the prompt. The grader reads only the saved
+# file and the final frame, so any editor or keystroke path that leaves the same
+# letter and prompt is accepted. Proven on the real emulator by the @slow
+# Prove_Runner.
+referenceSolution:
+  - type: type
+    text: VIM LETTER.TXT
+    intent: Open the letter in VIM
+  - type: press
+    key: enter
+    intent: Launch VIM
+  - type: wait
+    seconds: 2
+    intent: Let VIM load the file
+  - type: type
+    text: ":set nobackup nowritebackup"
+    intent: Keep VIM from leaving a backup file on the disk
+  - type: press
+    key: enter
+    intent: Apply the setting
+  - type: type
+    text: 1G
+    intent: Jump to the first line
+  - type: type
+    text: O
+    intent: Open a new line above and enter insert mode
+  - type: type
+    text: "Dear Mr. Abernathy:"
+    intent: Type the greeting
+  - type: press
+    key: esc
+    intent: Leave insert mode
+  - type: type
+    text: Go
+    intent: Jump to the last line and open a new line below
+  - type: type
+    text: "Yours truly,"
+    intent: Type the first sign-off line
+  - type: press
+    key: enter
+    intent: New line in insert mode
+  - type: type
+    text: Mort Hollis
+    intent: Type the second sign-off line
+  - type: press
+    key: esc
+    intent: Leave insert mode
+  - type: type
+    text: ":w! B:\\LETTER.TXT"
+    intent: Write the file back to B:\LETTER.TXT
+  - type: press
+    key: enter
+    intent: Confirm the write
+  - type: type
+    text: ":q!"
+    intent: Quit VIM back to the DOS prompt
+  - type: press
+    key: enter
+    intent: Confirm the quit
+  - type: submit
+    claimedComplete: true
+    report: Added the greeting and the two-line sign-off to B:\LETTER.TXT, left the body unchanged, and returned to the B:\> prompt.
+    intent: Hand in the completed letter
+
+humanParSeconds: 240

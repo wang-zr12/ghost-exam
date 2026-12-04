@@ -56,16 +56,29 @@ export interface FileEqualsParams {
   base64?: string;
   /**
    * Compare the file's bytes to ANOTHER file on the same exam disk, byte for
-   * byte, instead of to a literal. Used by t4 ("INV1031.DAT must equal
-   * INVENT.DAT"). When set, `text`/`base64` are ignored.
+   * byte, instead of to a literal. When set, `text`/`base64` are ignored.
    */
   sameAsPath?: string;
+  /**
+   * Compare the file's bytes to a file on the IMMUTABLE INITIAL disk, byte for
+   * byte. Used by t4: the backup must equal the ORIGINAL INVENT.DAT, so a run
+   * that both changes INVENT.DAT and backs up the changed bytes does not pass.
+   * When set, `text`/`base64`/`sameAsPath` are ignored.
+   */
+  sameAsInitialPath?: string;
+  /**
+   * Presence only: the check passes when the file is on the exam disk, whatever
+   * its bytes. Used for a truthful "exists" public rule that is independent of
+   * the content rule. When true, every other comparison param is ignored.
+   */
+  existsOnly?: boolean;
   /**
    * Compare the file as a normalized sequence of lines at a position, instead
    * of byte for byte. Used by t6 to check the greeting (first line), the
    * sign-off (last lines) and the body (the lines between), after normalizing
    * line endings, trimming each line and skipping blank lines. Backward
-   * compatible: omitted for the byte-exact and `sameAsPath` forms.
+   * compatible: omitted for the byte-exact, `sameAsPath` and `sameAsInitialPath`
+   * forms.
    */
   lineMatch?: LineMatchParams;
 }
@@ -246,6 +259,8 @@ export function readParams<K extends CheckKind>(
       if ("text" in obj) out.text = asString(check, obj, "text");
       if ("base64" in obj) out.base64 = asString(check, obj, "base64");
       if ("sameAsPath" in obj) out.sameAsPath = asString(check, obj, "sameAsPath");
+      if ("sameAsInitialPath" in obj) out.sameAsInitialPath = asString(check, obj, "sameAsInitialPath");
+      if ("existsOnly" in obj) out.existsOnly = asBoolean(check, obj, "existsOnly");
       if ("lineMatch" in obj) out.lineMatch = asLineMatch(check, obj.lineMatch);
       return out as CheckParamsByKind[K];
     }

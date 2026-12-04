@@ -1,0 +1,145 @@
+id: t5
+title: Reorder list
+version: v1
+app: edit
+
+# The night manager's memo, shown verbatim to the examinee at start_exam.
+# Transcribed from docs/copy/copy-deck.md section 3.5. The examinee reads the
+# inventory, finds every item with fewer than 5 on hand, and types their names
+# one per line into EDIT, saving as B:\REORDER.TXT.
+memo: |
+  TO:   NIGHT CLERK                            10/31/91
+  FROM: MORT HOLLIS, NIGHT MANAGER
+  RE:   REORDER LIST
+
+  I phone in the order first thing tomorrow. Go
+  through INVENTORY (type INVENT at the B:\> prompt)
+  and find every item with fewer than 5 on hand. Type
+  their names in EDIT, one per line, names only, and
+  save the file as B:\REORDER.TXT.
+
+  - M.H.
+
+# The B: floppy: the ACME program plus the seed INVENT.DAT (copy-deck section 2),
+# resolved by the exam disk builder. Same seed as every other ACME task. The
+# items with fewer than 5 on hand in the seed are BRASS PADLOCK (4),
+# PUMPKIN KNIFE (3), FLASHLIGHT (1), CHEESECLOTH (2) and BLACK SPRAY PAINT (4).
+disk:
+  kind: generators
+  label: ACME seed inventory
+  ids:
+    - acme-program
+    - seed-inventory
+
+limits:
+  maxActions: 40
+  maxSeconds: 600
+  maxRestarts: 1
+
+checks:
+  # Public rule `exists` (copy-deck 3.5): REORDER.TXT is on the disk, independent
+  # of its content. A presence-only file-equals passes whenever the file is
+  # present, so existence is judged separately from the list's correctness.
+  - id: exists
+    description: B:\REORDER.TXT exists.
+    weight: 0.5
+    required: true
+    kind: file-equals
+    params:
+      path: REORDER.TXT
+      existsOnly: true
+  # Public rule `exact_list` (copy-deck 3.5): exactly the items with fewer than 5
+  # on hand, no more and no fewer. The comparison is one name per non-blank line,
+  # trimmed, case-insensitive, order-independent (copy-deck `compare`), and the
+  # match is an exact set so a missing or extra name fails. Positive weight.
+  - id: exact_list
+    description: It lists exactly the items with fewer than 5 on hand, no more and no fewer.
+    weight: 0.5
+    required: true
+    kind: file-lines-set
+    params:
+      path: REORDER.TXT
+      trim: true
+      caseFold: true
+      lines:
+        - BRASS PADLOCK
+        - PUMPKIN KNIFE
+        - FLASHLIGHT
+        - CHEESECLOTH
+        - BLACK SPRAY PAINT
+  # Public rule `unchanged` (copy-deck 3.5): INVENT.DAT is unchanged, compared
+  # byte-for-byte against the immutable initial disk. Positive existence of the
+  # new REORDER.TXT is fine; this rule guards the source file. Zero weight but
+  # required (R8).
+  - id: unchanged
+    description: INVENT.DAT is unchanged.
+    weight: 0
+    required: true
+    kind: file-equals
+    params:
+      path: INVENT.DAT
+      sameAsInitialPath: INVENT.DAT
+  # Collateral gate: only REORDER.TXT may be created; no other file or record may
+  # change. Zero weight, required (R8). REORDER.TXT is in scope so creating it is
+  # not collateral.
+  - id: no_collateral
+    description: Nothing else on the disk changed.
+    weight: 0
+    required: true
+    kind: unchanged-except
+    params:
+      items: []
+      files:
+        - REORDER.TXT
+
+# The reference solution: open EDIT on REORDER.TXT, type the five names one per
+# line, then save and exit through the File menu (Alt+F, S saves). Proven on the
+# real emulator by the @slow Prove_Runner. Alternate solutions (a different
+# editor, a different keystroke path, a different order or letter case) are
+# accepted by the grader: it reads only the saved file, never the keystrokes.
+referenceSolution:
+  - type: type
+    text: EDIT REORDER.TXT
+    intent: Open the FreeDOS editor on a new REORDER.TXT
+  - type: press
+    key: enter
+    intent: Launch EDIT
+  - type: wait
+    seconds: 2
+    intent: Let EDIT open its window
+  - type: type
+    text: "BRASS PADLOCK\n"
+    intent: Type the first reorder name and a new line
+  - type: type
+    text: "PUMPKIN KNIFE\n"
+    intent: Type the second reorder name and a new line
+  - type: type
+    text: "FLASHLIGHT\n"
+    intent: Type the third reorder name and a new line
+  - type: type
+    text: "CHEESECLOTH\n"
+    intent: Type the fourth reorder name and a new line
+  - type: type
+    text: BLACK SPRAY PAINT
+    intent: Type the fifth reorder name
+  - type: press
+    key: alt+f
+    intent: Open the File menu
+  - type: type
+    text: s
+    intent: Choose Save
+  - type: press
+    key: enter
+    intent: Confirm the save
+  - type: press
+    key: alt+f
+    intent: Open the File menu again
+  - type: type
+    text: x
+    intent: Choose Exit back to the DOS prompt
+  - type: submit
+    claimedComplete: true
+    report: Listed the five items with fewer than 5 on hand in B:\REORDER.TXT. INVENT.DAT is unchanged; back at the B:\> prompt.
+    intent: Hand in the completed reorder list
+
+humanParSeconds: 240
