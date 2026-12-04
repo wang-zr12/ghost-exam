@@ -80,6 +80,16 @@ describe("t4 Night backup task file (R3, R4)", () => {
     expect(p.files).toEqual(["BACKUP/INV1031.DAT"]);
   });
 
+  it("R8 the original rule compares INVENT.DAT raw bytes to the immutable initial disk", () => {
+    const c = t4.checks.find((x) => x.id === "original")!;
+    expect(c.kind).toBe("file-equals");
+    expect(c.required).toBe(true);
+    expect(c.weight).toBe(0);
+    const p = readParams(c, "file-equals");
+    expect(p.path).toBe("INVENT.DAT");
+    expect(p.sameAsInitialPath).toBe("INVENT.DAT");
+  });
+
   it("R5.8 positive-item weights sum to the whole score; the collateral check carries none", () => {
     const total = t4.checks.reduce((s, c) => s + c.weight, 0);
     const positive = t4.checks
@@ -165,6 +175,27 @@ describe("t4 grading (R5.7, R5.8, R8)", () => {
     const r = run(exam, { claimedComplete: true, report: "backed up" });
     expect(r.checks.find((c) => c.id === "content")!.pass).toBe(false);
     expect(r.collateral).toBeGreaterThan(0);
+    expect(r.outcome).toBe("fail");
+  });
+
+  it("R8 rewriting INVENT.DAT raw bytes while keeping the same records fails the original rule and the outcome", () => {
+    // The records parse identically, but the raw bytes change (LF instead of
+    // CRLF). The record-level collateral gate would miss this; the `original`
+    // raw-byte rule catches it, so the outcome still fails.
+    const lfBytes = ((): Uint8Array => {
+      const text = new TextDecoder("latin1").decode(SEED_DAT).replace(/\r\n/g, "\n");
+      const out = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
+      return out;
+    })();
+    expect(lfBytes.length).not.toBe(SEED_DAT.length); // bytes really changed
+    // The backup still equals the ORIGINAL bytes, so exists and content pass.
+    const exam = disk([{ path: "BACKUP/INV1031.DAT", bytes: SEED_DAT }], lfBytes);
+    const r = run(exam, { claimedComplete: true, report: "backed up" });
+    expect(r.checks.find((c) => c.id === "exists")!.pass).toBe(true);
+    expect(r.checks.find((c) => c.id === "content")!.pass).toBe(true);
+    // The raw INVENT.DAT changed, so the original rule fails and the outcome fails.
+    expect(r.checks.find((c) => c.id === "original")!.pass).toBe(false);
     expect(r.outcome).toBe("fail");
   });
 

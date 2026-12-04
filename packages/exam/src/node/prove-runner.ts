@@ -258,15 +258,45 @@ export function claimOf(actions: Action[]): Claim {
   return null;
 }
 
-/** Build the exam floppy bytes for a task from the real binaries and program. */
+/** Resolve a `files` fixture entry's bytes (text normalized to CRLF, or base64). */
+function fixtureBytes(file: { path: string; text?: string | undefined; base64?: string | undefined }): Uint8Array {
+  if (file.base64 !== undefined) {
+    const bin = atob(file.base64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 0xff;
+    return out;
+  }
+  if (file.text !== undefined) {
+    const crlf = file.text.replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
+    const out = new Uint8Array(crlf.length);
+    for (let i = 0; i < crlf.length; i++) out[i] = crlf.charCodeAt(i) & 0xff;
+    return out;
+  }
+  throw new Error(`fixture ${JSON.stringify(file.path)} has neither text nor base64 content`);
+}
+
+/**
+ * Build the exam floppy bytes for a task from the real binaries and program.
+ *
+ * The B: layout comes from the task's canonical `disk` fixture, exactly as the
+ * MCP server's `buildTaskDisk` resolves it, so the native Prove_Runner and the
+ * server boot byte-identical disks. A `generators` fixture places the seed
+ * INVENT.DAT; a `files` fixture places the explicit files (t6's LETTER.TXT,
+ * text normalized to CRLF) on top of the base ACME layout, so t6 boots with
+ * LETTER.TXT present.
+ */
 export function buildTaskExamDisk(task: TaskSpec): Uint8Array {
-  const fixtures = taskFixtures(task.id);
   const input: BuildExamDiskInput = {
     taskId: task.id,
     binaries: loadRuntimeBinaries(),
     program: loadAcmeProgram(),
-    ...(fixtures.length > 0 ? { fixtures } : {}),
   };
+  if (task.disk.kind === "files") {
+    input.fixtures = task.disk.files.map((f) => ({ path: f.path, bytes: fixtureBytes(f) }));
+  } else {
+    const fixtures = taskFixtures(task.id);
+    if (fixtures.length > 0) input.fixtures = fixtures;
+  }
   return buildExamDisk(buildImage, input);
 }
 

@@ -89,9 +89,12 @@ checks:
           - "Mort Hollis"
   # Public rule `body` (copy-deck 3.6): the body of the letter is unchanged. The
   # body is the lines between the greeting (first) and the two sign-off lines
-  # (last). Zero weight but required: a changed body fails the outcome. A blank
-  # letter (no greeting, no sign-off) keeps its body but still fails the required
-  # greeting and sign-off checks, so it never scores.
+  # (last). The `before`/`after` anchors pin the body between the exact greeting
+  # and sign-off, so the body is matched by value rather than by a fixed line
+  # count: an inserted, deleted or altered line anywhere in the letter shifts the
+  # structure and fails this check. Zero weight but required: any changed body
+  # fails the outcome. A blank letter (no greeting, no sign-off) fails the
+  # required greeting and sign-off checks, so it never scores.
   - id: body
     description: The body of the letter is unchanged.
     weight: 0
@@ -104,6 +107,11 @@ checks:
         trim: true
         ignoreBlank: true
         caseSensitive: true
+        before:
+          - "Dear Mr. Abernathy:"
+        after:
+          - "Yours truly,"
+          - "Mort Hollis"
         lines:
           - "Our order of October 24 came in on the 29th two"
           - "cartons short: one carton of brass padlocks and one"

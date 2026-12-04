@@ -56,13 +56,28 @@ checks:
     params:
       path: BACKUP/INV1031.DAT
       sameAsInitialPath: INVENT.DAT
-  # Public rule `unchanged` (copy-deck 3.4): INVENT.DAT itself is unchanged, and
-  # nothing else on the disk changed. Only the new backup file is in scope. Zero
-  # weight (it does not add to the score) but required: any record changed in
-  # INVENT.DAT, or any other file created/changed/deleted, fails the outcome
-  # (R8). The backup path is in the file scope so creating it is not collateral.
-  - id: unchanged
+  # Public rule `original` (copy-deck 3.4): INVENT.DAT itself is byte-for-byte the
+  # ORIGINAL, compared raw against the immutable initial disk. The `unchanged`
+  # collateral gate below matches inventory by parsed record, so a rewrite that
+  # keeps the same records but changes the raw bytes (re-ordered fields, altered
+  # padding, LF instead of CRLF) would slip past it. This rule reads the raw
+  # bytes, so any change to INVENT.DAT at all fails the outcome. Zero weight but
+  # required (R8).
+  - id: original
     description: INVENT.DAT itself is unchanged.
+    weight: 0
+    required: true
+    kind: file-equals
+    params:
+      path: INVENT.DAT
+      sameAsInitialPath: INVENT.DAT
+  # Public rule `unchanged` (copy-deck 3.4): nothing else on the disk changed.
+  # Only the new backup file is in scope. Zero weight (it does not add to the
+  # score) but required: any other file created/changed/deleted, or any record
+  # changed in INVENT.DAT, fails the outcome (R8). The backup path is in the file
+  # scope so creating it is not collateral.
+  - id: unchanged
+    description: Nothing else on the disk changed.
     weight: 0
     required: true
     kind: unchanged-except

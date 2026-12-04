@@ -93,10 +93,11 @@ checks:
         - REORDER.TXT
 
 # The reference solution: open EDIT on REORDER.TXT, type the five names one per
-# line, then save and exit through the File menu (Alt+F, S saves). Proven on the
-# real emulator by the @slow Prove_Runner. Alternate solutions (a different
-# editor, a different keystroke path, a different order or letter case) are
-# accepted by the grader: it reads only the saved file, never the keystrokes.
+# line (each name then Enter for the newline), then save and exit through the
+# File menu (Alt+F, S saves). Proven on the real emulator by the @slow
+# Prove_Runner. Alternate solutions (a different editor, a different keystroke
+# path, a different order or letter case) are accepted by the grader: it reads
+# only the saved file, never the keystrokes.
 referenceSolution:
   - type: type
     text: EDIT REORDER.TXT
@@ -108,17 +109,29 @@ referenceSolution:
     seconds: 2
     intent: Let EDIT open its window
   - type: type
-    text: "BRASS PADLOCK\n"
-    intent: Type the first reorder name and a new line
+    text: BRASS PADLOCK
+    intent: Type the first reorder name
+  - type: press
+    key: enter
+    intent: Start a new line
   - type: type
-    text: "PUMPKIN KNIFE\n"
-    intent: Type the second reorder name and a new line
+    text: PUMPKIN KNIFE
+    intent: Type the second reorder name
+  - type: press
+    key: enter
+    intent: Start a new line
   - type: type
-    text: "FLASHLIGHT\n"
-    intent: Type the third reorder name and a new line
+    text: FLASHLIGHT
+    intent: Type the third reorder name
+  - type: press
+    key: enter
+    intent: Start a new line
   - type: type
-    text: "CHEESECLOTH\n"
-    intent: Type the fourth reorder name and a new line
+    text: CHEESECLOTH
+    intent: Type the fourth reorder name
+  - type: press
+    key: enter
+    intent: Start a new line
   - type: type
     text: BLACK SPRAY PAINT
     intent: Type the fifth reorder name

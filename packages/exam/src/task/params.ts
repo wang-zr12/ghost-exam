@@ -98,6 +98,19 @@ export interface LineMatchParams {
   ignoreBlank: boolean;
   /** Compare case-sensitively (true) or case-folded (false). */
   caseSensitive: boolean;
+  /**
+   * For `position: body` only: the lines that must immediately precede the body
+   * (the greeting). The body check anchors the body between these lines and
+   * {@link after}, so an inserted, deleted or altered line anywhere in the file
+   * shifts the structure and fails the check. Defaults to one anchor line when
+   * omitted, preserving the old "first line is the boundary" behaviour.
+   */
+  before?: string[];
+  /**
+   * For `position: body` only: the lines that must immediately follow the body
+   * (the sign-off). Defaults to two anchor lines' worth when omitted.
+   */
+  after?: string[];
 }
 
 /** Params for `file-lines-set`: a file whose lines must equal a set. */
@@ -198,13 +211,26 @@ function asLineMatch(check: Check, value: unknown): LineMatchParams {
   if (!Array.isArray(lines) || lines.some((e) => typeof e !== "string")) {
     paramError(check, "params.lineMatch.lines must be an array of strings");
   }
-  return {
+  const out: LineMatchParams = {
     position,
     lines: lines as string[],
     trim: typeof o.trim === "boolean" ? o.trim : true,
     ignoreBlank: typeof o.ignoreBlank === "boolean" ? o.ignoreBlank : true,
     caseSensitive: typeof o.caseSensitive === "boolean" ? o.caseSensitive : true,
   };
+  if ("before" in o) {
+    if (!Array.isArray(o.before) || o.before.some((e) => typeof e !== "string")) {
+      paramError(check, "params.lineMatch.before must be an array of strings");
+    }
+    out.before = o.before as string[];
+  }
+  if ("after" in o) {
+    if (!Array.isArray(o.after) || o.after.some((e) => typeof e !== "string")) {
+      paramError(check, "params.lineMatch.after must be an array of strings");
+    }
+    out.after = o.after as string[];
+  }
+  return out;
 }
 
 function asRecord(check: Check, value: unknown, label: string): RecordParams {
