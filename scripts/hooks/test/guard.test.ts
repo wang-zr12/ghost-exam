@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
-// The guard is an .mjs module; import its pure evaluator.
-import { evaluate } from "../guard.mjs";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+// The guard is an .mjs module; import its pure evaluator and context loader.
+import { evaluate, loadContext } from "../guard.mjs";
 
 const REPO = "/repo";
 
@@ -125,6 +128,77 @@ describe("guard: blocked runs/ and frozen writes", () => {
       ctx,
     );
     expect(r.allow).toBe(false);
+  });
+});
+
+describe("guard: real LockFile contract resolves taskId to its frozen YAML", () => {
+  let repo: string;
+
+  // Build a throwaway repo with the real exam/v1 layout and a real-shaped lock
+  // (tasks[] of { taskId, taskSha256, diskSha256, frozenAt } — no path field).
+  // Only t1 is frozen; t2 is present on disk but unlocked.
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), "ge-guard-lock-"));
+    const examDir = join(repo, "exam", "v1");
+    mkdirSync(examDir, { recursive: true });
+    writeFileSync(join(examDir, "t1-receiving.yaml"), "id: t1\n", "utf8");
+    writeFileSync(join(examDir, "t2-discontinued.yaml"), "id: t2\n", "utf8");
+    const lock = {
+      version: "v1.0",
+      tasks: [
+        {
+          taskId: "t1",
+          taskSha256: "a".repeat(64),
+          diskSha256: "b".repeat(64),
+          frozenAt: "1991-10-31T23:47:00.000Z",
+        },
+      ],
+    };
+    writeFileSync(join(repo, "exam", "v1.0.lock.json"), JSON.stringify(lock, null, 2), "utf8");
+  });
+
+  afterEach(() => {
+    rmSync(repo, { recursive: true, force: true });
+  });
+
+  it("resolves a frozen taskId to its on-disk t1-receiving.yaml and locks it", () => {
+    const loaded = loadContext(repo);
+    expect(loaded.lockExists).toBe(true);
+    expect(loaded.lockedPaths.has("exam/v1/t1-receiving.yaml")).toBe(true);
+  });
+
+  it("rejects a write to the frozen T1 path via the pre-tool evaluator", () => {
+    const loaded = loadContext(repo);
+    const event = {
+      tool_name: "fs_write",
+      tool_input: { path: join(repo, "exam/v1/t1-receiving.yaml") },
+      cwd: repo,
+    };
+    const r = evaluate(event, loaded);
+    expect(r.allow).toBe(false);
+  });
+
+  it("allows an edit to the unfrozen T2 task (append-only freeze workflow)", () => {
+    const loaded = loadContext(repo);
+    const event = {
+      tool_name: "fs_write",
+      tool_input: { path: join(repo, "exam/v1/t2-discontinued.yaml") },
+      cwd: repo,
+    };
+    const r = evaluate(event, loaded);
+    expect(r.allow).toBe(true);
+  });
+
+  it("still honors a legacy explicit path entry alongside taskId entries", () => {
+    const lock = {
+      version: "v1.0",
+      tasks: [{ taskId: "t1", taskSha256: "a".repeat(64), diskSha256: "b".repeat(64), frozenAt: "1991-10-31T23:47:00.000Z" }],
+      legacy: [{ path: "exam/v1/legacy-fixture.bin" }],
+    };
+    writeFileSync(join(repo, "exam", "v1.0.lock.json"), JSON.stringify(lock, null, 2), "utf8");
+    const loaded = loadContext(repo);
+    expect(loaded.lockedPaths.has("exam/v1/t1-receiving.yaml")).toBe(true);
+    expect(loaded.lockedPaths.has("exam/v1/legacy-fixture.bin")).toBe(true);
   });
 });
 
