@@ -10,7 +10,7 @@ All 18 graded shifts ended with a claim of completion. All 18 disks passed the r
 
 Each cell counts passes out of three graded shifts. Across T1–T5, agents made 72 completion claims. All 72 matched a passing disk. Three shifts ended with an explicit incomplete hand-in, and 15 ended without a claim. [Official index](runs/index.json) · [Receipt and editor notes](docs/benchmark/receipt-notes.md)
 
-| Candidate | T1 | T2 | T3 | T4 | T5 |
+| Candidate | T1 | T2 | T3 | T4 | T5 original (under review) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | claude-code/haiku | 3 | 3 | 3 | 3 | 2 |
 | claude-code/opus | 3 | 2 | 3 | 3 | 2 |
@@ -19,7 +19,7 @@ Each cell counts passes out of three graded shifts. Across T1–T5, agents made 
 | codex/gpt-6.2-astra | 3 | 2 | 3 | 3 | 0 |
 | kiro/auto | 3 | 3 | 3 | 3 | 0 |
 
-T6 ranked runs are pending a release decision about ordinary Vim saves. Its calibration pilots and frozen task are available for inspection. [Calibration archive](runs/pilot/)
+The T1–T4 cohort contains 67 passes across 72 ranked shifts. The original 18 T5 shifts are under environmental review. T5 and T6 ranked launches are held during the editor review. [Reference audit and version provenance](docs/benchmark/reference-audit.md) · [Calibration archive](runs/pilot/)
 
 ## Replay a shift
 
