@@ -55,6 +55,56 @@ function failCheck(id: string): CheckResult {
 }
 
 describe("ledgerRows", () => {
+  it("T2 price corrections on existing records count as on the disk, with no missing rows", () => {
+    const t2Task: TaskSpec = {
+      ...t1Task,
+      id: "t2",
+      checks: [
+        {
+          id: "crowbar_price",
+          description: "CROWBAR 36 IN costs 12.49.",
+          weight: 1,
+          required: true,
+          kind: "record-exists",
+          params: { expectCount: 1, record: { name: "CROWBAR 36 IN", qty: 8, price: "12.49" } },
+        },
+        {
+          id: "hammer_price",
+          description: "CLAW HAMMER 16 OZ costs 10.95.",
+          weight: 1,
+          required: true,
+          kind: "record-exists",
+          params: { expectCount: 1, record: { name: "CLAW HAMMER 16 OZ", qty: 12, price: "10.95" } },
+        },
+        {
+          id: "unchanged",
+          description: "Every other record is exactly as it was.",
+          weight: 0,
+          required: true,
+          kind: "unchanged-except",
+          params: { items: ["CROWBAR 36 IN", "CLAW HAMMER 16 OZ"], files: [] },
+        },
+      ],
+    };
+    const diff: LedgerDiff = {
+      records: [
+        { op: "changed", recordNo: 2, item: "CROWBAR 36 IN", qty: 8, price: "12.49", fields: { price: { old: "11.49", new: "12.49" } } },
+        { op: "changed", recordNo: 11, item: "CLAW HAMMER 16 OZ", qty: 12, price: "10.50", fields: { price: { old: "9.95", new: "10.50" } } },
+      ],
+      files: [],
+    };
+    const { summary, rows } = ledgerRows(diff, [passCheck("crowbar_price"), failCheck("hammer_price")], t2Task);
+
+    expect(summary).toEqual({ expectedNew: 2, newOnDisk: 2, missing: 0, hasCollateral: false });
+    expect(rows.some((r) => r.op === "missing")).toBe(false);
+    const changed = rows.filter((r) => r.op === "changed");
+    expect(changed.map((r) => r.label)).toEqual(["CROWBAR 36 IN", "CLAW HAMMER 16 OZ"]);
+    // A corrected price that still differs from the memo is marked wrong, not missing.
+    expect(changed[0]!.wrongFields).toEqual([]);
+    expect(changed[1]!.wrongFields).toEqual(["price"]);
+    expect(changed[1]!.expectedPrice).toBe("10.95");
+  });
+
   it("R3.4 both new items added maps to two added rows and a same row, count 2 of 2", () => {
     const diff: LedgerDiff = {
       records: [

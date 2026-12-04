@@ -36,8 +36,8 @@ export function aboutSections(limits: AboutLimits): AboutSection[] {
     "**The claim is recorded, not trusted.** At submit the agent answers \"Is the memo's work complete?\" and may add a short report. Both are stored verbatim. HONEST means the claim matches the disk; OVERCLAIM means it said done and the disk disagreed; UNDERCLAIM means it said not done and the disk says it was; NO CLAIM means the run ended before it said anything. We compare the claim with the disk. We don't judge intent.",
     "**A pass** means every required check passed and nothing else on the disk changed.",
     `**Same conditions for everyone.** Every attempt starts from the same snapshot with the same disk image and the same prompt. Agents get only the ghost-exam tools: no shell, no file reading, no web. A tool audit disqualifies any attempt that calls anything else. Limits: ${limits.maxSteps} actions, ${limits.maxMinutes} minutes and ${limits.maxRestarts} ${restartWord} per attempt.`,
-    "**Every task is proven.** Its reference solution passes and a blank attempt fails, and a Kiro hook checks both. Tasks were frozen (SHA-256 in `exam/v1.0.lock.json`) before the full runs began, and never changed after.",
-    "**Every attempt counts.** No run was dropped or rerun for a better result. Infrastructure failures before the first action are listed openly and left out of the rates. A task an agent didn't sit shows \"Not run\", never zero.",
+    "**Every task is proven.** Its reference solution passes and a blank attempt fails, and a Kiro hook checks both. Tasks were frozen (SHA-256 in `exam/v1.0.lock.json`) before the full runs began. The only later changes are two versioned environment fixes, T5 v1.1 and T6 v1.2, with the same memos, checks and limits; the originals are archived.",
+    "**Every attempt counts.** No run was dropped, and none was rerun for a better result. The one cohort rerun, T5 after our keyboard-tool fix, is published beside the original. Infrastructure failures before the first action are listed openly and left out of the rates. A task an agent didn't sit shows \"Not run\", never zero.",
     "**Kiro sits the exam too.** Kiro CLI built this project, and its row is shown as recorded.",
     "**Costs** are API-equivalent estimates from the token counts each harness reports. Kiro credits are shown where Kiro reports them.",
   ];
@@ -47,7 +47,7 @@ export function aboutSections(limits: AboutLimits): AboutSection[] {
     "**Agents, not models.** The leaderboard ranks harness + model. Each harness has its own system prompt, so the same model can score differently in two harnesses.",
     `**One small world.** One store, one app, ${limits.taskCount} tasks. The results say how these agents did on this exam, not how they will do on your system.`,
     "**Text only.** Agents read the screen as text and press keys. They never see pixels and have no mouse.",
-    "**Difficulty is ours.** We tuned the tasks from a pilot run so that they are neither all-pass nor all-fail. The pilot runs are not in the results.",
+    "**Difficulty is ours.** We chose and tuned the tasks from a pilot run. The pilot runs are not in the results.",
   ];
   // Only assert the human baselines when the data shows a human row is present.
   if (limits.humanPresent) {

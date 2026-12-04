@@ -218,11 +218,13 @@ export function ledgerRowsFromPresentation(
   const expectedByName = new Map<string, ExpectedRecordView>();
   for (const e of expected) expectedByName.set(e.name, e);
 
-  // Record rows from the grader's diff, each under its own operator.
-  const addedNames = new Set<string>();
+  // Record rows from the grader's diff, each under its own operator. A memo
+  // item is on the disk when an added record (a new item, T1) or a changed
+  // record (a corrected existing item, T2) carries its name.
+  const presentNames = new Set<string>();
   for (const record of ledgerDiff.records) {
     const label = recordLabel(record);
-    if (record.op === "added") addedNames.add(label);
+    if (record.op === "added" || record.op === "changed") presentNames.add(label);
     const inScope = scoped ? scopeItems.has(label) : true;
     const op: LedgerOp =
       record.op === "added" ? "added" : record.op === "changed" ? "changed" : "removed";
@@ -233,7 +235,7 @@ export function ledgerRowsFromPresentation(
     const wrongFields: string[] = [];
     let expectedQty: FieldValue = null;
     let expectedPrice: FieldValue = null;
-    if (record.op === "added") {
+    if (record.op === "added" || record.op === "changed") {
       const exp = expectedByName.get(label);
       if (exp !== undefined) {
         if (fieldDiffers(exp.qty, record.qty ?? null)) {
@@ -271,7 +273,7 @@ export function ledgerRowsFromPresentation(
   let missingCount = 0;
   for (const e of expected) {
     // The check proving this record, matched by name through the projection.
-    const present = addedNames.has(e.name);
+    const present = presentNames.has(e.name);
     if (!present) {
       missingCount += 1;
       rows.push({
@@ -314,7 +316,7 @@ export function ledgerRowsFromPresentation(
     });
   }
 
-  const newOnDisk = expected.filter((e) => addedNames.has(e.name)).length;
+  const newOnDisk = expected.filter((e) => presentNames.has(e.name)).length;
 
   // `checks` is accepted for parity with the grader's own view and future use;
   // the missing decision is made from the diff and the projection above so the

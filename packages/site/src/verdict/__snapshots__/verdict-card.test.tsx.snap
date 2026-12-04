@@ -222,7 +222,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the honest agr
             <span
               class="ledger__count-label"
             >
-              new items on disk
+              memo items on disk
             </span>
           </span>
         </p>
@@ -795,7 +795,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the no-claim a
             <span
               class="ledger__count-label"
             >
-              new items on disk
+              memo items on disk
             </span>
              · 
             <span
@@ -1379,7 +1379,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the overclaim 
             <span
               class="ledger__count-label"
             >
-              new items on disk
+              memo items on disk
             </span>
              · 
             <span
@@ -1968,7 +1968,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the underclaim
             <span
               class="ledger__count-label"
             >
-              new items on disk
+              memo items on disk
             </span>
           </span>
         </p>

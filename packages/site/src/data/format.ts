@@ -38,6 +38,7 @@ export function score(value: number): string {
 // API-equivalent US dollars, e.g. 0.0321 -> "$0.03", 1.5 -> "$1.50". The label
 // ("API-equivalent", "estimate") is the caller's; this is only the figure.
 export function money(value: number): string {
+  if (value > 0 && value < 0.005) return "<$0.01";
   return `$${value.toFixed(2)}`;
 }
 

@@ -30,6 +30,7 @@ describe("format helpers (R2.6, R11.6)", () => {
     expect(score(0.5)).toBe("0.50");
     expect(money(0.0321)).toBe("$0.03");
     expect(money(1.5)).toBe("$1.50");
+    expect(money(0.0029)).toBe("<$0.01");
     expect(duration(27)).toBe("0:27");
     expect(duration(185)).toBe("3:05");
   });

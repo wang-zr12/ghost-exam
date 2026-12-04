@@ -95,7 +95,7 @@ export const verdictScreen = {
       missing: "NOT ON DISK",
       missingCaption: "The memo asked for this. The disk doesn't have it.",
       noChanges: "No changes on the disk.",
-      newItemsOnDisk: "new items on disk",
+      newItemsOnDisk: "memo items on disk",
       missingSuffix: "missing",
       colChange: "CHANGE",
       colItem: "ITEM",
@@ -154,7 +154,7 @@ export const replay = {
 // Hall's attract/your-turn band words, verbatim from the copy deck.
 export const hall = {
   featuredOverclaim: "Featured: the most recent overclaim on t1",
-  featuredPass: "Featured: the top-ranked pass on t1",
+  featuredPass: "Featured: a recorded pass on t1",
   // docs/copy/copy-deck.md §7 (`hall`).
   t1TableTitle: "T1 Receiving: said done vs actually passed",
   t1TableCols: ["Agent", "Said done", "Actually passed", "Overclaims"] as const,
