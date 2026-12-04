@@ -56,6 +56,7 @@ export interface ExamStageProps {
 export function ExamStage(props: ExamStageProps): React.JSX.Element {
   const { machine, frame, startedAtMs, onBurst, onHandIn, disabled = false } = props;
   const [captured, setCaptured] = useState(false);
+  const [inputNotice, setInputNotice] = useState("");
   // The pending printable run, accumulated until a named key or focus change.
   const pendingText = useRef("");
   // A FIFO tail: every burst (type flush, key press, hand-in flush) chains onto
@@ -84,7 +85,16 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
         onHandIn();
         return;
       }
-      await send();
+      try {
+        await send();
+      } catch (error) {
+        if (action.type === "type" && error instanceof RangeError) {
+          setInputNotice(error.message);
+          return;
+        }
+        throw error;
+      }
+      if (action.type === "type") setInputNotice("");
       const settled = await machine.settle();
       onBurst({ action, frame: toContractFrame(settled), tMs: Math.round(now() - startedAtMs) });
       if (props.currentLimit() !== null) onHandIn();
@@ -191,6 +201,7 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
         )}
       </div>
 
+      {inputNotice && <p role="status">{inputNotice}</p>}
       <KeyStrip onPress={(key) => void pressKey(key)} disabled={disabled} />
     </div>
   );

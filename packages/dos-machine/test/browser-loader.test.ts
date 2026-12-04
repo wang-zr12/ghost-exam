@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { textScancodes } from "../src/keymap.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createBrowserMachine,
@@ -121,6 +122,36 @@ describe("keyboard DOM detach on boot (R5)", () => {
     expect(instances).toHaveLength(1);
     const inst = instances[0] as FakeInstance;
     expect(inst.adapterDestroyed).toBe(true);
+  });
+
+  it("paces EDIT keys on the visible VGA page and restores shell input after exit", async () => {
+    vi.stubGlobal("fetch", async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }));
+    const { module, instances } = makeFakeModule();
+    const machine = createBrowserMachine(urls, { loadV86Module: async () => module });
+    await machine.boot();
+    const inst = instances[0]!;
+    const sendKeys = vi.fn();
+    inst.keyboard_send_scancodes = sendKeys;
+    inst.read_memory = (_offset, length) => new Uint8Array(length);
+    const pageOffset = 2000;
+    let attribute = 0x1f;
+    inst.v86 = { cpu: {
+      devices: { vga: { start_address_latched: pageOffset } },
+      read8: (address) => address < 0xb8000 + pageOffset * 2 ? 0x07 : address % 2 ? attribute : 65,
+    } };
+    expect(machine.screen().attrs).toBeUndefined();
+    await expect(machine.type("ok\né")).rejects.toThrow(/printable US keyboard/);
+    expect(sendKeys).not.toHaveBeenCalled();
+    await machine.type("A B");
+    await machine.press("alt+f");
+    expect(sendKeys.mock.calls).toEqual([
+      [textScancodes("A B"), 65],
+      [scancodesForKeyName("alt+f"), 130],
+    ]);
+    attribute = 0x07;
+    machine.screen();
+    await machine.type("DIR");
+    expect(inst.sentText).toEqual(["DIR"]);
   });
 
   it("keeps programmatic text working and never disables the keyboard (R5)", async () => {

@@ -4,6 +4,8 @@ After the release is live, the project author and a first-time DOS user each tak
 
 Use the deployed `/exam/t1?baseline=author` or `/exam/t1?baseline=friend` route. Replace `t1` with the assigned task. After hand-in, select **Download trace** and give the original JSONL to the operator. The share text and PNG contain only the result and do not enter the dataset.
 
+Record the deployed revision and time alongside each incoming download. In browser release `79fbdbc`, a T5 reference shift lost capitals, spaces and menu input in FreeDOS EDIT. Preserve any human download from that release with its provenance. The subsequent browser keyboard repair does not change the ranked tasks or the agent input path.
+
 From the release checkout, use the matching role and the original download path.
 
 ```sh

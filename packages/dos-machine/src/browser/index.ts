@@ -19,6 +19,7 @@ import {
   isModifier,
   isSpecialKey,
   specialKeyScancodes,
+  textScancodes,
   type Modifier,
 } from "../keymap.js";
 import {
@@ -26,6 +27,7 @@ import {
   SCREEN_ROWS,
   decodeAttr,
   makeTextFrame,
+  isFullScreenTextUi,
   type AttrCell,
   type TextFrame,
 } from "../screen.js";
@@ -120,7 +122,13 @@ export interface V86Instance {
   keyboard_send_scancodes(codes: number[], intervalMs?: number): Promise<void> | void;
   read_memory?(offset: number, length: number): Uint8Array;
   keyboard_adapter?: KeyboardAdapter | null;
-  v86?: { cpu?: { devices?: { fdc?: { drives?: FdcDrive[] } } } };
+  v86?: { cpu?: {
+    read8?(address: number): number;
+    devices?: {
+      fdc?: { drives?: FdcDrive[] };
+      vga?: { start_address_latched?: number; start_address?: number };
+    };
+  } };
   screen_adapter?: { get_text_screen?(): string[] };
   destroy?(): Promise<void> | void;
 }
@@ -129,6 +137,9 @@ const DEFAULT_MEMORY = 32 * 1024 * 1024;
 const DEFAULT_VGA_MEMORY = 2 * 1024 * 1024;
 const DEFAULT_SETTLE_QUIET_MS = 300;
 const DEFAULT_SETTLE_CAP_MS = 5_000;
+// Match the ranked guest keyboard timing for raw-key programs such as FreeDOS EDIT.
+const EDITOR_TEXT_EDGE_MS = 65;
+const EDITOR_KEY_EDGE_MS = 130;
 const RESTORE_WAIT_MS = 250; // steering: wait >= 200 ms after restore.
 
 function sleep(ms: number): Promise<void> {
@@ -154,6 +165,7 @@ export function createBrowserMachine(
 ): BrowserMachine {
   let emulator: V86Instance | null = null;
   let lastScreenWriteAt = 0;
+  let editorMode = false;
   const chunkIntervalMs = options.chunkIntervalMs ?? CHUNK_INTERVAL_MS;
 
   function now(): number {
@@ -236,11 +248,22 @@ export function createBrowserMachine(
     return [];
   }
 
-  function readAttrs(instance: V86Instance): AttrCell[][] | null {
-    const read = instance.read_memory;
-    if (typeof read !== "function") return null;
+  function readAttrs(instance: V86Instance, mapped = false): AttrCell[][] | null {
     try {
-      const bytes = read.call(instance, 0xb8000, SCREEN_ROWS * SCREEN_COLS * 2);
+      const size = SCREEN_ROWS * SCREEN_COLS * 2;
+      let bytes: Uint8Array | undefined;
+      if (mapped) {
+        // v86's bulk RAM reader can return zeroes for the memory-mapped VGA window.
+        const cpu = instance.v86?.cpu;
+        if (!cpu?.read8) return null;
+        const vga = cpu.devices?.vga;
+        const start = 0xb8000 + 2 * (vga?.start_address_latched ?? vga?.start_address ?? 0);
+        bytes = new Uint8Array(size);
+        for (let i = 0; i < size; i++) bytes[i] = cpu.read8(start + i);
+      } else {
+        bytes = instance.read_memory?.(0xb8000, size);
+      }
+      if (!bytes) return null;
       let seen = 0;
       for (const b of bytes) seen |= b;
       if (seen === 0) return null;
@@ -276,7 +299,13 @@ export function createBrowserMachine(
 
   function screen(): TextFrame {
     const instance = require();
-    return makeTextFrame(readRows(instance), readCursor(instance), readAttrs(instance));
+    const attrs = readAttrs(instance);
+    const frame = makeTextFrame(readRows(instance), readCursor(instance), attrs);
+    // Use the same hardware test as the ranked machine. The fallback colour
+    // plane is only needed for input routing; keep the compact trace encoding.
+    const keyboardAttrs = attrs ?? readAttrs(instance, true);
+    editorMode = keyboardAttrs !== null && isFullScreenTextUi({ ...frame, attrs: keyboardAttrs });
+    return frame;
   }
 
   async function settle(settleOptions: SettleOptions = {}): Promise<TextFrame> {
@@ -294,6 +323,14 @@ export function createBrowserMachine(
 
   async function type(text: string): Promise<void> {
     const instance = require();
+    if (editorMode) {
+      if (/[^ -~]/u.test(text)) {
+        throw new RangeError("Use printable US keyboard characters in this DOS editor. Press Enter separately for a new line.");
+      }
+      await instance.keyboard_send_scancodes(textScancodes(text), EDITOR_TEXT_EDGE_MS);
+      lastScreenWriteAt = now();
+      return;
+    }
     const chunks = chunkText(text, MAX_CHUNK_SIZE);
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i] as string;
@@ -309,7 +346,7 @@ export function createBrowserMachine(
   async function press(keyName: string): Promise<void> {
     const instance = require();
     const codes = scancodesForKeyName(keyName);
-    await instance.keyboard_send_scancodes(codes);
+    await instance.keyboard_send_scancodes(codes, editorMode ? EDITOR_KEY_EDGE_MS : undefined);
     lastScreenWriteAt = now();
   }
 

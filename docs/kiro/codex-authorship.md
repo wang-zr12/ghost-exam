@@ -4,13 +4,15 @@ Kiro CLI built the emulator integration, FAT12 support, grader, original exam se
 
 ## Final implementation and documentation
 
-After the operator stopped Kiro spending, Codex completed the human limit work in progress. Kiro had begun threading a limit field through the grading and trace types. Codex retained the disk verdict and score, recorded the stop reason separately, and completed the claim and replay wiring. Codex also implemented or amended the following release files, including browser controls, human intake, file evidence, layout, checks, and documentation. The DOS-machine design and task checklist describe the shipped implementation retrospectively. Claude supplied the README story.
+After the operator stopped Kiro spending, Codex completed the human limit work in progress. Kiro had begun threading a limit field through the grading and trace types. Codex retained the disk verdict and score, recorded the stop reason separately, and completed the claim and replay wiring. Codex also implemented or amended the following release files, including browser controls, human intake, file evidence, layout, checks, and documentation. The DOS-machine design and task checklist describe the shipped implementation retrospectively. Claude supplied the README story. Codex subsequently repaired browser keyboard delivery inside full-screen DOS editors and verified reference and blank shifts against the browser disks.
 
 - `.kiro/specs/dos-machine/design.md`
 - `.kiro/specs/dos-machine/tasks.md`
 - `README.md`
 - `docs/benchmark/human-baselines.md`
 - `docs/kiro/codex-authorship.md`
+- `packages/dos-machine/src/browser/index.ts`
+- `packages/dos-machine/test/browser-loader.test.ts`
 - `packages/runner/src/index/aggregate.ts`
 - `packages/runner/src/index/humanBaseline.ts`
 - `packages/runner/src/index/load.ts`

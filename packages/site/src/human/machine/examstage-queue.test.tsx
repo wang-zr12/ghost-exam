@@ -20,6 +20,31 @@ function microtaskDelay(): Promise<void> {
 }
 
 describe("ExamStage input queue (R5, R7.2)", () => {
+  it("reports rejected editor text and accepts the next printable burst", async () => {
+    const message = "Use printable US keyboard characters in this DOS editor.";
+    const onBurst = vi.fn();
+    const machine = {
+      type: vi.fn().mockRejectedValueOnce(new RangeError(message)).mockResolvedValue(undefined),
+      settle: async () => frame,
+    };
+    render(<ExamStage machine={machine as unknown as BrowserMachine} frame={frame}
+      startedAtMs={0} onBurst={onBurst} onHandIn={vi.fn()} currentLimit={() => null}
+      restarts={0} maxRestarts={1} restore={async () => {}} onError={vi.fn()}
+      elapsedMs={0} bursts={0} maxActions={40} maxSeconds={600} />);
+    const glass = screen.getByRole("application");
+    fireEvent.focus(glass);
+    fireEvent.keyDown(glass, { key: "é" });
+    fireEvent.blur(glass);
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(onBurst).not.toHaveBeenCalled();
+    fireEvent.focus(glass);
+    fireEvent.keyDown(glass, { key: "A" });
+    fireEvent.blur(glass);
+    await waitFor(() => expect(onBurst).toHaveBeenCalledOnce());
+    expect(screen.queryByText(message)).toBeNull();
+    expect(machine.type.mock.calls).toEqual([["é"], ["A"]]);
+  });
+
   it("serializes bursts so each press awaits the previous settle", async () => {
     const order: string[] = [];
     const machine: Partial<BrowserMachine> = {
