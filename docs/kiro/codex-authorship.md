@@ -1,6 +1,6 @@
 # Authorship and release operations
 
-Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex operated the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
+Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex help operate the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
 
 ## Claude polish v1
 
