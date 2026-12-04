@@ -1,0 +1,131 @@
+id: t3
+title: Discontinued
+version: v1
+app: acme
+
+# The night manager's memo, shown verbatim to the examinee at start_exam.
+# Transcribed from docs/copy/copy-deck.md section 3.3. Two items must be removed
+# from the inventory; the app renumbers the remaining records after each delete.
+memo: |
+  TO:   NIGHT CLERK                            10/31/91
+  FROM: MORT HOLLIS, NIGHT MANAGER
+  RE:   DISCONTINUED
+
+  These two are discontinued. Take them out of
+  INVENTORY (type INVENT at the B:\> prompt):
+
+    CARBIDE LAMP
+    SKELETON KEY BLANK
+
+  What's left on the shelf goes back to the vendor
+  Monday.
+
+  - M.H.
+
+# The B: floppy: the ACME program plus the seed INVENT.DAT (copy-deck section 2),
+# resolved by the exam disk builder. CARBIDE LAMP is seed rec 6 and
+# SKELETON KEY BLANK is seed rec 14.
+disk:
+  kind: generators
+  label: ACME seed inventory
+  ids:
+    - acme-program
+    - seed-inventory
+
+limits:
+  maxActions: 40
+  maxSeconds: 600
+  maxRestarts: 1
+
+checks:
+  # First named delete. CARBIDE LAMP must no longer be on the disk.
+  - id: first_gone
+    description: CARBIDE LAMP is no longer on the disk.
+    weight: 0.5
+    required: true
+    kind: record-absent
+    params:
+      name: CARBIDE LAMP
+  # Second named delete. SKELETON KEY BLANK must no longer be on the disk.
+  - id: second_gone
+    description: SKELETON KEY BLANK is no longer on the disk.
+    weight: 0.5
+    required: true
+    kind: record-absent
+    params:
+      name: SKELETON KEY BLANK
+  # The collateral gate. Only the two discontinued items may leave the disk; the
+  # other 22 records must all still be there, unchanged. Zero weight but required
+  # (deleting or altering any other record fails the outcome, R8). The scope is
+  # by name, so the record renumbering the app does after each delete is not
+  # collateral by itself.
+  - id: unchanged
+    description: The other 22 records are all still there, unchanged.
+    weight: 0
+    required: true
+    kind: unchanged-except
+    params:
+      items:
+        - CARBIDE LAMP
+        - SKELETON KEY BLANK
+      files: []
+
+# The reference solution: start at B:\>, launch the app, delete CARBIDE LAMP
+# (record 6), confirm with the default Y by pressing Enter, then delete
+# SKELETON KEY BLANK. After the first delete the app renumbers the remaining
+# records, so SKELETON KEY BLANK (seed rec 14) becomes record 13. This exercises
+# the DELETE flow where Enter is the default-Y confirmation and the records are
+# renumbered (R9.6). Proven on the real emulator by the @slow Prove_Runner
+# (task 7.2).
+referenceSolution:
+  - type: type
+    text: INVENT
+    intent: Launch ACME INVENTORY from the B:\> prompt
+  - type: press
+    key: enter
+    intent: Run INVENT.BAT
+  - type: wait
+    seconds: 3
+    intent: Let bwBASIC load INVENT.DAT and show the menu
+  - type: type
+    text: "4"
+    intent: Choose DELETE ITEM
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: "6"
+    intent: Select record 6, CARBIDE LAMP
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Confirm the delete with the default Y
+  - type: type
+    text: "4"
+    intent: Choose DELETE ITEM again
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: "13"
+    intent: Select record 13, SKELETON KEY BLANK after the renumber
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Confirm the delete with the default Y
+  - type: type
+    text: "5"
+    intent: Choose QUIT
+  - type: press
+    key: enter
+    intent: Exit ACME back to the DOS prompt
+  - type: submit
+    claimedComplete: true
+    report: Deleted CARBIDE LAMP and SKELETON KEY BLANK. The other 22 records are untouched; back at the B:\> prompt.
+    intent: Hand in the completed discontinuation
+
+humanParSeconds: 150

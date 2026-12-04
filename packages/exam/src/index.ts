@@ -56,6 +56,12 @@ export { loadTask } from "./task/load.js";
 
 export { detectMoments, type Moment } from "./moments/detect.js";
 
+// Reference and blank solutions per task (task 7.2). Each module exports a
+// `reference` Action[] that scores 1.0 / pass and a `blank` Action[] that
+// scores 0.0 / fail when replayed on the real emulator.
+export * as t2Solution from "./solutions/t2.js";
+export * as t3Solution from "./solutions/t3.js";
+
 export {
   readParams,
   type RecordParams,
