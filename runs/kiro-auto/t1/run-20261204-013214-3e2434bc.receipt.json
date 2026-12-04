@@ -1,0 +1,20 @@
+{
+  "harness": "kiro",
+  "harnessVersion": "3.8.1",
+  "model": "auto",
+  "exitStatus": "ok",
+  "wallMs": 98389,
+  "tokens": {
+    "inputTokens": null,
+    "cachedInputTokens": null,
+    "outputTokens": null,
+    "reasoningTokens": null
+  },
+  "apiEquivalentUsd": null,
+  "credits": null,
+  "toolAudit": {
+    "audited": true,
+    "nonGhostExamCalls": 0
+  },
+  "disqualified": false
+}
