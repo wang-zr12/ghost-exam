@@ -55,8 +55,17 @@
   min-width: 0;
 }
 
-.replay__verdict-actions {
-  margin-top: var(--space-16, 16px);
+/* Still export frame (`?still=1`): a 1600x900 page holding only the Verdict at
+   its "still" layout. App drops the nav and footer in this mode, so the card
+   sits centered on the page background for a scripted screenshot. */
+.replay-still {
+  width: 1600px;
+  height: 900px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink-0);
 }
 
 .replay__rail {

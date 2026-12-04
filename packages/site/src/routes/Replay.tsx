@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ReplayView } from "../replay/ReplayView.js";
+import { VerdictCard } from "../verdict/VerdictCard.js";
+import { verdictModelFromRun } from "../replay/runModel.js";
 import {
   findRunRef,
   loadReplaysIndex,
@@ -24,6 +26,8 @@ type State =
 
 export function Replay(): React.JSX.Element {
   const { runId } = useParams();
+  const [searchParams] = useSearchParams();
+  const still = searchParams.get("still") === "1";
   const [state, setState] = useState<State>({ phase: "loading" });
 
   useEffect(() => {
@@ -87,6 +91,20 @@ export function Replay(): React.JSX.Element {
           {copy.backToHall}
         </Link>
       </section>
+    );
+  }
+
+  // Still export (`?still=1`): render only the Verdict at the "still" layout,
+  // which drops the transport, timeline and all buttons. The model carries the
+  // real exact model id (from the receipt). App suppresses the nav and footer in
+  // this mode, so the page is just this card on the background for a 1600x900
+  // scripted screenshot.
+  if (still) {
+    const model = verdictModelFromRun(state.file);
+    return (
+      <div className="replay-still">
+        <VerdictCard model={model} layout="still" />
+      </div>
     );
   }
 

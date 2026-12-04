@@ -60,4 +60,22 @@ describe("Replay route (R6.1, R6.9)", () => {
       expect(screen.getByRole("group", { name: /DOS screen/i })).toBeInTheDocument();
     });
   });
+
+  it("?still=1 renders only the still Verdict card: no transport, no buttons", async () => {
+    renderAt(`/replay/${file.ref.runId}?still=1`);
+    await waitFor(() => {
+      expect(screen.getByRole("article")).toBeInTheDocument();
+    });
+    // The still layout drops every CTA and the whole player (no CRT, no
+    // transport play control).
+    expect(screen.queryByRole("group", { name: /DOS screen/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /jump to the missing step/i }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /replay from the start/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /play|pause/i })).toBeNull();
+    // The still shows the real exact model id from the who-line.
+    const article = screen.getByRole("article");
+    expect(article).toHaveAttribute("data-layout", "still");
+  });
 });

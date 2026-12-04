@@ -34,9 +34,17 @@ export interface ReplayViewProps {
   // An initial step index to open on (e.g. a "jump to the missing step" deep
   // link). Clamped in bounds; defaults to the first step.
   initialStep?: number;
+  // Resolve an href for a Verdict CTA that navigates out of the player (the
+  // "Open the trace in the repo" link). Returns undefined for in-player actions
+  // (watch/replay/jump), which are handled by the click handler instead.
+  hrefForVerdictAction?: (action: VerdictAction) => string | undefined;
 }
 
-export function ReplayView({ file, initialStep }: ReplayViewProps): React.JSX.Element {
+export function ReplayView({
+  file,
+  initialStep,
+  hrefForVerdictAction,
+}: ReplayViewProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const frames = file.trace.steps;
   const steps = frames.length;
@@ -142,16 +150,18 @@ export function ReplayView({ file, initialStep }: ReplayViewProps): React.JSX.El
       ? "moment"
       : "paused";
 
-  // Wire the Verdict CTAs: jump-missing seeks the missing step; watch/replay
-  // return to playback.
-  const hrefForAction = undefined;
+  // Wire the Verdict CTAs so each real action works once, in place, through the
+  // VerdictCard's own action buttons (no duplicate button is rendered here).
+  // jump-missing seeks the linked step and leaves the Verdict; watch-run and
+  // replay return to playback (from the missing/where-it-matters step, or from
+  // the start); trace is a real link resolved by `hrefForVerdictAction`.
   const onVerdictAction = useCallback(
     (action: VerdictAction) => {
       if (action.kind === "jump-missing" && action.step !== null) {
         seek(action.step);
       } else if (action.kind === "replay") {
         seek(0);
-      } else {
+      } else if (action.kind === "watch-run") {
         setShowVerdict(false);
       }
     },
@@ -169,17 +179,9 @@ export function ReplayView({ file, initialStep }: ReplayViewProps): React.JSX.El
             <div className="replay__verdict">
               <VerdictCard
                 model={model}
-                hrefForAction={hrefForAction}
+                hrefForAction={hrefForVerdictAction ?? undefined}
+                onAction={onVerdictAction}
               />
-              <div className="replay__verdict-actions">
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  onClick={() => onVerdictAction(model.actions.primary)}
-                >
-                  {model.actions.primary.label}
-                </button>
-              </div>
             </div>
           ) : (
             <div className="replay__crt">

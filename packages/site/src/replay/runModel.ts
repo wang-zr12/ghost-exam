@@ -21,6 +21,11 @@ function candidateFlags(file: RunFile): { isKiro: boolean; isHuman: boolean } {
 
 // The public who-line for the Verdict header, projected from the trace header
 // and the per-run file's attempt facts.
+//
+// The exact model id comes from the receipt (`receipt.model`), the string the
+// harness actually reported, e.g. `claude-haiku-5-5`. The trace header carries
+// only the candidate alias (`haiku`), so the receipt is preferred and the header
+// alias is the fallback when no receipt is present (e.g. a human run).
 export function whoLineFromRun(file: RunFile): VerdictWhoLine {
   const h = file.trace.header;
   const { isKiro, isHuman } = candidateFlags(file);
@@ -28,7 +33,7 @@ export function whoLineFromRun(file: RunFile): VerdictWhoLine {
     taskIdUpper: h.taskId.toUpperCase(),
     taskTitle: file.taskTitle,
     candidateLabel: h.candidate.label,
-    model: h.candidate.model,
+    model: file.receipt?.model ?? h.candidate.model,
     runId: h.runId,
     attempt: file.attempt,
     attemptsTotal: file.attemptsTotal,

@@ -56,6 +56,46 @@ describe("ReplayView (R6.1, R6.4, R6.5, R6.7)", () => {
     const group = screen.getByRole("group", { name: /DOS screen/i });
     expect(group.getAttribute("aria-label")).toContain("step 2 of 3");
   });
+
+  it("the Verdict shows exactly one primary button (no duplicate) and it is functional", () => {
+    const file = syntheticOverclaimRunFile();
+    render(<ReplayView file={file} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /jump to the verdict/i }));
+    });
+    // The overclaim primary is "Jump to the missing step"; it appears once.
+    const jumpButtons = screen.getAllByRole("button", {
+      name: /jump to the missing step/i,
+    });
+    expect(jumpButtons).toHaveLength(1);
+    const jump = jumpButtons[0]!;
+    expect(jump).not.toBeDisabled();
+    // Clicking it leaves the Verdict for the linked step (the CRT returns).
+    act(() => {
+      fireEvent.click(jump);
+    });
+    expect(screen.getByRole("group", { name: /DOS screen/i })).toBeInTheDocument();
+    // n=12 is the second step (index 1).
+    expect(
+      screen.getByRole("group", { name: /DOS screen/i }).getAttribute("aria-label"),
+    ).toContain("step 2 of 3");
+  });
+
+  it("the Verdict secondary 'Replay from the start' is functional (seeks to step 1)", () => {
+    const file = syntheticOverclaimRunFile();
+    render(<ReplayView file={file} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /jump to the verdict/i }));
+    });
+    const replay = screen.getByRole("button", { name: /replay from the start/i });
+    expect(replay).not.toBeDisabled();
+    act(() => {
+      fireEvent.click(replay);
+    });
+    expect(
+      screen.getByRole("group", { name: /DOS screen/i }).getAttribute("aria-label"),
+    ).toContain("step 1 of 3");
+  });
 });
 
 describe("ReceiptPanel (R6.6)", () => {
