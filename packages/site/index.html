@@ -26,15 +26,28 @@
   </head>
   <body>
     <!-- Single-page-app redirect restore. If a deep link was opened directly (served
-         by 404.html on GitHub Pages), 404.html encoded the path into the query string
-         and sent the browser here; this restores the real URL before the app mounts so
-         the Router sees /replay/:runId etc. No-op for normal navigations. -->
+         by 404.html on GitHub Pages), 404.html encoded the complete same-origin path
+         (pathname + query + fragment, including the configured base) into a single
+         `redirect` param and sent the browser here; this restores the real URL before
+         the app mounts so the Router sees /replay/:runId etc. with its base intact.
+         The redirect value is decoded and accepted only when it is a same-origin,
+         absolute path, so it can never be used to send the browser off-origin.
+         No-op for normal navigations. -->
     <script>
       (function () {
-        var redirect = new URLSearchParams(window.location.search).get("redirect");
-        if (redirect) {
-          history.replaceState(null, "", redirect);
+        var params = new URLSearchParams(window.location.search);
+        var redirect = params.get("redirect");
+        if (!redirect) return;
+        var decoded;
+        try {
+          decoded = decodeURIComponent(redirect);
+        } catch (e) {
+          return;
         }
+        // Same-origin absolute path only: must start with a single "/", never "//"
+        // (protocol-relative) and never a scheme. Otherwise ignore it.
+        if (decoded.charAt(0) !== "/" || decoded.charAt(1) === "/") return;
+        history.replaceState(null, "", decoded);
       })();
     </script>
     <div id="root"></div>

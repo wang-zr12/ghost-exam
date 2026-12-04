@@ -36,6 +36,19 @@ function mmss(seconds: number | null): string | null {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+// The report font-size step for the still layout, per the design system
+// (18 -> 16 -> 15 as the report grows). The buckets keep a long verbatim report
+// inside the 1600x900 still without clipping and without shortening the text:
+// the font steps down and, for an unusually long report, "s" holds the smallest
+// step so the whole card still fits the frame. The full report is always shown.
+function reportLengthBucket(report: string): "s" | "m" | "l" | "xl" {
+  const n = report.length;
+  if (n <= 180) return "s"; // short: largest step is applied by the page/still base
+  if (n <= 360) return "m";
+  if (n <= 600) return "l";
+  return "xl";
+}
+
 // The signature line, built only from known facts; an unknown part is dropped
 // rather than guessed. "— NAME, via submit at step n/40, mm:ss".
 function signature(props: ItSaidProps): string {
@@ -90,7 +103,10 @@ export function ItSaid(props: ItSaidProps): React.JSX.Element {
           {SAID.reportEmpty}
         </p>
       ) : (
-        <blockquote className="shift-report__report">
+        <blockquote
+          className="shift-report__report"
+          data-report-len={reportLengthBucket(report)}
+        >
           {/* Verbatim, in quotes. A single text node so every character,
               including markup-like text, renders literally. */}
           {"\u201C"}

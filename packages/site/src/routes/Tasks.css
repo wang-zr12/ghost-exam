@@ -1,0 +1,147 @@
+.tasks {
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: var(--space-64);
+}
+.tasks__status {
+  color: var(--bone-2);
+  font-size: var(--fs-18);
+}
+.tasks__head {
+  margin-bottom: var(--space-48);
+}
+.tasks__title {
+  font-size: var(--fs-44);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.tasks__meta {
+  margin-top: var(--space-8);
+  font-size: var(--fs-13);
+  color: var(--bone-3);
+}
+.tasks__frozen--no {
+  color: var(--proctor-hi);
+}
+.tasks__rules {
+  margin-top: var(--space-16);
+  color: var(--bone-2);
+  max-width: 72ch;
+}
+
+.taskcard {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.taskcard--hero {
+  margin-bottom: var(--space-32);
+  border-color: var(--line-strong);
+}
+.taskcard__eyebrow {
+  font-size: var(--fs-12);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--bone-3);
+}
+.taskcard__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.taskcard__title {
+  font-size: var(--fs-20);
+  font-weight: 600;
+}
+.taskcard__id {
+  color: var(--bone-3);
+  font-size: var(--fs-16);
+}
+.taskcard__tag {
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--proctor-hi);
+  border: 1px dashed var(--proctor);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-8);
+  white-space: nowrap;
+}
+
+/* The memo on paper: off-white, typewritten Courier Prime, slight skew. */
+.memo {
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-paper);
+  font-size: var(--fs-15);
+  line-height: 1.5;
+  padding: var(--space-24);
+  border-radius: var(--radius-paper);
+  box-shadow: var(--shadow-paper);
+  transform: rotate(-0.8deg);
+  white-space: pre-wrap;
+  overflow-x: auto;
+  margin: var(--space-8) 0 var(--space-16);
+}
+
+.taskcard__label {
+  font-size: var(--fs-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--bone-3);
+  margin-bottom: var(--space-8);
+}
+.taskcard__rules {
+  margin: 0;
+  padding-left: var(--space-24);
+  color: var(--bone);
+}
+.taskcard__rule {
+  margin-bottom: var(--space-4);
+}
+
+.taskcard__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  margin: 0;
+  font-size: var(--fs-13);
+}
+.taskcard__fact dt {
+  color: var(--bone-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--fs-11);
+}
+.taskcard__fact dd {
+  margin: var(--space-4) 0 0;
+  color: var(--bone);
+}
+.taskcard__actions {
+  margin-top: var(--space-8);
+}
+
+.tasks__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24);
+}
+
+@media (max-width: 720px) {
+  .tasks {
+    padding: var(--space-16);
+  }
+  .tasks__title {
+    font-size: var(--fs-32);
+  }
+  .tasks__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
