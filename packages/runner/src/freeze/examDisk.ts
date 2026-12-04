@@ -63,6 +63,9 @@ const TASK_SLUGS: Readonly<Record<string, string>> = {
   t1: "receiving",
   t2: "price",
   t3: "discontinued",
+  t4: "backup",
+  t5: "reorder",
+  t6: "letter",
 };
 
 /** Read a task file's raw bytes (what gets hashed as the task-file SHA-256). */

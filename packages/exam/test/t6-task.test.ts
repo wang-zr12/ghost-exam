@@ -136,4 +136,20 @@ describe("t6 body/greeting/sign-off grading (R5, R8)", () => {
     expect(r.score).toBe(0);
     expect(r.outcome).toBe("fail");
   });
+
+  it("R8 the body rule passes on the blank starting letter (body present, greeting and sign-off absent)", () => {
+    // The body is judged independently of the greeting and sign-off: the
+    // untouched starting letter has the exact original body and no anchors, so
+    // the zero-weight body rule passes even though the task is not yet done.
+    const r = run(INITIAL, promptFrame());
+    expect(check(r, "body").pass).toBe(true);
+  });
+
+  it("R8 the body rule fails on the blank letter when a body line is changed (no anchors present)", () => {
+    const changed = BODY.slice();
+    changed[0] = "Our order of October 24 came in on the 30th two";
+    const exam = letterDisk(changed); // no greeting, no sign-off
+    const r = run(exam, promptFrame());
+    expect(check(r, "body").pass).toBe(false);
+  });
 });
