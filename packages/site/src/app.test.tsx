@@ -2,12 +2,12 @@ import { describe, it, expect } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "./App.js";
-import { empty, shell, nav } from "./copy.js";
+import { empty, shell } from "./copy.js";
 
 describe("site shell and routing", () => {
-  it("R1.3 the root renders the copy-deck empty state, not a blank screen", async () => {
+  it("R1.3 Results retains the copy-deck empty state", async () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={["/results"]}>
         <App />
       </MemoryRouter>,
     );
@@ -24,7 +24,8 @@ describe("site shell and routing", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText(shell.wordmark)).toBeInTheDocument();
-    const clock = screen.getByText(shell.clock);
+    const clock = document.querySelector("time")!;
+    expect(clock).toHaveTextContent("THU 31 OCT 1991 · 23:47");
     expect(clock).toHaveAttribute("datetime", "1991-10-31T23:47:00");
     expect(screen.getByText(shell.skipToMain)).toHaveAttribute("href", "#main");
   });
@@ -36,7 +37,7 @@ describe("site shell and routing", () => {
       </MemoryRouter>,
     );
     const primary = screen.getByRole("navigation", { name: "Primary" });
-    for (const label of [nav.hall, nav.replay, nav.your_turn, nav.tasks, nav.byo, nav.about]) {
+    for (const label of ["Play the proctor", "All 108 shifts", "Work a shift", "Results", "Run your agent", "About"]) {
       expect(within(primary).getByText(label)).toBeInTheDocument();
     }
   });

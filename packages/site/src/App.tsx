@@ -4,11 +4,12 @@ import { TopNav } from "./shell/TopNav.js";
 import { Footer } from "./shell/Footer.js";
 import { shell } from "./copy.js";
 
-// Routes are code-split with React.lazy so only the Hall and the shell load on
+// Routes are code-split with React.lazy so only the home page and shell load on
 // first paint; every other screen loads on navigation. lazy() expects a module
 // with a `default`, so each named export is adapted here — the source modules
 // keep named exports only (no default export anywhere in the package).
 const Hall = lazy(() => import("./routes/Hall.js").then((m) => ({ default: m.Hall })));
+const NightShift = lazy(() => import("./routes/NightShift.js").then(m => ({ default: m.NightShift })));
 const Replay = lazy(() =>
   import("./routes/Replay.js").then((m) => ({ default: m.Replay })),
 );
@@ -59,7 +60,8 @@ export function App(): React.JSX.Element {
       <main id="main">
         <Suspense fallback={null}>
           <Routes>
-            <Route path="/" element={<Hall />} />
+            <Route path="/" element={<NightShift />} />
+            <Route path="/results" element={<Hall />} />
             <Route path="/replay" element={<Replay />} />
             <Route path="/replay/:runId" element={<Replay />} />
             <Route path="/exam" element={<YourTurn />} />

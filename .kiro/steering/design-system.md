@@ -187,3 +187,20 @@ Single text column, 720px max. Code blocks in Plex Mono 14 on `--ink-2`. `/about
 | Name stand-ins as stand-ins (FreeDOS, ACME, the VIM port) | Call the software "from 1991" (say "a 1991-era PC") |
 | Use "Built with Kiro" as text | Use any trademark or logo other than Kiro's own, and Kiro's only if its brand rules allow it |
 | Self-host fonts and credit the VGA font | Load fonts from Google, or ship any font that isn't OFL / CC BY-SA |
+
+
+## Redesign 02
+
+The home page is a proctor game, followed by the active ranked floppy grid and six chore memos. Detailed tables live at `/results`.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| night | `#06080c` | Home background |
+| ghost | `#d9ecff` | Ghost text; glow `0 0 24px rgba(217,236,255,.45)` |
+| CRT | `#050806` background, `#c9d6c9` foreground | Memo screen; glow `0 0 6px rgba(140,255,190,.35)` |
+| player stamp | `#2257a8` | Player's guess on paper |
+| ok | `#8fe0a6` | Passed checks |
+| blood | `#d23b2a` | Underclaim floppy and atmosphere; use lighter `#ed7768` for readable stamps on dark backgrounds |
+| paper | `#efe4cc` | Hand-ins and chore memos |
+
+Use plain words on the home page: chore, shift, agent. Every report and check comes verbatim from a real trace; aggregate numbers come from the committed active index. Keep the selected-hand-in disclosure on the game's end card. All motion must respect prefers-reduced-motion. Sound starts off and requires a user action. Every floppy has a full accessible label and keyboard activation; reveals use a polite live region. Fog, grain, CRT scanlines and the vanishing greeting provide the atmosphere.

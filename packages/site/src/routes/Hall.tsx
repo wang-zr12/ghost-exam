@@ -12,7 +12,7 @@ import { YourTurnBand } from "../hall/YourTurnBand.js";
 import { empty, hall as hallCopy } from "../copy.js";
 import "./Hall.css";
 
-// The Hall root (R7.1-R7.8, R2.8). In mockup order it shows:
+// The original Hall, now preserved on /results (R7.1-R7.8, R2.8):
 //   1. the featured t1 Verdict first, above the fold, with an eyebrow saying
 //      why it was picked and a single primary action into the Replay;
 //   2. the computed headline finding and its subline;
@@ -84,6 +84,11 @@ export function Hall(): React.JSX.Element {
         runLinks={index.runLinks}
         base={basePrefix}
       />
+      <aside id="editor-amendment" className="results-amendment">
+        <h2>One was on us.</h2>
+        <p>In the first version of chore 5, our keyboard bridge ended 12 of 18 shifts when an agent typed several lines at once. We fixed it, ran all 18 again, and kept both sets. The tables above show the active ranked set.</p>
+        <a href="https://github.com/wang-zr12/ghost-exam/blob/main/docs/benchmark/editor-amendment.md">Read the amendment and original T5 cohort</a>
+      </aside>
       <YourTurnBand base={basePrefix} />
     </div>
   );

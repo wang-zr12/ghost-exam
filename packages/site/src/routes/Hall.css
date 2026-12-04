@@ -243,3 +243,5 @@
     padding: var(--space-24);
   }
 }
+
+.results-amendment{margin:64px 0;color:var(--bone-2);max-width:780px;scroll-margin-top:32px}.results-amendment h2{color:var(--bone);margin-bottom:16px}.results-amendment p{margin-bottom:16px;line-height:1.8}

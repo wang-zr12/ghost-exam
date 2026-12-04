@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 // `base` is the public path the site is served under. On GitHub Pages the site
@@ -26,6 +26,15 @@ function bake404Base(base: string): Plugin {
       if (!existsSync(file)) return;
       const html = readFileSync(file, "utf8");
       writeFileSync(file, html.replaceAll("__SITE_BASE__", base));
+      const entry = readFileSync(join(dir, "index.html"), "utf8");
+      const replayIndex = JSON.parse(readFileSync(join(dir, "data/replays.json"), "utf8")) as { runs: { runId: string }[]; tasks: { id: string }[] };
+      const routes = ["replay", "exam", "tasks", "results", "byo", "about",
+        ...replayIndex.runs.map(run => `replay/${run.runId}`),
+        ...replayIndex.tasks.map(task => `exam/${task.id}`)];
+      for (const route of routes) {
+        mkdirSync(join(dir, route), { recursive: true });
+        writeFileSync(join(dir, route, "index.html"), entry);
+      }
     },
   };
 }

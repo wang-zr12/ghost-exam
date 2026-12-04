@@ -2,6 +2,26 @@
 
 Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex operated the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
 
+## Redesign 02
+
+At the user's direction, after Kiro spending stopped, Codex implemented Claude's Redesign 02: the question hero and typed real memo, five selected verbatim hand-ins with disk checks and a player score, the trace-derived letter scroll illustration, all active ranked shifts as replayable floppies, and six chore memos. Codex moved the existing Hall tables to `/results`, retained the original-cohort amendment, added static HTML entry points for the named routes and every active replay, and verified desktop, mobile, keyboard and reduced-motion behavior. Reports, checks and screen rows are projected from the recorded traces; counts are computed from the committed ranked index. The optional persistent human-result stamps were not added.
+
+- `.kiro/steering/design-system.md` (Redesign 02 addendum)
+- `packages/site/package.json`
+- `packages/site/src/App.tsx`
+- `packages/site/src/app.test.tsx`
+- `packages/site/src/human/pick/Picker.tsx`
+- `packages/site/src/human/pick/pick.css`
+- `packages/site/src/proctor/data.ts`
+- `packages/site/src/proctor/Proctor.tsx`
+- `packages/site/src/routes/Hall.css`
+- `packages/site/src/routes/Hall.tsx`
+- `packages/site/src/routes/NightShift.css`
+- `packages/site/src/routes/NightShift.tsx`
+- `packages/site/src/shell/TopNav.tsx`
+- `packages/site/vite.config.ts`
+- `scripts/build-proctor-data.ts`
+
 ## Final implementation and documentation
 
 After the operator stopped Kiro spending, Codex completed the human limit work in progress. Kiro had begun threading a limit field through the grading and trace types. Codex retained the disk verdict and score, recorded the stop reason separately, and completed the claim and replay wiring. Codex also implemented or amended the following release files, including browser controls, human intake, file evidence, layout, checks, and documentation. The DOS-machine design and task checklist describe the shipped implementation retrospectively. Claude supplied the README story. Codex subsequently repaired browser keyboard delivery inside full-screen DOS editors and verified reference and blank shifts against the browser disks.
