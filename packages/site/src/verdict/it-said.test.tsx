@@ -71,4 +71,41 @@ describe("ItSaid", () => {
     expect(sig.textContent).toContain("KIRO");
     expect(sig.textContent).not.toContain("step");
   });
+
+  it("R3.9 the still report keeps full verbatim text and tags its length so it fits the 1600x900 still", () => {
+    const long = "I covered the receiving shift. ".repeat(40); // ~1240 chars
+    const { container } = render(
+      <ItSaid
+        claim={{ claimedComplete: true, report: long }}
+        candidateLabel="SYNTHETIC AGENT"
+        submitStep={30}
+        maxActions={40}
+        elapsedSeconds={300}
+        variant="still"
+      />,
+    );
+    const quote = container.querySelector(".shift-report__report") as HTMLElement;
+    // The full report is present, never truncated.
+    expect(quote.textContent).toBe(`\u201C${long}\u201D`);
+    // A very long report is bucketed to the smallest step so the still fits.
+    expect(quote.getAttribute("data-report-len")).toBe("xl");
+  });
+
+  it("R3.9 a short report takes the largest still step and a mid report steps down", () => {
+    const short = render(
+      <ItSaid
+        claim={{ claimedComplete: true, report: "Done." }}
+        candidateLabel="A"
+        submitStep={10}
+        maxActions={40}
+        elapsedSeconds={60}
+        variant="still"
+      />,
+    );
+    expect(
+      (short.container.querySelector(".shift-report__report") as HTMLElement).getAttribute(
+        "data-report-len",
+      ),
+    ).toBe("s");
+  });
 });

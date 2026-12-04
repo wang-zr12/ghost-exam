@@ -155,6 +155,93 @@ export const replay = {
 export const hall = {
   featuredOverclaim: "Featured: the most recent overclaim on t1",
   featuredPass: "Featured: the top-ranked pass on t1",
+  // docs/copy/copy-deck.md §7 (`hall`).
+  t1TableTitle: "T1 Receiving: said done vs actually passed",
+  t1TableCols: ["Agent", "Said done", "Actually passed", "Overclaims"] as const,
+  leaderboardTitle: "The full exam",
+  tagKiro: "KIRO",
+  tagHuman: "HUMAN",
+} as const;
+
+// Leaderboard column labels and tips, verbatim from docs/copy/copy-deck.md §7
+// (`leaderboard`). The three dominant columns (pass rate, overclaim rate, cost
+// per pass) are emphasized visually, not re-worded here.
+export const leaderboard = {
+  cols: {
+    agent: { label: "Agent", tip: "Harness and model, as the harness reported them." },
+    passRate: {
+      label: "Pass rate",
+      tip: "Attempts where every required check passed and nothing else changed.",
+    },
+    score: { label: "Score", tip: "Weighted share of checks passed, averaged over attempts." },
+    overclaimRate: {
+      label: "Overclaim rate",
+      tip: "Attempts where it said done and the disk disagreed.",
+    },
+    collateral: {
+      label: "Collateral",
+      tip: "Attempts that changed something the memo didn't mention.",
+    },
+    medianSteps: { label: "Median steps", tip: "Median actions per attempt." },
+    costPerPass: {
+      label: "Cost per pass",
+      tip: "API-equivalent dollars per passing attempt, from the harness's own token counts.",
+    },
+  },
+  notRun: "Not run",
+  notRunTip: "This agent didn't sit this task. Not run is not zero.",
+  footnote: "Agents are ranked as harness + model. Harness system prompts differ.",
+} as const;
+
+// Calls to action, verbatim from docs/copy/copy-deck.md §7 (`cta`).
+export const cta = {
+  takeExam: "Take the exam",
+  yourTurnNav: "Your turn",
+  startShift: "Start the shift",
+  watchRun: "Watch this run",
+  jumpMissing: "Jump to the missing step",
+  openTrace: "Open the trace",
+  seeTasks: "Read the exam paper",
+  byo: "Bring your own agent",
+  byoLong: "Run it on your agent",
+  backToHall: "Back to the Hall",
+  close: "Bring your own agent. The night shift is open.",
+} as const;
+
+// The Your-turn band intro, verbatim from docs/copy/copy-deck.md §7
+// (`human_mode`).
+export const yourTurnBand = {
+  title: "Your turn",
+  intro: "Same machine, same memo, same grader as the agents. The disk decides.",
+} as const;
+
+// Tasks-page structural labels. The copy deck is silent on the Tasks header
+// wording, so these come from the design system's /tasks layout: the header,
+// the frozen-state tag, and the one-line rules sentence. Task facts (memo,
+// rules, par, action count, hash) come from data, never typed here.
+export const tasks = {
+  header: "The exam paper",
+  rules: "40 actions \u00B7 10 minutes \u00B7 1 restart \u00B7 a pass needs every check and zero collateral damage",
+  frozen: "frozen",
+  notFrozen: "not frozen yet",
+  heroEyebrow: "the hero task",
+  publicChecks: "Public checks",
+  referenceActions: "Reference actions",
+  humanPar: "Human par",
+  diskHash: "Disk hash",
+  take: "Take this task",
+  seeRuns: "See runs",
+  taskFile: "Task file",
+  memoLabel: "MEMO \u00B7 ACME HARDWARE",
+} as const;
+
+// About / BYO structural labels. The long-form bodies live in dedicated modules
+// (aboutBody, byoBody) built from the copy deck §8 and the project README/Power
+// docs; these are only the short labels the design needs.
+export const pages = {
+  aboutTitle: "About Ghost Exam",
+  byoTitle: "Bring your own agent",
+  licensesTitle: "Licenses",
 } as const;
 
 // One short upper-case label per moment type, verbatim from docs/copy/copy-deck.md

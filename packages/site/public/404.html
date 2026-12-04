@@ -6,24 +6,24 @@
     <title>Ghost Exam</title>
     <!-- GitHub Pages serves this file for any unknown path. For a single-page app a
          deep link such as /replay/:runId would otherwise 404 on reload. This forwards
-         the requested path to the SPA entry (index.html) as a `redirect` query param;
-         index.html restores it with history.replaceState before the Router mounts.
-         The site base is detected from BASE_PLACEHOLDER, which the build script in
-         vite.config replaces, falling back to inferring the first path segment so the
-         page also works when opened directly. -->
+         the requested URL to the SPA entry (index.html at the configured base) as a
+         single encoded `redirect` param holding the complete same-origin pathname,
+         query and fragment; index.html restores it with history.replaceState before
+         the Router mounts. The configured base is baked in at build (__SITE_BASE__),
+         so the restore is correct for both a root deploy ("/") and a project subpath
+         ("/ghost-exam/"). It never guesses the base from the path. -->
     <script>
       (function () {
-        var path = window.location.pathname;
-        var search = window.location.search;
-        var hash = window.location.hash;
-        // Base is everything up to and including the first path segment on a project
-        // Pages site (e.g. "/ghost-exam/"); "/" for a user/root site. If the path has
-        // no extra segment we are already at the base.
-        var segments = path.replace(/^\/+/, "").split("/");
-        var base = segments.length > 1 ? "/" + segments[0] + "/" : "/";
-        var rest = path.slice(base.length);
-        var target = base + "?redirect=/" + rest + search.replace(/^\?/, "&") + hash;
-        window.location.replace(target);
+        // Baked by the Vite build from the configured `base`. Always starts and
+        // ends with "/". For a root deploy this is "/".
+        var base = "__SITE_BASE__";
+        if (base.indexOf("__SITE") === 0) base = "/"; // untransformed dev fallback
+        var loc = window.location;
+        // The complete same-origin path from the origin, including the base, the
+        // query and the fragment. Preserve it verbatim so nothing is dropped.
+        var full = loc.pathname + loc.search + loc.hash;
+        var target = base + "?redirect=" + encodeURIComponent(full);
+        loc.replace(target);
       })();
     </script>
   </head>

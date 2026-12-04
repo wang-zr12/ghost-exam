@@ -1,11 +1,10 @@
 import { nav } from "../copy.js";
 import "./Pending.css";
 
-// Placeholder route bodies for screens owned by later tasks (Your turn, Tasks,
-// BYO, About). They render only their own nav label so the route table and lazy
-// loading are real now; they fabricate no result and hold no copy beyond the
-// deck's nav labels. Each is replaced by its owning task's component. (Replay is
-// now a real route and no longer pending.)
+// Placeholder route body for the Your-turn (human mode) screen, which is owned by
+// another branch. It renders only its own nav label so the route table and lazy
+// loading are real now; it fabricates no result and holds no copy beyond the
+// deck's nav label. (Hall, Replay, Tasks, BYO and About are now real routes.)
 function Pending({ title }: { title: string }): React.JSX.Element {
   return (
     <section className="pending" aria-labelledby="pending-title">
@@ -18,13 +17,4 @@ function Pending({ title }: { title: string }): React.JSX.Element {
 
 export function ExamPending(): React.JSX.Element {
   return <Pending title={nav.your_turn} />;
-}
-export function TasksPending(): React.JSX.Element {
-  return <Pending title={nav.tasks} />;
-}
-export function ByoPending(): React.JSX.Element {
-  return <Pending title={nav.byo} />;
-}
-export function AboutPending(): React.JSX.Element {
-  return <Pending title={nav.about} />;
 }
