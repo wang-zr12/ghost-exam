@@ -194,17 +194,26 @@ export interface SiteIndex {
   t1Table: SiteT1Row[];
   leaderboard: SiteLeaderboardRow[];
   tasks: SiteTaskView[];
+  // Pre-freeze pilot runs that have a trace. These are listed so a clearly
+  // labeled pilot replay can resolve a run id to its per-run file, but they are
+  // never counted in any aggregate, leaderboard row, T1 pip or headline.
+  pilotRuns: SiteRunRef[];
 }
 
 // One lazy-loaded per-run file: the whole validated contracts `Trace` plus the
-// receipt facts the Replay and Verdict read, trimmed to the contract shapes. It
-// is fetched only when a run is requested.
+// receipt facts the Replay and Verdict read, trimmed to the contract shapes, and
+// the cooked ledger presentation projection. It is fetched only when a run is
+// requested. The `presentation` carries only post-submit public record facts
+// (names, quantities, prices, scope); task-private grader params never reach the
+// client.
 export interface SiteRunFile {
   ref: SiteRunRef;
   trace: Trace;
   receipt: Receipt | null;
   taskTitle: string;
   examVersion: string;
+  // The cooked ledger display projection for this run's task (post-submit).
+  presentation: LedgerPresentation;
   // Attempt k of n for this candidate on this task, for the who-line.
   attempt: number | null;
   attemptsTotal: number | null;

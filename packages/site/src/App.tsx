@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { TopNav } from "./shell/TopNav.js";
 import { Footer } from "./shell/Footer.js";
 import { shell } from "./copy.js";
@@ -9,8 +9,8 @@ import { shell } from "./copy.js";
 // with a `default`, so each named export is adapted here — the source modules
 // keep named exports only (no default export anywhere in the package).
 const Hall = lazy(() => import("./routes/Hall.js").then((m) => ({ default: m.Hall })));
-const ReplayPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.ReplayPending })),
+const Replay = lazy(() =>
+  import("./routes/Replay.js").then((m) => ({ default: m.Replay })),
 );
 const ExamPending = lazy(() =>
   import("./routes/Pending.js").then((m) => ({ default: m.ExamPending })),
@@ -29,6 +29,29 @@ const NotFound = lazy(() =>
 );
 
 export function App(): React.JSX.Element {
+  // The scripted stills exporter loads a replay at `?still=1` and screenshots a
+  // single frozen Verdict. In that mode the page is only the still card: no
+  // TopNav, no Footer, no skip link, no transport or buttons (those are dropped
+  // inside the "still" layout). The normal app chrome is suppressed so the
+  // 1600x900 capture is exactly the card on the page background.
+  const location = useLocation();
+  const isStill =
+    /^\/replay(\/|$)/.test(location.pathname) &&
+    new URLSearchParams(location.search).get("still") === "1";
+
+  if (isStill) {
+    return (
+      <main id="main">
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/replay" element={<Replay />} />
+            <Route path="/replay/:runId" element={<Replay />} />
+          </Routes>
+        </Suspense>
+      </main>
+    );
+  }
+
   return (
     <>
       <a className="skip-link" href="#main">
@@ -39,8 +62,8 @@ export function App(): React.JSX.Element {
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Hall />} />
-            <Route path="/replay" element={<ReplayPending />} />
-            <Route path="/replay/:runId" element={<ReplayPending />} />
+            <Route path="/replay" element={<Replay />} />
+            <Route path="/replay/:runId" element={<Replay />} />
             <Route path="/exam" element={<ExamPending />} />
             <Route path="/exam/:task" element={<ExamPending />} />
             <Route path="/tasks" element={<TasksPending />} />

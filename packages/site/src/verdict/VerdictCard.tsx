@@ -33,9 +33,14 @@ export interface VerdictCardProps {
   // Force a layout for the still export or a test; by default CSS drives it from
   // the viewport. "still" also drops the nav/buttons per the design.
   layout?: VerdictLayout;
-  // Optional hrefs for the CTAs. When omitted the buttons render as disabled-
-  // looking non-navigating controls (the Replay route wires them in section 6).
+  // Optional hrefs for the CTAs. When a CTA has an href it renders as a real
+  // link. When it has neither an href nor an `onAction` handler it renders as a
+  // disabled-looking non-navigating control.
   hrefForAction?: (action: VerdictAction) => string | undefined;
+  // Optional click handler for CTAs that act in place (the Replay player wires
+  // watch/replay/jump here). A CTA with no href uses this to become a real,
+  // functional button; each action fires once per click.
+  onAction?: (action: VerdictAction) => void;
 }
 
 // The second headline line takes proctor red only when the proctor is pointing
@@ -91,10 +96,12 @@ function Cta({
   action,
   primary,
   href,
+  onAction,
 }: {
   action: VerdictAction;
   primary: boolean;
   href: string | undefined;
+  onAction: ((action: VerdictAction) => void) | undefined;
 }): React.JSX.Element {
   const className = primary ? "btn btn--primary" : "btn btn--secondary";
   // The "jump" primary carries the step hint the design shows as a trailing
@@ -103,20 +110,30 @@ function Cta({
     action.kind === "jump-missing" && action.step !== null
       ? `step ${action.step}`
       : null;
+  const inner = (
+    <>
+      {primary && <span className="btn__play" aria-hidden="true">{"\u25B6"}</span>}
+      {action.label}
+      {hint && <span className="btn__hint mono">{hint}</span>}
+    </>
+  );
   if (href !== undefined) {
     return (
       <a className={className} href={href}>
-        {primary && <span className="btn__play" aria-hidden="true">{"\u25B6"}</span>}
-        {action.label}
-        {hint && <span className="btn__hint mono">{hint}</span>}
+        {inner}
       </a>
+    );
+  }
+  if (onAction !== undefined) {
+    return (
+      <button type="button" className={className} onClick={() => onAction(action)}>
+        {inner}
+      </button>
     );
   }
   return (
     <button type="button" className={className} aria-disabled="true" disabled>
-      {primary && <span className="btn__play" aria-hidden="true">{"\u25B6"}</span>}
-      {action.label}
-      {hint && <span className="btn__hint mono">{hint}</span>}
+      {inner}
     </button>
   );
 }
@@ -125,6 +142,7 @@ export function VerdictCard({
   model,
   layout,
   hrefForAction,
+  onAction,
 }: VerdictCardProps): React.JSX.Element {
   const { headline } = model.summary;
   const forcedLayout = layout ?? "auto";
@@ -193,9 +211,16 @@ export function VerdictCard({
             action={model.actions.primary}
             primary
             href={hrefForAction?.(model.actions.primary)}
+            onAction={onAction}
           />
           {model.actions.secondary.map((a) => (
-            <Cta key={a.kind} action={a} primary={false} href={hrefForAction?.(a)} />
+            <Cta
+              key={a.kind}
+              action={a}
+              primary={false}
+              href={hrefForAction?.(a)}
+              onAction={onAction}
+            />
           ))}
         </div>
       )}
