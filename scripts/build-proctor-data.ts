@@ -49,7 +49,12 @@ const before = letter.trace.steps[11]!.frame.rows;
 const after = letter.trace.steps[12]!.frame.rows;
 const written = after.find(row => row.includes('characters written'))?.trim();
 if (!written || !before[0]?.startsWith('Dear Mr. Abernathy:') || after[0]?.startsWith('Dear Mr. Abernathy:')) throw new Error('Underclaim scroll evidence changed');
-const data: ProctorData = { shifts, rounds, counts, agents,
+// The illustrated terminal uses the public application's actual menu strings.
+const introMenu = readFileSync(path.join(root, 'apps-1991/INVENT.BAS'), 'utf8').split(/\r?\n/).filter(line => {
+  const number = parseInt(line, 10); return number >= 110 && number <= 210;
+}).map(line => line.match(/^\d+ PRINT "([^"]*)"/)?.[1] ?? '');
+if (!introMenu.includes('  1) ADD ITEM') || !introMenu.includes('SELECT (1-5): ')) throw new Error('Intro menu no longer matches the public application');
+const data: ProctorData = { shifts, rounds, counts, agents, introMenu,
   tasks: manifest.tasks.map(task => ({ ...task,
     passed: evidence.stats.filter(s => s.taskId === task.id && agents.some(a => a.label === s.candidate)).reduce((n, s) => n + s.passedCount, 0),
     total: evidence.stats.filter(s => s.taskId === task.id && agents.some(a => a.label === s.candidate)).reduce((n, s) => n + s.counted, 0),

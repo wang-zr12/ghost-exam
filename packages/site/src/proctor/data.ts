@@ -19,6 +19,7 @@ export interface ProctorData {
   tasks: (SiteTaskView & { passed: number; total: number })[];
   agents: { label: string; key: string; passed: number; total: number }[];
   counts: { total: number; saidDone: number; agreed: number; underclaims: number };
+  introMenu: string[];
   ghost: { rows: string[]; written: string; greeting: string };
 }
 

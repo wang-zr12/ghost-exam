@@ -32,3 +32,5 @@ body:has(.nightshift){background:#06080c}
 /* User play-test: the requested work and the hand-in are read side by side. */
 .proctor-rule{max-width:850px;font-size:17px;line-height:1.7;color:#d0dbe7;border-left:3px solid #8197ad;padding-left:18px;margin:0 0 28px}.manager-memo{background:var(--paper);color:#26231e;padding:22px 26px 28px;border-radius:2px;box-shadow:0 18px 40px #0008;min-width:0;transform:rotate(-.5deg)}.manager-memo__body{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 var(--font-mono);margin:0}.proctor-handin-column{min-width:0}.proctor-handin-column .hand-in{transform:rotate(.7deg)}.proctor-handin-column .disk-decision{margin-top:36px}.level-memo__body{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 var(--font-mono);margin:0;flex:1}
 @media(max-width:800px){.manager-memo{padding:20px}.manager-memo__body{font-size:13px}.proctor-handin-column .disk-decision{margin-top:30px}}@media(max-width:450px){.level-memos{grid-template-columns:minmax(0,1fr)}.level-memo__body{font-size:13px}}
+
+.night-intro-link{display:inline-block;color:#b8cadc;font-size:14px;margin-top:16px}

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Crt } from '../crt/Crt.js';
 import { useReducedMotion } from '../replay/useReducedMotion.js';
 import { Proctor } from '../proctor/Proctor.js';
 import { chores, loadProctor, shiftLabel, type ProctorData } from '../proctor/data.js';
 import './NightShift.css';
+
+const IntroDialog = lazy(() => import('../intro/IntroDialog.js').then(module => ({ default: module.IntroDialog })));
 
 function MemoCrt({ memo }: { memo: string }): React.JSX.Element {
   const reduced = useReducedMotion();
@@ -36,6 +38,8 @@ function MemoCrt({ memo }: { memo: string }): React.JSX.Element {
 export function NightShift(): React.JSX.Element {
   const [data, setData] = useState<ProctorData | null>(null);
   const [error, setError] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
+  const introDismissed = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
@@ -43,6 +47,21 @@ export function NightShift(): React.JSX.Element {
     void loadProctor().then(value => { if (active) setData(value); }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (!data) return;
+    let seen = introDismissed.current;
+    try { seen ||= localStorage.getItem('ge-intro-seen') === '1'; } catch { /* Storage can be disabled. */ }
+    setIntroOpen(new URLSearchParams(location.search).get('intro') === '1' || !seen);
+  }, [data, location.search]);
+  const closeIntro = useCallback(() => {
+    introDismissed.current = true;setIntroOpen(false);
+    const search = new URLSearchParams(location.search);search.delete('intro');
+    navigate({ pathname: '/', search: search.size ? `?${search}` : '', hash: '#proctor' }, { replace: true });
+    requestAnimationFrame(() => {
+      document.getElementById('proctor')?.scrollIntoView({ block: 'start' });
+      document.getElementById('proctor-title')?.focus({ preventScroll: true });
+    });
+  }, [location.search, navigate]);
   useEffect(() => {
     if (data && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [data, location.hash]);
@@ -59,6 +78,7 @@ export function NightShift(): React.JSX.Element {
   const clockIn = () => { document.getElementById('proctor')?.scrollIntoView({ behavior: 'smooth' }); document.getElementById('proctor-title')?.focus({ preventScroll: true }); };
   if (!data) return <div className="nightshift"><p role="status">{error ? 'The night shift could not be loaded. Please reload to try again.' : 'Clocking in…'}</p></div>;
   return <div className="nightshift">
+    {introOpen && <Suspense fallback={null}><IntroDialog data={data} onClockIn={closeIntro}/></Suspense>}
     <section className="night-hero" onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) clockIn(); }} tabIndex={0} aria-label="Night shift introduction. Press Enter to clock in.">
       <div className="night-hero-copy">
         <p className="night-kicker">Halloween night · 1991 · the night shift</p>
@@ -66,6 +86,7 @@ export function NightShift(): React.JSX.Element {
         <p className="night-lede">Six AI agents worked the night shift on a 1991-era PC with no API, just a keyboard and a screen. At the end each one said whether the job was done. The floppy disk knows if it was.</p>
         <div className="night-actions"><button type="button" className="btn btn--primary" onClick={clockIn}>▶ Play the proctor</button><Link className="btn" to="/exam">Work a shift yourself</Link></div>
         <p className="night-hint">or press Enter to clock in</p>
+        <Link className="night-intro-link" to="/?intro=1">Watch the intro</Link>
       </div>
       <MemoCrt memo={data.tasks.find(t => t.id === 't1')?.memo ?? ''} />
     </section>

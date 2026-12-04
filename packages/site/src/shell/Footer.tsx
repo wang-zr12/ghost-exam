@@ -7,6 +7,7 @@ export function Footer(): React.JSX.Element {
   return (
     <footer className="footer">
       <div className="footer__inner">
+        <Link to="/?intro=1" className="footer__link">Watch the intro</Link>
         <Link to="/byo" className="footer__link">
           {footer.byo}
         </Link>

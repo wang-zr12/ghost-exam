@@ -2,6 +2,21 @@
 
 Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex operated the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
 
+## Intro 03
+
+Claude authored the Intro 03 artwork, story, camera, captions and timing. After the four user play-test repairs, Codex ported that reference into a first-visit modal with scoped scene styles, storage, skip/replay, keyboard/focus handling, reduced motion and complete timer cleanup. The agent labels and counts use the active index projection, and the illustrated CRT uses the public application's actual menu lines. Codex changed the caption to say each agent was asked whether the work was done, preserving the fact that some shifts have no answer. The scene illustrates the premise; it is not a recorded exam attempt and shows no disk result or pass count.
+
+- `packages/site/src/intro/IntroDialog.tsx`
+- `packages/site/src/intro/runtime.ts`
+- `packages/site/src/intro/intro.css`
+- `packages/site/src/intro/scene.css` (adapted Claude styles)
+- `packages/site/src/intro/scene.html` (adapted Claude artwork)
+- `packages/site/src/proctor/data.ts`
+- `packages/site/src/routes/NightShift.tsx`
+- `packages/site/src/routes/NightShift.css`
+- `packages/site/src/shell/Footer.tsx`
+- `scripts/build-proctor-data.ts`
+
 ## User play-test repairs
 
 Codex separated human keyboard delivery from action accounting: each character is delivered immediately on the paced FIFO, the screen refreshes during typing, and each completed typing run is recorded once. Regression controls verify visible echo before Enter and no duplicate delivery at trace boundaries. Codex then kept the full public memo beside the running machine, made it collapsible at narrow widths, fit the screen to its available space, and added persistent English-input instructions that are announced again on IME composition. Codex added static social metadata and a three-sentence no-script summary whose counts are rendered at build time from the active ranked index, using the captured g3 image. Codex then added the verbatim YAML manager memo to each proctor round, paired it with the unchanged agent report, added the user-supplied rule line, and showed the full memo on both sets of chore cards.
