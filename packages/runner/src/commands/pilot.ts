@@ -8,7 +8,7 @@ import { newRunId } from "../batch/runId.js";
 import { runAttempt, type AttemptResult } from "../attempt/runAttempt.js";
 import { resolveHarness } from "../harness/resolve.js";
 import { candidateFor } from "../batch/candidate.js";
-import { emptyPriceTable, loadPriceTable } from "../receipt/priceTable.js";
+import { defaultPriceTable, loadPriceTable } from "../receipt/priceTable.js";
 import type { PriceTable } from "../contracts.js";
 
 export interface PilotOptions {
@@ -38,7 +38,7 @@ export async function pilot(options: PilotOptions): Promise<AttemptResult[]> {
 
   const priceTable: PriceTable = options.priceTablePath
     ? loadPriceTable(options.priceTablePath)
-    : emptyPriceTable();
+    : defaultPriceTable();
 
   const examDir = path.join(options.repoRoot, "exam", "v1");
   // Pilot attempts live under runs/pilot/ and never count in results (R9.1/R9.3).

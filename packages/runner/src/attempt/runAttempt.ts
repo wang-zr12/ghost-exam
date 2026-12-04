@@ -235,6 +235,7 @@ export async function runAttempt(
     toolAudit,
     priceTable: input.priceTable,
     credits: parsed.credits ?? null,
+    accounting: parsed.accounting ?? null,
   });
 
   // Write the Receipt as the Trace's sibling. Even when no Trace was produced

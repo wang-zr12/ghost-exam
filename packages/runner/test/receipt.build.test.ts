@@ -16,7 +16,10 @@ const priceTable: PriceTable = {
 
 const baseTokens = {
   inputTokens: 1000,
-  cachedInputTokens: null,
+  // A measured-zero cache (reported, not absent) so the openai-inclusive price
+  // is defined; an absent (null) cache would price to null under the strict
+  // "unreported is not a free 0" rule (R14.2).
+  cachedInputTokens: 0,
   outputTokens: 500,
   reasoningTokens: null,
 };

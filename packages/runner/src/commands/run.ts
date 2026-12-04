@@ -18,7 +18,7 @@ import { candidateFor } from "../batch/candidate.js";
 import { resolveHarness, type ResolvableHarness } from "../harness/resolve.js";
 import { runAttempt, type AttemptResult } from "../attempt/runAttempt.js";
 import { requireFrozen, type RequireFrozenOptions } from "../freeze/lock.js";
-import { emptyPriceTable, loadPriceTable } from "../receipt/priceTable.js";
+import { defaultPriceTable, loadPriceTable } from "../receipt/priceTable.js";
 import type { ExamDiskPaths } from "../freeze/examDisk.js";
 import type { Harness } from "../harness/types.js";
 import type { PriceTable } from "../contracts.js";
@@ -89,7 +89,7 @@ export async function run(options: RunOptions): Promise<RunReport> {
   const candidate = candidateFor({ harness, model: options.model, pilot: false });
   const priceTable: PriceTable = options.priceTablePath
     ? loadPriceTable(options.priceTablePath)
-    : emptyPriceTable();
+    : defaultPriceTable();
 
   const runsRoot = path.join(options.repoRoot, "runs");
   const rawRoot = path.join(options.repoRoot, "runs-raw");

@@ -10,7 +10,12 @@ export { loadExaminePrompt, type ExamineePrompt } from "./attempt/prompt.js";
 export { auditTools, type AuditInput, type ToolCallRecord } from "./receipt/toolAudit.js";
 export { apiEquivalentUsd } from "./receipt/cost.js";
 export { buildReceipt, type BuildReceiptInput } from "./receipt/buildReceipt.js";
-export { emptyPriceTable, loadPriceTable } from "./receipt/priceTable.js";
+export { emptyPriceTable, defaultPriceTable, loadPriceTable } from "./receipt/priceTable.js";
+export {
+  standardPriceTable,
+  STANDARD_PRICE_TABLE_VERSION,
+} from "./receipt/standardPriceTable.js";
+export type { CostConvention, AnthropicAccounting, AnthropicRequestUsage } from "./receipt/cost.js";
 
 export {
   aggregate,
