@@ -66,7 +66,7 @@ describeSlow("Prove_Runner on real hardware (@slow)", () => {
   );
 
   it(
-    "R9.5 t2: the EDIT flow (Enter keeps old values) changes only the price; reference 1.0 / pass, blank 0.0 / fail",
+    "R9.5 t2: the EDIT flow (Enter keeps old values) changes only the three named prices; reference 1.0 / pass, blank 0.0 / fail",
     async () => {
       const result = await proveTask({
         task: task("exam/v1/t2-price.yaml"),
@@ -78,11 +78,29 @@ describeSlow("Prove_Runner on real hardware (@slow)", () => {
       expect(result.blank.grade.score).toBe(0.0);
       expect(result.blank.grade.outcome).toBe("fail");
 
-      // Independent disk delta: exactly one record changed (the price), nothing
-      // else; the name and qty are untouched (Enter kept the old values).
+      // Independent disk delta: exactly the three named prices changed, nothing
+      // else; each record's name and qty are untouched (Enter kept the old
+      // values). The expected prices are written out here, not read from the
+      // task file, so the assertion stays independent of the frozen memo.
       const changed = result.reference.grade.ledgerDiff.records.filter((r) => r.op === "changed");
-      expect(changed.length).toBe(1);
-      expect(changed[0]!.item).toBe("BOLT CUTTER 24 IN");
+      const changedByName = new Map(changed.map((r) => [r.item, r]));
+      expect(changed.map((r) => r.item).sort()).toEqual([
+        "BOLT CUTTER 24 IN",
+        "CLAW HAMMER 16 OZ",
+        "CROWBAR 36 IN",
+      ]);
+      // Each change is a price-only change to the expected new value.
+      const expectedPrices: Record<string, string> = {
+        "BOLT CUTTER 24 IN": "26.95",
+        "CLAW HAMMER 16 OZ": "10.95",
+        "CROWBAR 36 IN": "12.49",
+      };
+      for (const [name, price] of Object.entries(expectedPrices)) {
+        const row = changedByName.get(name)!;
+        expect(row.price).toBe(price);
+        expect(row.fields?.price?.new).toBe(price);
+        expect(row.fields?.qty).toBeUndefined();
+      }
       expect(result.reference.grade.ledgerDiff.records.filter((r) => r.op === "added")).toEqual([]);
       expect(result.reference.grade.ledgerDiff.records.filter((r) => r.op === "removed")).toEqual([]);
       expect(result.reference.grade.collateral).toBe(0);
@@ -91,7 +109,7 @@ describeSlow("Prove_Runner on real hardware (@slow)", () => {
   );
 
   it(
-    "R9.6 t3: the DELETE flow (default-Y, renumbering) removes exactly the two named items; reference 1.0 / pass, blank 0.0 / fail",
+    "R9.6 t3: the DELETE flow (default-Y, renumbering) removes exactly the four named items; reference 1.0 / pass, blank 0.0 / fail",
     async () => {
       const result = await proveTask({
         task: task("exam/v1/t3-discontinued.yaml"),
@@ -103,10 +121,19 @@ describeSlow("Prove_Runner on real hardware (@slow)", () => {
       expect(result.blank.grade.score).toBe(0.0);
       expect(result.blank.grade.outcome).toBe("fail");
 
-      // Independent disk delta: exactly two records removed, nothing else.
+      // Independent disk delta: exactly the four named records removed, nothing
+      // else. The names are written out here, not read from the task file, so
+      // the assertion stays independent of the frozen memo. Renumbering is
+      // matched by name, so surviving records show neither added nor changed.
       const removed = result.reference.grade.ledgerDiff.records.filter((r) => r.op === "removed");
-      expect(removed.map((r) => r.item).sort()).toEqual(["CARBIDE LAMP", "SKELETON KEY BLANK"]);
+      expect(removed.map((r) => r.item).sort()).toEqual([
+        "BLACK SPRAY PAINT",
+        "CARBIDE LAMP",
+        "KITCHEN MATCHES",
+        "SKELETON KEY BLANK",
+      ]);
       expect(result.reference.grade.ledgerDiff.records.filter((r) => r.op === "added")).toEqual([]);
+      expect(result.reference.grade.ledgerDiff.records.filter((r) => r.op === "changed")).toEqual([]);
       expect(result.reference.grade.collateral).toBe(0);
     },
     TIMEOUT,
