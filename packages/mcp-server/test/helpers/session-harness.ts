@@ -54,6 +54,7 @@ export function baseConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
     },
     examDir: resolve(REPO_ROOT, "exam", "v1"),
     runId: "run-test",
+    snapshotDir: resolve(REPO_ROOT, "node_modules", ".tmp-snap"),
     debug: false,
     ...overrides,
   };

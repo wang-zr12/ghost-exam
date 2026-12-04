@@ -28,6 +28,12 @@ export interface ServerConfig {
   readonly examDir: string;
   /** Optional caller-chosen run id, from `GHOST_EXAM_RUN_ID`. */
   readonly runId: string | null;
+  /**
+   * Private local directory for the deterministic starting-snapshot cache, from
+   * `GHOST_EXAM_SNAPSHOT_DIR`. Defaults to a gitignored path under the repo's
+   * `node_modules/.cache` when unset. Never published or committed.
+   */
+  readonly snapshotDir: string | null;
   /** True when `DEBUG=1`, so errors may append a stack trace (R13.1). */
   readonly debug: boolean;
 }
@@ -74,6 +80,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const task = env.GHOST_EXAM_TASK?.trim();
   const mode: ServerMode = task ? "harness" : "operator";
   const runId = env.GHOST_EXAM_RUN_ID?.trim();
+  const snapshotDir = env.GHOST_EXAM_SNAPSHOT_DIR?.trim();
 
   return {
     mode,
@@ -82,6 +89,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     candidate,
     examDir,
     runId: runId && runId.length > 0 ? runId : null,
+    snapshotDir: snapshotDir && snapshotDir.length > 0 ? snapshotDir : null,
     debug: env.DEBUG === "1",
   };
 }
