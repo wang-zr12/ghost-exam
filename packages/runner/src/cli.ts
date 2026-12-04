@@ -104,6 +104,8 @@ async function runPilot(rest: readonly string[]): Promise<number> {
     repoRoot: repoRoot(),
     claudeCliPath: process.env.GHOST_EXAM_CLAUDE_CLI,
     claudeVersion: process.env.GHOST_EXAM_CLAUDE_VERSION,
+    codexCliPath: process.env.GHOST_EXAM_CODEX_CLI,
+    codexVersion: process.env.GHOST_EXAM_CODEX_VERSION,
   });
 
   for (const r of results) {

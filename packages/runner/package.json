@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --build"
+    "build": "tsc --build && node scripts/copy-driver.mjs"
   },
   "dependencies": {
     "@ghost-exam/contracts": "*",

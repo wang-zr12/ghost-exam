@@ -8,6 +8,7 @@ import { newRunId } from "../batch/runId.js";
 import { runAttempt, type AttemptResult } from "../attempt/runAttempt.js";
 import { createFakeHarness } from "../harness/fake.js";
 import { createClaudeCodeHarness } from "../harness/claudeCodeHarness.js";
+import { createCodexHarness } from "../harness/codex.js";
 import { emptyPriceTable, loadPriceTable } from "../receipt/priceTable.js";
 import type { Harness } from "../harness/types.js";
 import type { CandidateIdentity } from "../attempt/serverConfig.js";
@@ -27,6 +28,10 @@ export interface PilotOptions {
   // Absolute path to the Claude Code CLI (required for --harness claude-code).
   readonly claudeCliPath?: string;
   readonly claudeVersion?: string;
+  // Absolute path to the Codex CLI (optional for --harness codex; defaults to
+  // "codex" on PATH). The driver spawns it; the runner never inspects its auth.
+  readonly codexCliPath?: string;
+  readonly codexVersion?: string;
 }
 
 export async function pilot(options: PilotOptions): Promise<AttemptResult[]> {
@@ -78,7 +83,15 @@ function resolveHarness(options: PilotOptions): Harness {
       version: options.claudeVersion ?? "unknown",
     });
   }
-  // codex, kiro, api spawn adapters are added in §2/§3; the offline pilot slice
+  if (options.harness === "codex") {
+    // The Codex driver spawns `codex app-server` through a bwrap mask and the
+    // ghost MCP server; it needs no CLI path up front (defaults to PATH) and
+    // never inspects the subscription auth. The live launch is conductor-run.
+    return createCodexHarness(options.codexVersion ?? "unknown", {
+      codexCliPath: options.codexCliPath,
+    });
+  }
+  // kiro, api spawn adapters are added in §2/§3; the offline pilot slice
   // uses --harness fake.
   throw new RunnerError(
     `--harness ${options.harness} is not wired for pilot in this build; use --harness fake for the offline pilot or --harness claude-code for the conductor-run live pilot`,
