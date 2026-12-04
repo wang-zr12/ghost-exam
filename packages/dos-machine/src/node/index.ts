@@ -7,6 +7,6 @@ export {
   type MachineOptions,
   type SettleOptions,
   type TypeOptions,
-} from "./machine.ts";
+} from "./machine.js";
 
-export { loadAssets, type LoadAssetsOptions } from "./assets.ts";
+export { loadAssets, type LoadAssetsOptions } from "./assets.js";
