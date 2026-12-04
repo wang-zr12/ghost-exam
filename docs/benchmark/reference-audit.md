@@ -13,7 +13,7 @@ All 24 record numbers and names appear in the three LIST frames at steps 4–6 o
 
 ## T5 original environment
 
-The operator replayed each original tool action on its recorded start state. All 40 Haiku screens and all 12 Luna screens matched the original text byte for byte. A second implementation used QEMU 10.2.1, PS/2 key events, FreeDOS EDIT 0.6, the same A: image and a fresh copy of the same T5 B: image. It reproduced these behaviors.
+The operator replayed each original tool action on its recorded start state. All 52 action payloads and all document and menu text matched. Twenty-eight of 40 Haiku frames and ten of 12 Luna frames had identical text in all 25 rows. Every difference in the remaining 14 frames was confined to the status clock in the last row. A second implementation used QEMU 10.2.1, PS/2 key events, FreeDOS EDIT 0.6, the same A: image and a fresh copy of the same T5 B: image. It reproduced these behaviors.
 
 - Haiku opened a named file and the typed names appeared in the document. F2 left the document onscreen. Alt+F opened File, and Enter selected New. The later menu sequence opened Print Setup. Its final floppy contained no reorder file.
 - Luna opened EDIT without a filename. Typing BRASS PADLOCK on the empty editor desktop produced no document text. Its final floppy also contained no reorder file.

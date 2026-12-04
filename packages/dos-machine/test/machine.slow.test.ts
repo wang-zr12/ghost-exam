@@ -21,8 +21,13 @@ describeSlow("DosMachine on real hardware assets (@slow)", () => {
   it(
     "R-BOOT.1: boots the original FreeDOS disk to a DOS prompt",
     async () => {
-      const assets = await loadAssets();
-      machine = await DosMachine.boot(assets);
+      // The curated A: switches to B: and clears the screen, so it needs a
+      // writable B: attached to reach its prompt. A copy of the boot disk is a
+      // valid writable FAT12 image (the R-DISK.1 test uses the same pattern);
+      // these tests only type at the prompt, so its contents do not matter.
+      const base = await loadAssets();
+      const examFloppy = base.bootFloppy.slice();
+      machine = await DosMachine.boot({ ...base, examFloppy });
       const frame = await machine.settle();
       expect(/[A-Z]:\\>/.test(frame.text)).toBe(true);
     },
@@ -112,7 +117,11 @@ describeSlow("DosMachine on real hardware assets (@slow)", () => {
       // Backspace (special key 0x0E) erases the trailing X on the prompt line.
       await m.pressKey("backspace");
       const afterBs = await m.settle({ quietMs: 400, capMs: 4000 });
-      const line = afterBs.rows[24] ?? "";
+      // Read the line the cursor is actually on, not a hardcoded row: after the
+      // curated A: clears the screen and switches to B:, the prompt no longer
+      // sits on row 24. Fall back to the last row if no cursor is reported.
+      const cursorRow = afterBs.cursor?.row ?? afterBs.rows.length - 1;
+      const line = afterBs.rows[cursorRow] ?? "";
       expect(line).toMatch(/VER(?!X)/); // "VER" present, no trailing X
       expect(line).not.toMatch(/VERX/);
 
