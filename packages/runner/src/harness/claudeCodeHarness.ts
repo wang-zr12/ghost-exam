@@ -85,6 +85,10 @@ export function createClaudeCodeHarness(
         // was seen, and the audit fails closed otherwise (R7.4).
         parsed: parsed.sawToolCall,
         infrastructureError: parsed.infrastructureError,
+        // The reconciled per-request breakdown, carried only for a better price
+        // (R14). Structurally a RequestUsageAccount[], so it passes straight
+        // through; null when the parser could not reconcile one.
+        accounting: parsed.accounting,
       };
     },
   };
