@@ -52,6 +52,13 @@ export interface BrowserMachineOptions {
   readonly vgaMemorySize?: number;
   /** Override the pause between key chunks, ms. Default CHUNK_INTERVAL_MS. */
   readonly chunkIntervalMs?: number;
+  /**
+   * Override how the v86 module is obtained. Defaults to a dynamic import of
+   * `urls.libv86`. Injected only by tests, so a fake instance can prove the
+   * keyboard-DOM detach and the programmatic input path without a real
+   * emulator or a DOM.
+   */
+  readonly loadV86Module?: () => Promise<V86Module>;
 }
 
 /** Options for {@link BrowserMachine.settle}. */
@@ -85,7 +92,7 @@ export interface BrowserMachine {
 }
 
 /** The v86 class constructor loaded dynamically from libv86.mjs. */
-interface V86Module {
+export interface V86Module {
   V86: new (opts: Record<string, unknown>) => V86Instance;
 }
 
@@ -94,7 +101,17 @@ interface FdcDrive {
   get_buffer?(cb?: (buf: ArrayBuffer) => void): ArrayBuffer | void;
 }
 
-interface V86Instance {
+interface KeyboardAdapter {
+  /**
+   * v86's keyboard adapter: when created in a DOM it registers `keydown` /
+   * `keyup` / `keypress` listeners on `window`. `destroy()` unregisters exactly
+   * those DOM listeners while leaving the adapter object and its bus intact, so
+   * `keyboard_send_text` / `keyboard_send_scancodes` keep working.
+   */
+  destroy?(): void;
+}
+
+export interface V86Instance {
   add_listener(event: string, cb: (arg: unknown) => void): void;
   remove_listener?(event: string, cb: (arg: unknown) => void): void;
   save_state(): Promise<ArrayBuffer>;
@@ -102,6 +119,7 @@ interface V86Instance {
   keyboard_send_text(text: string): void;
   keyboard_send_scancodes(codes: number[], intervalMs?: number): Promise<void> | void;
   read_memory?(offset: number, length: number): Uint8Array;
+  keyboard_adapter?: KeyboardAdapter | null;
   v86?: { cpu?: { devices?: { fdc?: { drives?: FdcDrive[] } } } };
   screen_adapter?: { get_text_screen?(): string[] };
   destroy?(): Promise<void> | void;
@@ -143,6 +161,7 @@ export function createBrowserMachine(
   }
 
   async function loadV86(): Promise<V86Module> {
+    if (options.loadV86Module) return options.loadV86Module();
     // Dynamic import keeps the ~1 MB emulator out of the main bundle; the URL is
     // a runtime value, so the bundler leaves it alone.
     return (await import(/* @vite-ignore */ urls.libv86)) as unknown as V86Module;
@@ -153,6 +172,27 @@ export function createBrowserMachine(
     instance.add_listener("screen-put-char", () => {
       lastScreenWriteAt = now();
     });
+  }
+
+  /**
+   * Detach v86's keyboard DOM listeners (R5, production fix). On this pinned
+   * build the keyboard adapter registers `keydown`/`keyup`/`keypress` on
+   * `window` at construction. In the browser those native listeners turn a real
+   * key press into v86 scancodes DIRECTLY, on top of our React capture that
+   * sends the same text through `keyboard_send_text` — so DOS sees each burst
+   * twice (e.g. "INVENTINVENT"). We call `keyboard_adapter.destroy()` to remove
+   * just those DOM listeners, which keeps the adapter object and its bus so
+   * `keyboard_send_text` / `keyboard_send_scancodes` remain the only input path.
+   * We must NOT use `disable_keyboard` / `keyboard_set_enabled(false)`: those
+   * also stop programmatic printable text.
+   */
+  function detachKeyboardDom(instance: V86Instance): void {
+    try {
+      instance.keyboard_adapter?.destroy?.();
+    } catch {
+      // Best effort: if this build has no adapter DOM listeners there is
+      // nothing to detach, and programmatic input still works.
+    }
   }
 
   function require(): V86Instance {
@@ -182,6 +222,7 @@ export function createBrowserMachine(
     if (examDisk) config.fdb = { buffer: examDisk };
     const instance = new V86(config) as V86Instance;
     await waitForEvent(instance, "emulator-ready");
+    detachKeyboardDom(instance);
     trackScreen(instance);
     return instance;
   }

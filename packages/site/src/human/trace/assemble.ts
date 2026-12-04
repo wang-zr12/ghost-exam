@@ -50,28 +50,36 @@ export interface AssembleInput {
   readonly seconds: number;
   /** Restarts used. */
   readonly restarts: number;
+  /**
+   * The candidate label for the header. Defaults to the generic anonymous
+   * human-run label; a genuine baseline run binds an authorized label here.
+   */
+  readonly candidateLabel?: string;
 }
 
 /** The fixed human-run candidate identity (R12.2). */
-export function humanCandidate(): TraceHeader["candidate"] {
+export function humanCandidate(label: string = "YOU · human run"): TraceHeader["candidate"] {
   return {
     kind: "human",
     harness: "browser",
     harnessVersion: "1",
     model: "human",
-    label: "YOU · human run",
+    label,
   };
 }
 
-/** Build the trace header from the manifest identity. */
-export function buildHeader(identity: TraceIdentity): TraceHeader {
+/** Build the trace header from the manifest identity and candidate label. */
+export function buildHeader(
+  identity: TraceIdentity,
+  candidateLabel?: string,
+): TraceHeader {
   return {
     kind: "header",
     runId: identity.runId,
     taskId: identity.taskId,
     taskSha256: identity.taskSha256,
     examVersion: identity.examVersion,
-    candidate: humanCandidate(),
+    candidate: humanCandidate(candidateLabel),
     startedAt: identity.startedAt,
     snapshotSha256: identity.snapshotSha256,
   };
@@ -112,7 +120,7 @@ export function buildEnd(input: AssembleInput): TraceEnd {
 /** Assemble the whole Trace. One step per burst; header hashes are frozen. */
 export function assembleTrace(input: AssembleInput): Trace {
   return {
-    header: buildHeader(input.identity),
+    header: buildHeader(input.identity, input.candidateLabel),
     steps: buildSteps(input.steps),
     end: buildEnd(input),
   };
