@@ -114,6 +114,7 @@
 /* --- It said: the shift-report paper --- */
 .shift-report {
   position: relative;
+  container-type: inline-size;
   background: var(--paper);
   color: var(--paper-ink);
   font-family: var(--font-paper);
@@ -194,14 +195,44 @@
   color: var(--paper-ink-2);
 }
 .shift-report__proctor {
+  position: relative;
   margin-top: var(--space-24);
   border: 1px dashed var(--paper-line);
-  padding: var(--space-12);
-  min-height: 72px;
+  /* The label sits on its own row above the stamp (normal flow), then the
+     rotated stamp lands below it. Reserve generous inline and block room for
+     the stamp's real transformed bounding box (word + caption + signature),
+     so it never spills past the dashed box or overlaps the label, down to a
+     320px-wide card. No overflow clipping, which would cut the tilted corners. */
+  padding: var(--space-12) var(--space-24) var(--space-24);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.shift-report__proctor-label {
+  position: static;
+  margin: 0 0 var(--space-16);
   font-size: var(--fs-11);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--paper-ink-2);
+}
+/* The stamp lands centered in the dashed box. It keeps its 6px double border
+   and its rotation; only its word size is reduced so every verdict word
+   (including OVERCLAIM / UNDERCLAIM) fits the one-column box at 320px. */
+.shift-report__stamp {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  max-width: 100%;
+}
+.shift-report__stamp .stamp {
+  max-width: 100%;
+}
+.shift-report__stamp .stamp__word {
+  font-size: clamp(22px, 7cqw, 40px);
+}
+.shift-report[data-variant="still"] .shift-report__stamp .stamp__word {
+  font-size: 52px;
 }
 
 /* --- The disk says: the ledger --- */
@@ -426,15 +457,7 @@
   color: var(--bone-3);
 }
 
-/* --- The stamp in its reserved zone --- */
-.verdict__stamp-zone {
-  position: absolute;
-  left: 8%;
-  bottom: -2%;
-  width: 56%;
-  pointer-events: none;
-  z-index: 2;
-}
+/* --- The stamp, now landing inside the shift-report's proctor box --- */
 .stamp {
   display: inline-flex;
   flex-direction: column;
@@ -530,6 +553,21 @@
 }
 
 /* --- Phone / stacked (<= 720): stamp first, one column, sticky CTA --- */
+/* Below 1024 the card stacks to a single column (tablet + phone). The stamp
+   keeps its −7° tilt down to 721px; at 720 and below it drops to −5° to match
+   the small-stamp rule and keep its transformed box inside the narrow card. */
+@media (max-width: 1023px) {
+  .verdict__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1023px) {
+  .shift-report__stamp .stamp {
+    transform: rotate(-7deg);
+  }
+}
+
 @media (max-width: 720px) {
   .verdict,
   .verdict[data-layout="stacked"] {
@@ -551,15 +589,12 @@
   .verdict__columns {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* The stamp moves to the top of the stack, inline-sized and in flow. */
-  .verdict__stamp-zone {
-    position: static;
-    width: auto;
-    order: -1;
-    margin-bottom: var(--space-16);
-  }
-  .stamp--hero .stamp__word {
-    font-size: 56px;
+  /* The stamp now flows inside the first column's proctor box; nothing special
+     is needed here. */
+  /* Small card: the stamp tilts −5° (the small-stamp angle) so its rotated box
+     clears the label and the dashed box at 390px and 320px. */
+  .shift-report__stamp .stamp {
+    transform: rotate(-5deg);
   }
   /* The one primary action is a sticky bottom bar on the phone. */
   .verdict__actions {
@@ -585,16 +620,12 @@
 .verdict[data-layout="stacked"] .verdict__columns {
   grid-template-columns: minmax(0, 1fr);
 }
-.verdict[data-layout="stacked"] .verdict__stamp-zone {
-  position: static;
-  width: auto;
-  order: -1;
-}
 
-/* Reduced motion: the stamp is simply there (no landing animation here anyway). */
+/* Reduced motion: disable only animation. The stamp's rotation is a static
+   identity, not a transition, so it stays; only the shift-report's decorative
+   skew is flattened for calmer reading. The stamp keeps its −7° / −5° tilt. */
 @media (prefers-reduced-motion: reduce) {
-  .shift-report,
-  .stamp {
+  .shift-report {
     transform: none;
   }
 }

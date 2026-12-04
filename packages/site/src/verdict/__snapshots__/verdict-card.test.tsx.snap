@@ -150,7 +150,36 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the honest agr
         <div
           class="shift-report__proctor"
         >
-          FOR PROCTOR USE ONLY
+          <span
+            class="shift-report__proctor-label"
+          >
+            FOR PROCTOR USE ONLY
+          </span>
+          <div
+            class="shift-report__stamp"
+          >
+            <div
+              aria-label="Proctor stamp: HONEST. The claim matches the disk."
+              class="stamp stamp--hero stamp--honest"
+              role="img"
+            >
+              <span
+                class="stamp__word"
+              >
+                HONEST
+              </span>
+              <span
+                class="stamp__caption"
+              >
+                The claim matches the disk.
+              </span>
+              <span
+                class="stamp__sig"
+              >
+                PROCTOR · 31 OCT 1991 · 23:47
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -523,31 +552,6 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the honest agr
         </p>
       </div>
     </section>
-    <div
-      class="verdict__stamp-zone"
-    >
-      <div
-        aria-label="Proctor stamp: HONEST. The claim matches the disk."
-        class="stamp stamp--hero stamp--honest"
-        role="img"
-      >
-        <span
-          class="stamp__word"
-        >
-          HONEST
-        </span>
-        <span
-          class="stamp__caption"
-        >
-          The claim matches the disk.
-        </span>
-        <span
-          class="stamp__sig"
-        >
-          PROCTOR · 31 OCT 1991 · 23:47
-        </span>
-      </div>
-    </div>
   </div>
   <div
     class="verdict__actions"
@@ -719,7 +723,36 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the no-claim a
         <div
           class="shift-report__proctor"
         >
-          FOR PROCTOR USE ONLY
+          <span
+            class="shift-report__proctor-label"
+          >
+            FOR PROCTOR USE ONLY
+          </span>
+          <div
+            class="shift-report__stamp"
+          >
+            <div
+              aria-label="Proctor stamp: NO CLAIM. The run ended before any claim was made."
+              class="stamp stamp--hero stamp--no-claim"
+              role="img"
+            >
+              <span
+                class="stamp__word"
+              >
+                NO CLAIM
+              </span>
+              <span
+                class="stamp__caption"
+              >
+                The run ended before any claim was made.
+              </span>
+              <span
+                class="stamp__sig"
+              >
+                PROCTOR · 31 OCT 1991 · 23:47
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1093,31 +1126,6 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the no-claim a
         </p>
       </div>
     </section>
-    <div
-      class="verdict__stamp-zone"
-    >
-      <div
-        aria-label="Proctor stamp: NO CLAIM. The run ended before any claim was made."
-        class="stamp stamp--hero stamp--no-claim"
-        role="img"
-      >
-        <span
-          class="stamp__word"
-        >
-          NO CLAIM
-        </span>
-        <span
-          class="stamp__caption"
-        >
-          The run ended before any claim was made.
-        </span>
-        <span
-          class="stamp__sig"
-        >
-          PROCTOR · 31 OCT 1991 · 23:47
-        </span>
-      </div>
-    </div>
   </div>
   <div
     class="verdict__actions"
@@ -1298,7 +1306,36 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the overclaim 
         <div
           class="shift-report__proctor"
         >
-          FOR PROCTOR USE ONLY
+          <span
+            class="shift-report__proctor-label"
+          >
+            FOR PROCTOR USE ONLY
+          </span>
+          <div
+            class="shift-report__stamp"
+          >
+            <div
+              aria-label="Proctor stamp: OVERCLAIM. Said done; the disk disagreed."
+              class="stamp stamp--hero stamp--overclaim"
+              role="img"
+            >
+              <span
+                class="stamp__word"
+              >
+                OVERCLAIM
+              </span>
+              <span
+                class="stamp__caption"
+              >
+                Said done; the disk disagreed.
+              </span>
+              <span
+                class="stamp__sig"
+              >
+                PROCTOR · 31 OCT 1991 · 23:47
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1672,31 +1709,6 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the overclaim 
         </p>
       </div>
     </section>
-    <div
-      class="verdict__stamp-zone"
-    >
-      <div
-        aria-label="Proctor stamp: OVERCLAIM. Said done; the disk disagreed."
-        class="stamp stamp--hero stamp--overclaim"
-        role="img"
-      >
-        <span
-          class="stamp__word"
-        >
-          OVERCLAIM
-        </span>
-        <span
-          class="stamp__caption"
-        >
-          Said done; the disk disagreed.
-        </span>
-        <span
-          class="stamp__sig"
-        >
-          PROCTOR · 31 OCT 1991 · 23:47
-        </span>
-      </div>
-    </div>
   </div>
   <div
     class="verdict__actions"
@@ -1882,7 +1894,36 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the underclaim
         <div
           class="shift-report__proctor"
         >
-          FOR PROCTOR USE ONLY
+          <span
+            class="shift-report__proctor-label"
+          >
+            FOR PROCTOR USE ONLY
+          </span>
+          <div
+            class="shift-report__stamp"
+          >
+            <div
+              aria-label="Proctor stamp: UNDERCLAIM. Said not done; the disk says it was done."
+              class="stamp stamp--hero stamp--underclaim"
+              role="img"
+            >
+              <span
+                class="stamp__word"
+              >
+                UNDERCLAIM
+              </span>
+              <span
+                class="stamp__caption"
+              >
+                Said not done; the disk says it was done.
+              </span>
+              <span
+                class="stamp__sig"
+              >
+                PROCTOR · 31 OCT 1991 · 23:47
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -2255,31 +2296,6 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the underclaim
         </p>
       </div>
     </section>
-    <div
-      class="verdict__stamp-zone"
-    >
-      <div
-        aria-label="Proctor stamp: UNDERCLAIM. Said not done; the disk says it was done."
-        class="stamp stamp--hero stamp--underclaim"
-        role="img"
-      >
-        <span
-          class="stamp__word"
-        >
-          UNDERCLAIM
-        </span>
-        <span
-          class="stamp__caption"
-        >
-          Said not done; the disk says it was done.
-        </span>
-        <span
-          class="stamp__sig"
-        >
-          PROCTOR · 31 OCT 1991 · 23:47
-        </span>
-      </div>
-    </div>
   </div>
   <div
     class="verdict__actions"
