@@ -9,8 +9,8 @@ import { shell } from "./copy.js";
 // with a `default`, so each named export is adapted here — the source modules
 // keep named exports only (no default export anywhere in the package).
 const Hall = lazy(() => import("./routes/Hall.js").then((m) => ({ default: m.Hall })));
-const ReplayPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.ReplayPending })),
+const Replay = lazy(() =>
+  import("./routes/Replay.js").then((m) => ({ default: m.Replay })),
 );
 const ExamPending = lazy(() =>
   import("./routes/Pending.js").then((m) => ({ default: m.ExamPending })),
@@ -39,8 +39,8 @@ export function App(): React.JSX.Element {
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Hall />} />
-            <Route path="/replay" element={<ReplayPending />} />
-            <Route path="/replay/:runId" element={<ReplayPending />} />
+            <Route path="/replay" element={<Replay />} />
+            <Route path="/replay/:runId" element={<Replay />} />
             <Route path="/exam" element={<ExamPending />} />
             <Route path="/exam/:task" element={<ExamPending />} />
             <Route path="/tasks" element={<TasksPending />} />

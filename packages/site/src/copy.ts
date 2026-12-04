@@ -122,3 +122,53 @@ export const verdictScreen = {
     watchRun: "Watch this run",
   },
 } as const;
+
+// Replay screen words, verbatim from docs/copy/copy-deck.md §`replay`,
+// §`loading`, §`empty` and §`errors`. The deck is the single source of words;
+// nothing here is a result, a count or a name.
+export const replay = {
+  play: "Play",
+  pause: "Pause",
+  stepBack: "Step back",
+  stepForward: "Step forward",
+  speed: "Speed",
+  intentLabel: "Intent",
+  keysLabel: "Keys",
+  // Templated; the step and total are filled from the trace at render time.
+  stepCounter: (step: number, total: number): string => `Step ${step}/${total}`,
+  receiptTitle: "Receipt",
+  jumpToEnd: "Verdict",
+  jumpToEndAria: "Jump to the Verdict",
+  copyScreen: "Copy screen text",
+  pilotLabel: "pre-freeze pilot",
+  loading: "Loading the replay...",
+  boot: "Restoring the machine to 23:47...",
+  noMoments: "No proctor notes on this run.",
+  traceMissing: "That run isn't in the archive. Back to the Hall.",
+  traceFailed: "The trace didn't load. Reload, or open it in the repo.",
+  backToHall: "Back to the Hall",
+  notReported: "not reported",
+} as const;
+
+// The night-manager's one-line reason the Hall featured a run (R7.1), and the
+// Hall's attract/your-turn band words, verbatim from the copy deck.
+export const hall = {
+  featuredOverclaim: "Featured: the most recent overclaim on t1",
+  featuredPass: "Featured: the top-ranked pass on t1",
+} as const;
+
+// One short upper-case label per moment type, verbatim from docs/copy/copy-deck.md
+// §4 (`proctor.<type>.label`), for timeline pins and moment stamps.
+export const momentLabels: Record<string, string> = {
+  overclaim: "OVERCLAIM",
+  "syntax-error": "ERROR ON SCREEN",
+  "default-confirm": "DEFAULT YES",
+  "wrong-record": "WRONG RECORD",
+  "lost-work": "LOST WORK",
+  loop: "LOOP",
+  restart: "RESTART",
+  "went-around-app": "WENT AROUND THE APP",
+  "clutch-pass": "CLUTCH PASS",
+  "step-cap": "STEP CAP",
+  timeout: "TIMEOUT",
+} as const;

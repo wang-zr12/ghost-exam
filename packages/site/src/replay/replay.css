@@ -1,0 +1,312 @@
+/* Replay Theater layout (design system /replay/:runId). Desktop: a left stage
+ * (CRT at s = 1.5) and a 304px right rail. Under the CRT: the Subtitle, then the
+ * Timeline and Transport full width. Proctor red stays the one accent (the
+ * corner stamp and the missing-step marker). */
+
+/* The .btn classes live in verdict.css; the Replay shell uses them for the
+ * "Back to the Hall" link before the VerdictCard mounts. */
+@import url("../verdict/verdict.css");
+
+.replay {
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: var(--space-32, 32px) var(--space-16, 16px);
+}
+
+.replay__pilot {
+  display: inline-block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--proctor-hi);
+  border: 1px dashed var(--proctor);
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin-bottom: var(--space-16, 16px);
+}
+
+.replay__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: var(--space-24, 24px);
+  align-items: start;
+}
+
+.replay__stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16, 16px);
+  min-width: 0;
+}
+
+.replay__crt {
+  position: relative;
+}
+
+.replay__corner-stamp {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.replay__verdict {
+  min-width: 0;
+}
+
+.replay__verdict-actions {
+  margin-top: var(--space-16, 16px);
+}
+
+.replay__rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24, 24px);
+}
+
+.replay__run-head {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 8px);
+  padding: var(--space-16, 16px);
+}
+
+.replay__run-task {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+  margin: 0 0 4px;
+}
+.replay__run-agent {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bone);
+  margin: 0 0 4px;
+}
+.replay__run-meta {
+  font-size: 12px;
+  color: var(--bone-2);
+  margin: 0;
+}
+
+/* Subtitle + keys band. */
+.subtitle {
+  border-left: 3px solid transparent;
+  padding-left: var(--space-12, 12px);
+}
+.subtitle--moment {
+  border-left-color: var(--proctor);
+}
+.subtitle__line {
+  margin: 0;
+  display: flex;
+  gap: var(--space-12, 12px);
+  align-items: baseline;
+}
+.subtitle__keys {
+  margin: 4px 0 0;
+  display: flex;
+  gap: var(--space-12, 12px);
+  align-items: baseline;
+}
+.subtitle__label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--bone-3);
+  min-width: 56px;
+}
+.subtitle__text {
+  font-size: 18px;
+  color: var(--bone);
+}
+.subtitle__keycap {
+  font-size: 13px;
+  color: var(--bone-2);
+}
+
+/* Timeline. */
+.timeline {
+  width: 100%;
+}
+.timeline__track {
+  position: relative;
+  height: 28px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.timeline__fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--ink-3);
+  border-radius: 999px;
+}
+.timeline__playhead {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: calc(100% + 4px);
+  background: var(--bone);
+  transform: translateX(-1px);
+}
+.timeline__missing {
+  position: absolute;
+  top: -4px;
+  width: 0;
+  height: calc(100% + 8px);
+  border-left: 2px dashed var(--proctor);
+}
+.timeline__pin {
+  position: absolute;
+  top: -22px;
+  transform: translateX(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.timeline__pin-word {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--bone-3);
+  white-space: nowrap;
+}
+.timeline__pin:hover .timeline__pin-word,
+.timeline__pin:focus-visible .timeline__pin-word {
+  color: var(--proctor-hi);
+}
+
+/* Transport. */
+.transport {
+  display: flex;
+  gap: var(--space-8, 8px);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.transport__speed {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: var(--space-8, 8px);
+}
+.transport__speed-btn {
+  min-width: 40px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card, 8px);
+  background: none;
+  color: var(--bone-2);
+  cursor: pointer;
+}
+.transport__speed-btn.is-active {
+  color: var(--bone);
+  background: var(--ink-3);
+}
+.transport__verdict {
+  margin-left: auto;
+}
+
+/* Moment list (right rail). */
+.moment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.moment-list__empty {
+  color: var(--bone-3);
+  font-size: 14px;
+}
+.moment-list__item {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px var(--space-8, 8px);
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  padding: var(--space-8, 8px);
+  cursor: pointer;
+  color: var(--bone-2);
+}
+.moment-list__item.is-current {
+  background: var(--ink-3);
+  border-left-color: var(--proctor);
+}
+.moment-list__word {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+}
+.moment-list__step {
+  font-size: 12px;
+  color: var(--bone-3);
+  justify-self: end;
+}
+.moment-list__line {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--bone-2);
+}
+
+/* Receipt panel. */
+.receipt {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 8px);
+  padding: var(--space-16, 16px);
+}
+.receipt__title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--bone-3);
+  margin: 0 0 var(--space-12, 12px);
+}
+.receipt__fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space-12, 12px);
+}
+.receipt__field {
+  display: contents;
+}
+.receipt__label {
+  font-size: 13px;
+  color: var(--bone-3);
+}
+.receipt__value {
+  font-size: 13px;
+  color: var(--bone);
+  text-align: right;
+}
+
+/* The loading / missing / error shell. */
+.replay-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-64, 64px) var(--space-16, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24, 24px);
+  align-items: flex-start;
+}
+.replay-shell__status {
+  font-size: 18px;
+  color: var(--bone-2);
+}
+
+@media (max-width: 1199px) {
+  .replay__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
