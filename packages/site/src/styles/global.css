@@ -1,0 +1,104 @@
+/*
+ * Global reset and shell defaults. The shell is quiet and modern: near-black ink,
+ * bone text, IBM Plex Sans. Focus is a 2px --bone outline at 3px offset. Reduced
+ * motion disables non-essential animation and smooth scrolling.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--ink-0);
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: var(--fs-16);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Tabular figures everywhere numbers appear in mono. */
+.mono,
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible focus everywhere: a 2px bone outline at 3px offset. */
+:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 3px;
+}
+
+/* Skip link: off-screen until focused, then anchored top-left. */
+.skip-link {
+  position: absolute;
+  left: var(--space-8);
+  top: var(--space-8);
+  transform: translateY(-200%);
+  padding: var(--space-8) var(--space-16);
+  background: var(--ink-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  color: var(--bone);
+  z-index: 100;
+  transition: transform var(--motion-hover) var(--ease-standard);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Reduced motion: no stamp animation, no cursor blink, no power-on, no auto-play,
+ * no smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

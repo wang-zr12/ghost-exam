@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ghost Exam</title>
+    <!-- GitHub Pages serves this file for any unknown path. For a single-page app a
+         deep link such as /replay/:runId would otherwise 404 on reload. This forwards
+         the requested path to the SPA entry (index.html) as a `redirect` query param;
+         index.html restores it with history.replaceState before the Router mounts.
+         The site base is detected from BASE_PLACEHOLDER, which the build script in
+         vite.config replaces, falling back to inferring the first path segment so the
+         page also works when opened directly. -->
+    <script>
+      (function () {
+        var path = window.location.pathname;
+        var search = window.location.search;
+        var hash = window.location.hash;
+        // Base is everything up to and including the first path segment on a project
+        // Pages site (e.g. "/ghost-exam/"); "/" for a user/root site. If the path has
+        // no extra segment we are already at the base.
+        var segments = path.replace(/^\/+/, "").split("/");
+        var base = segments.length > 1 ? "/" + segments[0] + "/" : "/";
+        var rest = path.slice(base.length);
+        var target = base + "?redirect=/" + rest + search.replace(/^\?/, "&") + hash;
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

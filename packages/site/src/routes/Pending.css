@@ -1,0 +1,17 @@
+.pending {
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: var(--space-64);
+}
+
+.pending__title {
+  font-size: var(--fs-32);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 720px) {
+  .pending {
+    padding: var(--space-16);
+  }
+}
