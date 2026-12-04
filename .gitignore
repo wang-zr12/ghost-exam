@@ -44,3 +44,5 @@ Thumbs.db
 # Generated site data and TypeScript build output
 /packages/site/public/data/
 /packages/site/dist-node/
+/packages/site/public/machine/
+/packages/site/public/licenses/
