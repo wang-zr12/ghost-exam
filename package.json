@@ -10,12 +10,13 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "tsc --build && node packages/runner/scripts/copy-driver.mjs",
+    "build": "tsc --build && node packages/runner/scripts/copy-driver.mjs && npm run exam:prepare",
     "lint": "eslint \"packages/**/src/**/*.ts\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:slow": "vitest run --mode slow",
-    "exam:prove": "node --import tsx packages/exam/src/node/prove.ts"
+    "exam:prove": "node --import tsx packages/exam/src/node/prove.ts",
+    "exam:prepare": "node --import tsx scripts/prepare-snapshots.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
