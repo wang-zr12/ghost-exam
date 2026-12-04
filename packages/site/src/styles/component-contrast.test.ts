@@ -42,6 +42,19 @@ describe("R11.1 component text contrast meets WCAG AA", () => {
     expect(contrastRatio(token("--proctor"), token("--ink-2"))).toBeLessThan(4.5);
   });
 
+  it("the stamp caption/sig on paper use --proctor-deep (>= 4.5:1 on --paper)", () => {
+    // On the shift-report paper the small red caption/signature must switch to
+    // the paper-context red; --proctor-hi is only ~2.3:1 on --paper.
+    const block =
+      verdictCss.match(
+        /\.shift-report__stamp \.stamp__caption,\s*\.shift-report__stamp \.stamp__sig\s*\{([^}]*)\}/,
+      )?.[1] ?? "";
+    expect(block).toContain("var(--proctor-deep)");
+    expect(contrastRatio(token("--proctor-deep"), token("--paper"))).toBeGreaterThanOrEqual(4.5);
+    // --proctor-hi would fail on paper: the paper-context override is necessary.
+    expect(contrastRatio(token("--proctor-hi"), token("--paper"))).toBeLessThan(4.5);
+  });
+
   it("the primary button label clears 4.5:1 against its fill", () => {
     const block = verdictCss.match(/\.btn--primary\s*\{([^}]*)\}/)?.[1] ?? "";
     const bgToken = block.match(/background:\s*var\((--[a-z0-9-]+)\)/)?.[1];

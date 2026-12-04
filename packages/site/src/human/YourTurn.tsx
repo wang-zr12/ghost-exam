@@ -28,6 +28,9 @@ import { assembleHumanTrace } from "./trace/assembleHumanTrace.js";
 import { resolveBaselineLabel } from "./trace/baseline.js";
 import { downloadTrace } from "./trace/download.js";
 import { LocalReplay } from "./trace/LocalReplay.js";
+import { Scorecard } from "./score/Scorecard.js";
+import { scorecardRows, type ScorecardRow, type VisitorResult } from "./score/scorecard.js";
+import { loadScorecardIndex } from "./score/loadStats.js";
 import type { Trace } from "@ghost-exam/contracts";
 import "./yourturn.css";
 
@@ -59,6 +62,9 @@ interface VerdictResult {
   examVersion: string;
   maxActions: number | null;
   missingStep: number | null;
+  // The visitor's own local result for the scorecard (R11.1): read from the
+  // grade and the run state, never from the published dataset.
+  scorecard: VisitorResult & { taskId: string };
 }
 
 const CLOCK_TICK_MS = 500;
@@ -81,6 +87,10 @@ export function YourTurn(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>({ k: "loading" });
   const [manifest, setManifest] = useState<TaskManifestEntry[]>([]);
   const [elapsedMs, setElapsedMs] = useState(0);
+  // The computed scorecard rows for the verdict screen (R11.1-R11.5). Null until
+  // the published stats load; absent/failed load falls back to the visitor-only
+  // row so a human still sees their own result.
+  const [scoreRows, setScoreRows] = useState<ScorecardRow[] | null>(null);
 
   // Run state, held in refs so it survives re-renders without re-triggering.
   const steps = useRef<RecordedBurst[]>([]);
@@ -211,6 +221,44 @@ export function YourTurn(): React.JSX.Element {
     if (reached !== null) setPhase({ k: "submitting", entry: e, forced: true });
   }, [elapsedMs, phase]);
 
+  // Load the published candidate stats once a verdict exists and compute the
+  // scorecard rows (R11.2, R11.3). The visitor's own row always renders; the
+  // candidate rows come from the committed index, and a failed load leaves the
+  // visitor-only row rather than a fabricated one.
+  useEffect(() => {
+    if (phase.k !== "verdict") {
+      setScoreRows(null);
+      return;
+    }
+    const visitor: VisitorResult = {
+      label: phase.result.scorecard.label,
+      checksPassed: phase.result.scorecard.checksPassed,
+      checksTotal: phase.result.scorecard.checksTotal,
+      score: phase.result.scorecard.score,
+      seconds: phase.result.scorecard.seconds,
+      steps: phase.result.scorecard.steps,
+    };
+    const taskId = phase.result.scorecard.taskId;
+    let cancelled = false;
+    // Start with the visitor-only row so the scorecard always shows the human.
+    setScoreRows([
+      ...scorecardRows({ candidates: [], stats: [] }, taskId, visitor),
+    ]);
+    void (async () => {
+      try {
+        const index = await loadScorecardIndex(base);
+        if (cancelled) return;
+        setScoreRows(scorecardRows(index, taskId, visitor));
+      } catch {
+        // Keep the visitor-only row; never invent a candidate number.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase.k]);
+
   const handIn = useCallback(() => {
     if (phase.k === "playing") setPhase({ k: "submitting", entry: phase.entry, forced: false });
   }, [phase]);
@@ -278,6 +326,15 @@ export function YourTurn(): React.JSX.Element {
             examVersion: entry.examVersion,
             maxActions: entry.limits.maxActions,
             missingStep,
+            scorecard: {
+              taskId: entry.id,
+              label: model.who.candidateLabel,
+              checksPassed: result.checks.filter((c) => c.pass).length,
+              checksTotal: result.checks.length,
+              score: result.score,
+              seconds: seconds > 0 ? seconds : null,
+              steps: steps.current.length,
+            },
           },
         });
       } catch (err) {
@@ -358,6 +415,7 @@ export function YourTurn(): React.JSX.Element {
     return (
       <section className="yourturn yourturn--verdict">
         <VerdictCard model={phase.model} />
+        {scoreRows && <Scorecard rows={scoreRows} taskTitle={r.taskTitle} />}
         <div className="yourturn__after">
           <button
             type="button"

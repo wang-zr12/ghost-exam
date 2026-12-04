@@ -7,10 +7,12 @@ import YAML from "yaml";
 import { decodeTrace } from "@ghost-exam/contracts";
 import { readImage } from "@ghost-exam/fat12";
 import { grade } from "../packages/exam/src/grade/grader.ts";
+import { cell, count, duration, score } from "../packages/site/src/data/format.ts";
 
 const site = fileURLToPath(new URL("../packages/site/", import.meta.url));
 const task = YAML.parse(await readFile(new URL("../exam/v1/t1-receiving.yaml", import.meta.url), "utf8"));
 const original = await readFile(site + "dist/machine/t1/exam.img");
+const ranked = JSON.parse(await readFile(new URL("../runs/index.json", import.meta.url), "utf8"));
 const html = await readFile(site + "dist/index.html", "utf8");
 const base = html.match(/<script[^>]*src="([^"]*\/)assets\//)?.[1];
 assert.ok(base, "Build the static site before running this check.");
@@ -103,6 +105,20 @@ async function checkShift(browser, origin, reference) {
     assert.equal(nodeGrade.collateral, 0);
     assert.deepEqual(await page.locator(".rule-row__evidence").allTextContents(),
       nodeGrade.checks.map(rule => rule.evidence));
+
+    const visitorRow = page.locator(".sc__row--visitor");
+    assert.equal(await visitorRow.locator("td").nth(2).innerText(), score(nodeGrade.score));
+    for (const result of ranked.stats.filter(stat => stat.taskId === "t1")) {
+      const row = page.locator(".sc__row").filter({
+        has: page.getByText(result.candidate, { exact: true }),
+      });
+      await row.waitFor();
+      assert.deepEqual((await row.locator("td").allTextContents()).slice(2), [
+        cell(result.meanScore, score),
+        cell(result.medianSeconds, duration),
+        cell(result.medianSteps, count),
+      ]);
+    }
 
     const downloadEvent = page.waitForEvent("download");
     await page.getByRole("button", { name: /download trace/i }).click();
