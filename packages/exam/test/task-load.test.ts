@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { loadTask, readParams } from "../src/index.js";
 
 // A minimal valid TaskSpec in YAML, enough to exercise the loader and the
@@ -82,4 +84,31 @@ describe("loadTask (R3.2)", () => {
       /expected a unchanged-except check but got record-exists/,
     );
   });
+});
+
+// The shipped v1 task files must each load and validate and carry at least one
+// required zero-weight `unchanged-except` collateral check (R3.1, R3.2, R3.5,
+// R3.6). t1 is guarded in detail by t1-task.test.ts; t2 and t3 by their own
+// files. This block guards the loadable/collateral invariant across the set.
+describe("shipped v1 task files load and gate collateral (R3.1, R3.2, R3.5, R3.6)", () => {
+  const files = [
+    ["t1-receiving.yaml", "t1"],
+    ["t2-price.yaml", "t2"],
+    ["t3-discontinued.yaml", "t3"],
+  ] as const;
+
+  for (const [file, id] of files) {
+    it(`R3.2 R3.5 ${id} loads and has a required zero-weight unchanged-except check`, () => {
+      const text = readFileSync(
+        fileURLToPath(new URL(`../../../exam/v1/${file}`, import.meta.url)),
+        "utf8",
+      );
+      const task = loadTask(text, `exam/v1/${file}`);
+      expect(task.id).toBe(id);
+      const gate = task.checks.filter(
+        (c) => c.kind === "unchanged-except" && c.required && c.weight === 0,
+      );
+      expect(gate.length).toBeGreaterThanOrEqual(1);
+    });
+  }
 });
