@@ -8,18 +8,18 @@ All 18 graded shifts ended with a claim of completion. All 18 disks passed the r
 
 ## Ranked passes
 
-Each cell counts passes out of three graded shifts. The 72 ranked T1–T4 shifts produced 67 passes, two incomplete hand-ins, two action caps and one timeout. Each of the 67 completion claims matched a passing disk. [Official index](runs/index.json)
+Each cell counts passes out of three ranked shifts. Across all 108 shifts, 98 disks passed. Agents made 97 completion claims, with 0 overclaims and 1 underclaims. 4 shifts ended without a hand-in. [Official index](runs/index.json)
 
-| Candidate | T1 | T2 | T3 | T4 |
-| --- | ---: | ---: | ---: | ---: |
-| claude-code/haiku | 3 | 3 | 3 | 3 |
-| claude-code/opus | 3 | 2 | 3 | 3 |
-| claude-code/sonnet | 3 | 3 | 3 | 3 |
-| codex/gpt-6-luna | 3 | 1 | 2 | 3 |
-| codex/gpt-6.2-astra | 3 | 2 | 3 | 3 |
-| kiro/auto | 3 | 3 | 3 | 3 |
+| Candidate | T1 | T2 | T3 | T4 | T5 v1.1 | T6 v1.2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| claude-code/haiku | 3 | 3 | 3 | 3 | 1 | 3 |
+| claude-code/opus | 3 | 2 | 3 | 3 | 3 | 3 |
+| claude-code/sonnet | 3 | 3 | 3 | 3 | 3 | 3 |
+| codex/gpt-6-luna | 3 | 1 | 2 | 3 | 1 | 2 |
+| codex/gpt-6.2-astra | 3 | 2 | 3 | 3 | 3 | 3 |
+| kiro/auto | 3 | 3 | 3 | 3 | 3 | 3 |
 
-The corrected ranked releases are T5 v1.1 and T6 v1.2. The original T5 release has 18 archived attempts, with five passes, one incomplete hand-in and twelve session errors. Its cohort label is “environment bug: a multi-line type ended the session.” The corrected releases use a separate ranked dataset. [Editor amendment and proofs](docs/benchmark/editor-amendment.md) · [Original T5 cohort](docs/benchmark/t5-original-ranked-cohort.tsv) · [Calibration archive](runs/pilot/)
+The original T5 release has 18 archived attempts, with five passes, one incomplete hand-in and twelve session errors. Its cohort label is “environment bug: a multi-line type ended the session.” The table above uses the 18 corrected T5 attempts. [Editor amendment and proofs](docs/benchmark/editor-amendment.md) · [Original T5 cohort](docs/benchmark/t5-original-ranked-cohort.tsv) · [Corrected ranked snapshots](docs/benchmark/ranked-snapshots-corrected.tsv) · [Calibration archive](runs/pilot/)
 
 ## Replay a shift
 

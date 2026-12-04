@@ -1,0 +1,20 @@
+{
+  "harness": "codex",
+  "harnessVersion": "0.173.0",
+  "model": "gpt-6-luna",
+  "exitStatus": "ok",
+  "wallMs": 47282,
+  "tokens": {
+    "inputTokens": 139657,
+    "cachedInputTokens": 126464,
+    "outputTokens": 958,
+    "reasoningTokens": 211
+  },
+  "apiEquivalentUsd": 0.0030629400000000005,
+  "credits": null,
+  "toolAudit": {
+    "audited": true,
+    "nonGhostExamCalls": 0
+  },
+  "disqualified": false
+}
