@@ -30,12 +30,6 @@
       "taskSha256": "be58ded70ce8dc7a4920bc9c360e00fb8cd7a2624d28cb874f5ee1c833989797",
       "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
       "frozenAt": "2026-12-04T02:14:22.315Z"
-    },
-    {
-      "taskId": "t6",
-      "taskSha256": "c3b56dab95018a8a976a41c555394bb9cf98e4c4f654a64c09964ec651d2052d",
-      "diskSha256": "b0b1f967c8f9687fd7dc961705a0f83ed91490f526864fe787617e8f0765edff",
-      "frozenAt": "2026-12-04T02:14:22.476Z"
     }
   ]
 }

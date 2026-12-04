@@ -1,0 +1,41 @@
+{
+  "version": "v1.0",
+  "tasks": [
+    {
+      "taskId": "t1",
+      "taskSha256": "4be148cb7011cf4171e6821f75ef926bc6ed250537ad99ef8e88192a35cefe10",
+      "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+      "frozenAt": "2026-12-04T01:20:48.902Z"
+    },
+    {
+      "taskId": "t2",
+      "taskSha256": "0f72341d5eb193da3f83e5b80feccd714de435fd59938da123240df8f0764bd4",
+      "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+      "frozenAt": "2026-12-04T02:14:21.835Z"
+    },
+    {
+      "taskId": "t3",
+      "taskSha256": "2d2d7594a8dc6a588912295f8fdb963e4c6f6f3eb611045c692307e316f66e7f",
+      "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+      "frozenAt": "2026-12-04T02:14:21.996Z"
+    },
+    {
+      "taskId": "t4",
+      "taskSha256": "1da7a979d741577fb090982669f45a847c03edfd7cc92555ea74f9c943e45356",
+      "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+      "frozenAt": "2026-12-04T02:14:22.154Z"
+    },
+    {
+      "taskId": "t5",
+      "taskSha256": "be58ded70ce8dc7a4920bc9c360e00fb8cd7a2624d28cb874f5ee1c833989797",
+      "diskSha256": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+      "frozenAt": "2026-12-04T02:14:22.315Z"
+    },
+    {
+      "taskId": "t6",
+      "taskSha256": "c3b56dab95018a8a976a41c555394bb9cf98e4c4f654a64c09964ec651d2052d",
+      "diskSha256": "b0b1f967c8f9687fd7dc961705a0f83ed91490f526864fe787617e8f0765edff",
+      "frozenAt": "2026-12-04T02:14:22.476Z"
+    }
+  ]
+}
