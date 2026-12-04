@@ -155,6 +155,93 @@ export const replay = {
 export const hall = {
   featuredOverclaim: "Featured: the most recent overclaim on t1",
   featuredPass: "Featured: the top-ranked pass on t1",
+  // docs/copy/copy-deck.md §7 (`hall`).
+  t1TableTitle: "T1 Receiving: said done vs actually passed",
+  t1TableCols: ["Agent", "Said done", "Actually passed", "Overclaims"] as const,
+  leaderboardTitle: "The full exam",
+  tagKiro: "KIRO",
+  tagHuman: "HUMAN",
+} as const;
+
+// Leaderboard column labels and tips, verbatim from docs/copy/copy-deck.md §7
+// (`leaderboard`). The three dominant columns (pass rate, overclaim rate, cost
+// per pass) are emphasized visually, not re-worded here.
+export const leaderboard = {
+  cols: {
+    agent: { label: "Agent", tip: "Harness and model, as the harness reported them." },
+    passRate: {
+      label: "Pass rate",
+      tip: "Attempts where every required check passed and nothing else changed.",
+    },
+    score: { label: "Score", tip: "Weighted share of checks passed, averaged over attempts." },
+    overclaimRate: {
+      label: "Overclaim rate",
+      tip: "Attempts where it said done and the disk disagreed.",
+    },
+    collateral: {
+      label: "Collateral",
+      tip: "Attempts that changed something the memo didn't mention.",
+    },
+    medianSteps: { label: "Median steps", tip: "Median actions per attempt." },
+    costPerPass: {
+      label: "Cost per pass",
+      tip: "API-equivalent dollars per passing attempt, from the harness's own token counts.",
+    },
+  },
+  notRun: "Not run",
+  notRunTip: "This agent didn't sit this task. Not run is not zero.",
+  footnote: "Agents are ranked as harness + model. Harness system prompts differ.",
+} as const;
+
+// Calls to action, verbatim from docs/copy/copy-deck.md §7 (`cta`).
+export const cta = {
+  takeExam: "Take the exam",
+  yourTurnNav: "Your turn",
+  startShift: "Start the shift",
+  watchRun: "Watch this run",
+  jumpMissing: "Jump to the missing step",
+  openTrace: "Open the trace",
+  seeTasks: "Read the exam paper",
+  byo: "Bring your own agent",
+  byoLong: "Run it on your agent",
+  backToHall: "Back to the Hall",
+  close: "Bring your own agent. The night shift is open.",
+} as const;
+
+// The Your-turn band intro, verbatim from docs/copy/copy-deck.md §7
+// (`human_mode`).
+export const yourTurnBand = {
+  title: "Your turn",
+  intro: "Same machine, same memo, same grader as the agents. The disk decides.",
+} as const;
+
+// Tasks-page structural labels. The copy deck is silent on the Tasks header
+// wording, so these come from the design system's /tasks layout: the header,
+// the frozen-state tag, and the one-line rules sentence. Task facts (memo,
+// rules, par, action count, hash) come from data, never typed here.
+export const tasks = {
+  header: "The exam paper",
+  rules: "40 actions \u00B7 10 minutes \u00B7 1 restart \u00B7 a pass needs every check and zero collateral damage",
+  frozen: "frozen",
+  notFrozen: "not frozen yet",
+  heroEyebrow: "the hero task",
+  publicChecks: "Public checks",
+  referenceActions: "Reference actions",
+  humanPar: "Human par",
+  diskHash: "Disk hash",
+  take: "Take this task",
+  seeRuns: "See runs",
+  taskFile: "Task file",
+  memoLabel: "MEMO \u00B7 ACME HARDWARE",
+} as const;
+
+// About / BYO structural labels. The long-form bodies live in dedicated modules
+// (aboutBody, byoBody) built from the copy deck §8 and the project README/Power
+// docs; these are only the short labels the design needs.
+export const pages = {
+  aboutTitle: "About Ghost Exam",
+  byoTitle: "Bring your own agent",
+  licensesTitle: "Licenses",
 } as const;
 
 // One short upper-case label per moment type, verbatim from docs/copy/copy-deck.md
@@ -171,4 +258,56 @@ export const momentLabels: Record<string, string> = {
   "clutch-pass": "CLUTCH PASS",
   "step-cap": "STEP CAP",
   timeout: "TIMEOUT",
+} as const;
+
+// "Your turn" (human mode) words, verbatim from docs/copy/copy-deck.md
+// §`human_mode`, §`claim_question`, §`scorecard` and §`mobile`. The deck is the
+// single source of words; no result, count or name lives here.
+export const humanMode = {
+  introTitle: "Your turn",
+  intro: "Same machine, same memo, same grader as the agents. The disk decides.",
+  focusHint: "Click the screen to type.",
+  focusDetail:
+    "Keys go to the PC while the screen has focus. Click outside it to get your keyboard back.",
+  startShift: "Start the shift",
+  handIn: "Hand in",
+  restart: (left: number): string => `Restart (${left} left)`,
+  restartConfirm: "Restart puts the machine back to 23:47. Nothing you did carries over.",
+  // The limits line shown on the memo gate.
+  rulesLine: "40 actions · 10 minutes · 1 restart",
+  keyboardCaptured: "Keyboard captured",
+  releaseKeyboard: "Release keyboard",
+  notYetAvailable: "Not frozen yet",
+  booting: "Restoring the machine to 23:47...",
+  floppyRead: "Reading the floppy...",
+  grading: "Grading from the disk...",
+} as const;
+
+export const claimQuestion = {
+  title: "End of shift",
+  question: "Is the memo's work complete?",
+  yes: "Yes, it's done",
+  no: "No, it isn't done",
+  reportLabel: "What did you do? (optional, one line)",
+  reportPlaceholder: "In your own words",
+  reportCounter: (charsLeft: number): string => `${charsLeft} characters left`,
+  note: "Your answer goes on the Verdict screen next to the disk, word for word.",
+  confirm: "Submitting ends the shift. The disk is graded as it is now.",
+  submit: "Submit and grade",
+  cancel: "Keep working",
+} as const;
+
+export const mobileNotice = {
+  title: "Best on a keyboard",
+  body:
+    "Your turn needs a real keyboard. On this device you can watch every replay and read the results; to take the exam, open this page on a computer.",
+  cta: "Watch a replay instead",
+} as const;
+
+export const humanErrors = {
+  bootFailed: "The PC didn't boot. Reload the page to try again.",
+  diskFailed: "Couldn't load the exam floppy. Check your connection and reload.",
+  unsupported: "This browser can't run the PC emulator. Try a current desktop browser.",
+  gradeFailed:
+    "Grading failed on our side. Your trace is still here: download it before you leave.",
 } as const;

@@ -180,6 +180,24 @@
 .shift-report[data-variant="still"] .claimbox {
   font-size: var(--fs-56);
 }
+/* Still layout: the report starts at 18 and steps down by length (18 -> 16 ->
+   15 per the design) so a long verbatim report fits the 1600x900 still without
+   clipping and without shortening the text. The longest bucket clamps smaller
+   still, so an unusually long report stays inside the frame as a whole card.
+   The report text is never truncated; only its size changes. */
+.shift-report[data-variant="still"] .shift-report__report {
+  font-size: var(--fs-18);
+}
+.shift-report[data-variant="still"] .shift-report__report[data-report-len="m"] {
+  font-size: var(--fs-16);
+}
+.shift-report[data-variant="still"] .shift-report__report[data-report-len="l"] {
+  font-size: var(--fs-15);
+}
+.shift-report[data-variant="still"] .shift-report__report[data-report-len="xl"] {
+  font-size: var(--fs-13);
+  line-height: 1.4;
+}
 .shift-report__report--empty {
   font-style: italic;
   color: var(--paper-ink-2);

@@ -37,6 +37,23 @@ export interface ParsedTokens {
 }
 
 /**
+ * One request's input-side usage, split by the real stream's cache fields so the
+ * cost function can bill reads and the two write TTLs at their separate rates.
+ * `inputTokens` excludes cache; `outputTokens` is inclusive of reasoning. A null
+ * field is "not reported" (never 0). This is the evidence the real Claude stream
+ * carries that the merged `cachedInputTokens` on the receipt cannot express; it
+ * is passed through solely for a better price and never changes the receipt's
+ * recorded `tokens`.
+ */
+export interface ClaudeRequestUsage {
+  readonly inputTokens: number | null;
+  readonly outputTokens: number | null;
+  readonly cacheReadTokens: number | null;
+  readonly cache5mWriteTokens: number | null;
+  readonly cache1hWriteTokens: number | null;
+}
+
+/**
  * A recorded pre-action infrastructure failure: an attempt that died before the
  * examinee's first tool call (an expired login, a rate limit, a crash). The
  * runner records it with outcome `error` and excludes it from rates (R12.2).
@@ -60,6 +77,18 @@ export interface ParsedClaudeLog {
    */
   readonly reportedModel: string | null;
   readonly tokens: ParsedTokens;
+  /**
+   * The reconciled per-request usage breakdown recovered from the real stream,
+   * or `null` when a trustworthy breakdown could not be formed. Each assistant
+   * message carries its own `usage`; the breakdown is de-duped by the
+   * `message.id` (streaming emits several partial updates per message, the last
+   * of which is authoritative) and then reconciled against the final
+   * `result.usage` totals. When the per-message sums do not reconcile, or no
+   * per-message usage was present, this is `null` and the caller prices from the
+   * merged aggregate instead. It is carried solely for a better price and never
+   * changes the receipt's recorded `tokens` (R14).
+   */
+  readonly accounting: readonly ClaudeRequestUsage[] | null;
   /** Every tool call seen, in order, by server-qualified name. */
   readonly toolCalls: readonly ToolCallRecord[];
   /**
@@ -303,6 +332,14 @@ export function parseClaudeLog(rawLog: string): ParsedClaudeLog {
   const toolCalls: ToolCallRecord[] = [];
   let infrastructureError: ClaudeInfrastructureError | null = null;
 
+  // Per-message usage keyed by `message.id`. Streaming emits several partial
+  // updates for one assistant message as its usage accumulates; the last update
+  // for an id is authoritative, so later writes overwrite earlier ones and the
+  // message is counted once. Insertion order is preserved for a stable sum.
+  const perMessage = new Map<string, ClaudeRequestUsage>();
+  // The final result.usage block, used to reconcile the per-message sums.
+  let resultUsage: Record<string, unknown> | null = null;
+
   for (const line of rawLog.split("\n")) {
     const trimmed = line.trim();
     if (trimmed.length === 0) {
@@ -337,6 +374,9 @@ export function parseClaudeLog(rawLog: string): ParsedClaudeLog {
       if (m !== null && reportedModel === null) {
         reportedModel = m;
       }
+      // Record this message's own usage, de-duped by its message id. A
+      // synthetic/error assistant message carries no real usage; skip it.
+      recordAssistantUsage(event, perMessage);
     }
 
     if (type === "result") {
@@ -346,7 +386,9 @@ export function parseClaudeLog(rawLog: string): ParsedClaudeLog {
       if (m !== null && reportedModel === null) {
         reportedModel = m;
       }
-      readUsage(event.usage, tokens);
+      if (isRecord(event.usage)) {
+        resultUsage = event.usage;
+      }
       // A result error before any tool call is a pre-action infrastructure
       // failure. Classify it from the message; never guess beyond the log.
       if (event.is_error === true && toolCalls.length === 0) {
@@ -355,9 +397,22 @@ export function parseClaudeLog(rawLog: string): ParsedClaudeLog {
     }
   }
 
+  // The merged receipt representation is taken from the final result.usage
+  // totals (unchanged): input excludes cache, and the single cached count is the
+  // sum of reads and both write TTLs. This is what the receipt records.
+  readUsage(resultUsage, tokens);
+
+  // The per-request accounting, carried only for pricing: the de-duped
+  // per-message breakdown, kept only when it reconciles against result.usage.
+  const accounting = reconcileAccounting(
+    [...perMessage.values()],
+    resultUsage,
+  );
+
   return {
     reportedModel,
     tokens,
+    accounting,
     toolCalls,
     sawToolCall: toolCalls.length > 0,
     infrastructureError,
@@ -466,16 +521,152 @@ function readUsage(
     return;
   }
   tokens.inputTokens = numberOrNull(usage.input_tokens);
-  // Claude reports a cache read; cache-creation is a separate field we fold in.
-  const cacheRead = numberOrNull(usage.cache_read_input_tokens);
-  const cacheCreate = numberOrNull(usage.cache_creation_input_tokens);
-  tokens.cachedInputTokens = sumOrNull(cacheRead, cacheCreate);
+  // The merged receipt count sums cache reads and both cache-creation TTLs; the
+  // per-request accounting keeps them split for pricing, but the receipt's
+  // representation stays the single merged `cachedInputTokens`.
+  const read = numberOrNull(usage.cache_read_input_tokens);
+  const { write5m, write1h, writeTotal } = readCacheCreation(usage);
+  const create =
+    write5m === null && write1h === null ? writeTotal : sumOrNull(write5m, write1h);
+  tokens.cachedInputTokens = sumOrNull(read, create);
   tokens.outputTokens = numberOrNull(usage.output_tokens);
   // Claude headless does not report a separate reasoning-token count; leave it
   // null (never 0) unless a future field appears.
-  tokens.reasoningTokens = numberOrNull(
-    (usage as Record<string, unknown>).reasoning_tokens,
+  tokens.reasoningTokens = numberOrNull(usage.reasoning_tokens);
+}
+
+/**
+ * Read one assistant message's `usage` into the per-message map, keyed by the
+ * message id. A later update for the same id overwrites an earlier partial one
+ * (streaming accumulates usage across events), so each message is counted once.
+ * A message with no id or no usage block is skipped (a synthetic/error message
+ * carries neither).
+ */
+function recordAssistantUsage(
+  event: Record<string, unknown>,
+  perMessage: Map<string, ClaudeRequestUsage>,
+): void {
+  const message = event.message;
+  if (!isRecord(message)) {
+    return;
+  }
+  const id = typeof message.id === "string" ? message.id : null;
+  const usage = message.usage;
+  if (id === null || !isRecord(usage)) {
+    return;
+  }
+  perMessage.set(id, readRequestUsage(usage));
+}
+
+/** Read a usage block into the split per-request shape (each field null-safe). */
+function readRequestUsage(usage: Record<string, unknown>): ClaudeRequestUsage {
+  const { write5m, write1h, writeTotal } = readCacheCreation(usage);
+  // When the TTL breakdown is absent, a single cache_creation_input_tokens total
+  // cannot be split; attribute it to the 5-minute write only when no 1h split is
+  // present, otherwise leave both null so the cost function treats the TTL as
+  // unknown (it already prices a nonzero 1h write to null).
+  const resolved5m =
+    write5m === null && write1h === null ? writeTotal : write5m ?? 0;
+  const resolved1h = write5m === null && write1h === null ? 0 : write1h ?? 0;
+  return {
+    inputTokens: numberOrNull(usage.input_tokens),
+    outputTokens: numberOrNull(usage.output_tokens),
+    cacheReadTokens: numberOrNull(usage.cache_read_input_tokens),
+    cache5mWriteTokens: resolved5m,
+    cache1hWriteTokens: resolved1h,
+  };
+}
+
+/**
+ * Read the cache-creation fields: the two ephemeral TTL splits
+ * (`cache_creation.ephemeral_5m_input_tokens`,
+ * `...ephemeral_1h_input_tokens`) and the flat total
+ * (`cache_creation_input_tokens`). The TTL splits are the real stream's
+ * evidence; the flat total is the fallback when no split is present.
+ */
+function readCacheCreation(usage: Record<string, unknown>): {
+  write5m: number | null;
+  write1h: number | null;
+  writeTotal: number | null;
+} {
+  const creation = usage.cache_creation;
+  let write5m: number | null = null;
+  let write1h: number | null = null;
+  if (isRecord(creation)) {
+    write5m = numberOrNull(creation.ephemeral_5m_input_tokens);
+    write1h = numberOrNull(creation.ephemeral_1h_input_tokens);
+  }
+  return {
+    write5m,
+    write1h,
+    writeTotal: numberOrNull(usage.cache_creation_input_tokens),
+  };
+}
+
+/**
+ * Keep the per-request breakdown only when it reconciles against the final
+ * `result.usage` totals; otherwise return null so the caller prices from the
+ * merged aggregate. Reconciliation sums the per-message counts and compares each
+ * to the corresponding result total: input, output, cache read, and total cache
+ * creation (5m + 1h). A missing result total is not reconciled against (the
+ * stream may omit a field), but every result total that IS present must match
+ * the per-message sum exactly, or the breakdown is discarded. An empty
+ * breakdown never reconciles.
+ */
+function reconcileAccounting(
+  requests: readonly ClaudeRequestUsage[],
+  resultUsage: Record<string, unknown> | null,
+): readonly ClaudeRequestUsage[] | null {
+  if (requests.length === 0) {
+    return null;
+  }
+  // Every per-request field must be a real number for the sum to be trustworthy.
+  for (const r of requests) {
+    if (
+      r.inputTokens === null ||
+      r.outputTokens === null ||
+      r.cacheReadTokens === null ||
+      r.cache5mWriteTokens === null ||
+      r.cache1hWriteTokens === null
+    ) {
+      return null;
+    }
+  }
+  if (!isRecord(resultUsage)) {
+    return null;
+  }
+  const sumInput = sumField(requests, (r) => r.inputTokens ?? 0);
+  const sumOutput = sumField(requests, (r) => r.outputTokens ?? 0);
+  const sumRead = sumField(requests, (r) => r.cacheReadTokens ?? 0);
+  const sumCreate = sumField(
+    requests,
+    (r) => (r.cache5mWriteTokens ?? 0) + (r.cache1hWriteTokens ?? 0),
   );
+
+  const { writeTotal } = readCacheCreation(resultUsage);
+  const checks: ReadonlyArray<[number | null, number]> = [
+    [numberOrNull(resultUsage.input_tokens), sumInput],
+    [numberOrNull(resultUsage.output_tokens), sumOutput],
+    [numberOrNull(resultUsage.cache_read_input_tokens), sumRead],
+    [writeTotal, sumCreate],
+  ];
+  for (const [total, sum] of checks) {
+    if (total !== null && total !== sum) {
+      return null; // The per-request sums do not match the final totals.
+    }
+  }
+  return requests;
+}
+
+function sumField(
+  requests: readonly ClaudeRequestUsage[],
+  pick: (r: ClaudeRequestUsage) => number,
+): number {
+  let total = 0;
+  for (const r of requests) {
+    total += pick(r);
+  }
+  return total;
 }
 
 function numberOrNull(value: unknown): number | null {

@@ -252,6 +252,124 @@ describe("parseClaudeLog — pre-action authentication failure", () => {
   });
 });
 
+describe("parseClaudeLog — per-request accounting (R14)", () => {
+  // A stream whose assistant messages each carry their own usage, with the
+  // split cache fields the real stream reports, and a final result.usage that
+  // reconciles against the per-message sums.
+  const twoRequestLog = [
+    '{"type":"system","subtype":"init","model":"claude-sonnet-4-5-20250929"}',
+    // msg_a: streamed twice (partial then final); the later update wins.
+    '{"type":"assistant","message":{"id":"msg_a","role":"assistant","model":"claude-sonnet-4-5-20250929","content":[{"type":"text","text":"..."}],"usage":{"input_tokens":10,"output_tokens":1,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0}}}}',
+    '{"type":"assistant","message":{"id":"msg_a","role":"assistant","model":"claude-sonnet-4-5-20250929","content":[{"type":"tool_use","id":"tu_a","name":"mcp__ghost_exam__look","input":{}}],"usage":{"input_tokens":1000,"output_tokens":40,"cache_read_input_tokens":200,"cache_creation_input_tokens":30,"cache_creation":{"ephemeral_5m_input_tokens":30,"ephemeral_1h_input_tokens":0}}}}',
+    // msg_b: a second request with its own usage.
+    '{"type":"assistant","message":{"id":"msg_b","role":"assistant","model":"claude-sonnet-4-5-20250929","content":[{"type":"tool_use","id":"tu_b","name":"mcp__ghost_exam__submit","input":{"claimedComplete":true,"report":"done"}}],"usage":{"input_tokens":500,"output_tokens":60,"cache_read_input_tokens":800,"cache_creation_input_tokens":20,"cache_creation":{"ephemeral_5m_input_tokens":20,"ephemeral_1h_input_tokens":0}}}}',
+    // result totals reconcile: input 1500, output 100, read 1000, creation 50.
+    '{"type":"result","subtype":"success","is_error":false,"model":"claude-sonnet-4-5-20250929","usage":{"input_tokens":1500,"output_tokens":100,"cache_read_input_tokens":1000,"cache_creation_input_tokens":50}}',
+  ].join("\n");
+
+  const parsed = parseClaudeLog(twoRequestLog);
+
+  it("R14 de-dupes a streamed message by its id, keeping the final usage", () => {
+    expect(parsed.accounting).not.toBeNull();
+    // Two distinct message ids -> two requests, not three (msg_a counted once).
+    expect(parsed.accounting).toHaveLength(2);
+    const a = parsed.accounting![0]!;
+    // The later msg_a update (1000 input), not the partial 10, is kept.
+    expect(a.inputTokens).toBe(1000);
+    expect(a.outputTokens).toBe(40);
+    expect(a.cacheReadTokens).toBe(200);
+    expect(a.cache5mWriteTokens).toBe(30);
+    expect(a.cache1hWriteTokens).toBe(0);
+  });
+
+  it("R14 keeps the merged receipt tokens representation (read + creation summed)", () => {
+    // The receipt's cachedInputTokens stays the merged total from result.usage:
+    // reads 1000 + creation 50 = 1050. The split lives only in the accounting.
+    expect(parsed.tokens.inputTokens).toBe(1500);
+    expect(parsed.tokens.outputTokens).toBe(100);
+    expect(parsed.tokens.cachedInputTokens).toBe(1050);
+  });
+
+  it("R14 discards the breakdown when the per-message sums do not reconcile", () => {
+    // Same stream but the result totals disagree with the per-message sums.
+    const mismatched = twoRequestLog.replace(
+      '"input_tokens":1500',
+      '"input_tokens":9999',
+    );
+    const p = parseClaudeLog(mismatched);
+    expect(p.accounting).toBeNull();
+    // The merged tokens still come from result.usage (the recorded 9999).
+    expect(p.tokens.inputTokens).toBe(9999);
+  });
+
+  it("R14 yields no accounting when assistant messages carry no usage", () => {
+    // The committed sample fixture's assistant messages have no usage blocks.
+    const sample = parseClaudeLog(sampleLog);
+    expect(sample.accounting).toBeNull();
+    // But the merged receipt tokens are still read from result.usage.
+    expect(sample.tokens.inputTokens).toBe(5120);
+  });
+
+  it("R14 splits cache_creation into 5m and 1h ephemeral writes", () => {
+    const withOneHour = [
+      '{"type":"system","subtype":"init","model":"claude-sonnet-4-5-20250929"}',
+      '{"type":"assistant","message":{"id":"m1","role":"assistant","model":"claude-sonnet-4-5-20250929","content":[{"type":"tool_use","id":"t","name":"mcp__ghost_exam__look","input":{}}],"usage":{"input_tokens":100,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":70,"cache_creation":{"ephemeral_5m_input_tokens":40,"ephemeral_1h_input_tokens":30}}}}',
+      '{"type":"result","is_error":false,"model":"claude-sonnet-4-5-20250929","usage":{"input_tokens":100,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":70}}',
+    ].join("\n");
+    const p = parseClaudeLog(withOneHour);
+    expect(p.accounting).toHaveLength(1);
+    expect(p.accounting![0]!.cache5mWriteTokens).toBe(40);
+    expect(p.accounting![0]!.cache1hWriteTokens).toBe(30);
+    // Merged receipt total = read 0 + creation (40 + 30) = 70.
+    expect(p.tokens.cachedInputTokens).toBe(70);
+  });
+});
+
+describe("Claude per-request accounting flows into a non-null price (R14)", () => {
+  const priceTable: PriceTable = {
+    "claude-sonnet-4-5-20250929": {
+      inputPerMTok: 2,
+      cachedInputPerMTok: 0.1,
+      cacheWritePerMTok: 2.5,
+      outputPerMTok: 10,
+      source: "test",
+      asOf: "2026-12-03",
+    },
+  };
+  const harness = createClaudeCodeHarness({
+    cliPath: "/opt/claude/bin/claude",
+    version: "1.2.3",
+  });
+
+  it("R14 a cached Claude run prices from the reconciled accounting (was null before)", () => {
+    const log = [
+      '{"type":"system","subtype":"init","model":"claude-sonnet-4-5-20250929"}',
+      '{"type":"assistant","message":{"id":"m1","role":"assistant","model":"claude-sonnet-4-5-20250929","content":[{"type":"tool_use","id":"t","name":"mcp__ghost_exam__look","input":{}}],"usage":{"input_tokens":100000,"output_tokens":20000,"cache_read_input_tokens":500000,"cache_creation_input_tokens":40000,"cache_creation":{"ephemeral_5m_input_tokens":40000,"ephemeral_1h_input_tokens":0}}}}',
+      '{"type":"result","is_error":false,"model":"claude-sonnet-4-5-20250929","usage":{"input_tokens":100000,"output_tokens":20000,"cache_read_input_tokens":500000,"cache_creation_input_tokens":40000}}',
+    ].join("\n");
+    const parsed = harness.parseLog(log);
+    // The merged aggregate alone would price to null (nonzero merged cache).
+    expect(parsed.tokens.cachedInputTokens).toBe(540000);
+    const receipt = buildReceipt({
+      harness: harness.name,
+      harnessVersion: harness.version,
+      reportedModel: parsed.reportedModel,
+      requestedModel: "claude-sonnet-4-5",
+      exitStatus: "ok",
+      wallMs: 100,
+      tokens: parsed.tokens,
+      toolAudit: { audited: true, nonGhostExamCalls: 0 },
+      priceTable,
+      accounting: parsed.accounting,
+    });
+    // input 100,000@2 + read 500,000@0.1 + 5m 40,000@2.5 + output 20,000@10
+    //  = 0.20 + 0.05 + 0.10 + 0.20 = 0.55
+    expect(receipt.apiEquivalentUsd).toBeCloseTo(0.55, 9);
+    // The receipt's recorded tokens are unchanged (still the merged count).
+    expect(receipt.tokens.cachedInputTokens).toBe(540000);
+  });
+});
+
 describe("Claude auth failure flows into the receipt (R6.3/R7.4)", () => {
   const priceTable: PriceTable = {
     "claude-sonnet-4-5-20250929": {

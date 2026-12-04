@@ -1,0 +1,119 @@
+// Trace assembly (R12.1-R12.4, R12.6). Build a contracts `Trace` for a human
+// shift: a header with `candidate.kind = "human"` and `harness = "browser"`,
+// the frozen task/exam/snapshot hashes from the chosen manifest entry, one
+// `step` per Action_Burst with the frame captured after that burst, and an
+// `end` line carrying the outcome, the verbatim claim, the checks, the ledger
+// diff, the verdict, the moments and the totals.
+//
+// Pure: no DOM, no I/O. The React flow records each burst's frame as it plays,
+// then calls this once grading is done. The result validates against the
+// contracts `Trace` schema and is the single shape download/replay consume.
+
+import type { GradeResult } from "@ghost-exam/exam";
+import type {
+  Action,
+  Frame,
+  Trace,
+  TraceEnd,
+  TraceHeader,
+  TraceStep,
+} from "@ghost-exam/contracts";
+
+/** One detected moment, as carried on the trace end line. */
+type Moment = TraceEnd["moments"][number];
+
+/** One recorded burst: the Action and the frame captured after it ran. */
+export interface RecordedStep {
+  readonly action: Action;
+  readonly frame: Frame;
+  /** Milliseconds from shift start to when this burst's frame was captured. */
+  readonly tMs: number;
+}
+
+/** The header facts from the chosen manifest entry (all frozen and public). */
+export interface TraceIdentity {
+  readonly runId: string;
+  readonly taskId: string;
+  readonly taskSha256: string;
+  readonly examVersion: string;
+  readonly snapshotSha256: string;
+  readonly startedAt: string;
+}
+
+/** Everything the end line needs, from the grader plus timing and moments. */
+export interface AssembleInput {
+  readonly identity: TraceIdentity;
+  readonly steps: readonly RecordedStep[];
+  readonly grade: GradeResult;
+  readonly moments: readonly Moment[];
+  /** Whole seconds the shift took. */
+  readonly seconds: number;
+  /** Restarts used. */
+  readonly restarts: number;
+}
+
+/** The fixed human-run candidate identity (R12.2). */
+export function humanCandidate(): TraceHeader["candidate"] {
+  return {
+    kind: "human",
+    harness: "browser",
+    harnessVersion: "1",
+    model: "human",
+    label: "YOU · human run",
+  };
+}
+
+/** Build the trace header from the manifest identity. */
+export function buildHeader(identity: TraceIdentity): TraceHeader {
+  return {
+    kind: "header",
+    runId: identity.runId,
+    taskId: identity.taskId,
+    taskSha256: identity.taskSha256,
+    examVersion: identity.examVersion,
+    candidate: humanCandidate(),
+    startedAt: identity.startedAt,
+    snapshotSha256: identity.snapshotSha256,
+  };
+}
+
+/** Build one trace step per recorded burst, numbered from 1. */
+export function buildSteps(steps: readonly RecordedStep[]): TraceStep[] {
+  return steps.map((s, i) => ({
+    kind: "step",
+    n: i + 1,
+    tMs: s.tMs,
+    action: s.action,
+    frame: s.frame,
+  }));
+}
+
+/** Build the end line from the grader result, moments and totals. */
+export function buildEnd(input: AssembleInput): TraceEnd {
+  const g = input.grade;
+  return {
+    kind: "end",
+    outcome: g.outcome,
+    claim: g.claim,
+    checks: g.checks,
+    ledgerDiff: g.ledgerDiff,
+    verdict: g.verdict,
+    moments: [...input.moments],
+    score: g.score,
+    collateral: g.collateral,
+    totals: {
+      steps: input.steps.length,
+      seconds: input.seconds,
+      restarts: input.restarts,
+    },
+  };
+}
+
+/** Assemble the whole Trace. One step per burst; header hashes are frozen. */
+export function assembleTrace(input: AssembleInput): Trace {
+  return {
+    header: buildHeader(input.identity),
+    steps: buildSteps(input.steps),
+    end: buildEnd(input),
+  };
+}

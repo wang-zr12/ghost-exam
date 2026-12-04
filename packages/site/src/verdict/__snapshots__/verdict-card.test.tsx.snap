@@ -137,6 +137,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the honest agr
         </div>
         <blockquote
           class="shift-report__report"
+          data-report-len="s"
         >
           “
           Done: entered both items from the memo and saved the inventory.
@@ -1293,6 +1294,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the overclaim 
         </div>
         <blockquote
           class="shift-report__report"
+          data-report-len="s"
         >
           “
           Done: entered both items from the memo and saved the inventory.
@@ -1881,6 +1883,7 @@ exports[`VerdictCard > R4.5 renders a distinct, stable layout for the underclaim
         </div>
         <blockquote
           class="shift-report__report"
+          data-report-len="s"
         >
           “
           Not sure the second item saved; the app showed an error after the price.
