@@ -2,10 +2,6 @@ import { pages } from "../copy.js";
 import { byoLead, byoBlocks } from "./byoBody.js";
 import "./Text.css";
 
-// The BYO route (R9.1). It renders the tested instructions from the project
-// README: replay a recorded shift, open the Exam Hall, and inspect the evidence.
-// Every command is verbatim from the README. The page does not print MCP client
-// configuration, which has no tested setup documented in the repo yet.
 export function Byo(): React.JSX.Element {
   return (
     <article className="textpage" aria-labelledby="byo-title">
@@ -30,6 +26,7 @@ export function Byo(): React.JSX.Element {
           {block.note && <p className="textpage__note">{block.note}</p>}
         </section>
       ))}
+      <p><a href="https://github.com/wang-zr12/ghost-exam/blob/main/docs/kiro/bring-your-own-agent.md">Full local setup and practice instructions</a></p>
     </article>
   );
 }

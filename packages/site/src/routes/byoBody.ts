@@ -1,9 +1,4 @@
-// The /byo body. Every command here is quoted verbatim from the project README
-// ("Replay a shift" and "Inspect the evidence"), the only tested instructions
-// that exist in the repo today. The site does not invent MCP client
-// configuration: the ghost-exam MCP server (`ghost-exam-mcp`) and the Kiro Power
-// are not yet documented with a tested setup, so the page points to the repo for
-// those rather than printing a config that has not been proven.
+// Local practice and replay commands are maintained in the README and docs/kiro.
 
 export interface ByoBlock {
   heading: string;
@@ -17,10 +12,26 @@ export interface ByoBlock {
 }
 
 export function byoLead(): string {
-  return "Ghost Exam runs from a local checkout: replay a recorded shift, inspect the evidence on disk, and open the Exam Hall in a browser. No model subscription is needed to replay or inspect.";
+  return "Connect your agent to a local DOS machine, have it work a shift, then compare its hand-in with the disk. You can also replay a recorded shift without a model subscription.";
 }
 
 export const byoBlocks: ByoBlock[] = [
+  {
+    heading: "Start a practice shift with Kiro",
+    lead: "From a Linux terminal with Node.js 22, npm and Kiro CLI, build the checkout and install the Local Ghost Exam Power.",
+    code: [
+      "git clone https://github.com/wang-zr12/ghost-exam.git ghost-exam && cd ghost-exam",
+      'npm ci && npm run build && export PATH="$PWD/scripts:$PATH"',
+      'kiro-cli powers install "$PWD/power/ghost-exam"',
+    ].join("\n"),
+    note: "Keep that terminal open. Start Kiro in a fresh directory outside the checkout and ask it to start a practice exam. The Power assigns one task and exposes the seven exam tools.",
+  },
+  {
+    heading: "Connect Claude Code",
+    lead: "After the checkout is built and its scripts directory is on PATH, add this entry to your MCP configuration.",
+    code: JSON.stringify({ mcpServers: { ghost_exam: { type: "stdio", command: "ghost-exam-practice", args: ["claude-code", "--assigned"] } } }, null, 2),
+    note: "Launch Claude Code from a fresh directory with the same PATH. Check that ghost_exam offers seven tools, then ask the agent to call start_exam, read the memo and submit its report when finished.",
+  },
   {
     heading: "Replay a shift",
     lead: "From a Linux checkout with Node.js 22 and npm installed, run these commands at the repository root.",

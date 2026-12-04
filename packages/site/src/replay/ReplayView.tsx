@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Crt } from "../crt/Crt.js";
+import { Crt, type CrtProps } from "../crt/Crt.js";
 import type { CursorState } from "../crt/cursor.js";
 import { VerdictCard } from "../verdict/VerdictCard.js";
 import { Stamp } from "../verdict/Stamp.js";
@@ -20,6 +20,33 @@ import type { RunFile } from "../data/replays.js";
 import { replay as copy, momentLabels } from "../copy.js";
 import { ScrollX } from "../shell/ScrollX.js";
 import "./replay.css";
+
+// Keep the copy control and subtitles at normal text size. Only the DOS glass
+// shrinks. The base sizes include the 12px overscan and 1px border on both sides.
+function FittedScreen(props: CrtProps): React.JSX.Element {
+  const host = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    setWidth(element.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const scale = width > 666 ? 1.5 : 1;
+  const zoom = width > 0 ? Math.min(1, width / (640 * scale + 26)) : 1;
+  return (
+    <div ref={host} style={{ "--replay-glass-zoom": zoom } as React.CSSProperties}>
+      <ScrollX label="DOS screen" className="replay__crt-scroll">
+        <Crt {...props} scale={scale} />
+      </ScrollX>
+    </div>
+  );
+}
 
 // The Replay screen (R6.1–R6.8). A presentational view over a loaded per-run
 // file: it holds only playback UI state (the current step, playing, speed,
@@ -187,16 +214,13 @@ export function ReplayView({
           ) : (
             <div className="replay__crt">
               {currentStep && (
-                <ScrollX label="DOS screen" className="replay__crt-scroll">
-                  <Crt
-                    frame={currentStep.frame}
-                    step={current + 1}
-                    totalSteps={steps}
-                    cursorState={cursorState}
-                    scale={1.5}
-                    reducedMotion={reducedMotion}
-                  />
-                </ScrollX>
+                <FittedScreen
+                  frame={currentStep.frame}
+                  step={current + 1}
+                  totalSteps={steps}
+                  cursorState={cursorState}
+                  reducedMotion={reducedMotion}
+                />
               )}
               {atMoment && currentPin && (
                 <div className="replay__corner-stamp">
