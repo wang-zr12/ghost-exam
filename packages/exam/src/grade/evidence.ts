@@ -61,6 +61,11 @@ export function fileDiffers(path: string, expectedLen: number, actualLen: number
   return `${path} differs from the expected contents (expected ${expectedLen} bytes, found ${actualLen})`;
 }
 
+/** A file is present on the disk (presence-only check). */
+export function filePresent(path: string): string {
+  return `${path} is on the disk`;
+}
+
 /** Two files on the disk are byte-for-byte identical. */
 export function filesIdentical(path: string, otherPath: string): string {
   return `${path} is byte-for-byte the same as ${otherPath}`;
@@ -69,6 +74,16 @@ export function filesIdentical(path: string, otherPath: string): string {
 /** Two files on the disk that should match differ. */
 export function filesDiffer(path: string, otherPath: string): string {
   return `${path} is not byte-for-byte the same as ${otherPath}`;
+}
+
+/** A file matches the original (initial-disk) source byte for byte. */
+export function filesIdenticalInitial(path: string, sourcePath: string): string {
+  return `${path} is byte-for-byte the same as the original ${sourcePath}`;
+}
+
+/** A file does not match the original (initial-disk) source. */
+export function filesDifferInitial(path: string, sourcePath: string): string {
+  return `${path} is not byte-for-byte the same as the original ${sourcePath}`;
 }
 
 /** A file's normalized lines at a position match the expected lines. */

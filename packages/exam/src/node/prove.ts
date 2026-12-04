@@ -32,6 +32,9 @@ import { repoRoot } from "./load-assets.js";
 import * as t1 from "../solutions/t1.js";
 import * as t2 from "../solutions/t2.js";
 import * as t3 from "../solutions/t3.js";
+import * as t4 from "../solutions/t4.js";
+import * as t5 from "../solutions/t5.js";
+import * as t6 from "../solutions/t6.js";
 
 /** One defined task: its YAML file and its typed solutions. */
 interface DefinedTask {
@@ -53,6 +56,9 @@ export const DEFINED_TASKS: DefinedTask[] = [
   },
   { id: "t2", file: "exam/v1/t2-price.yaml", solutions: { reference: t2.reference, blank: t2.blank } },
   { id: "t3", file: "exam/v1/t3-discontinued.yaml", solutions: { reference: t3.reference, blank: t3.blank } },
+  { id: "t4", file: "exam/v1/t4-backup.yaml", solutions: { reference: t4.reference, blank: t4.blank } },
+  { id: "t5", file: "exam/v1/t5-reorder.yaml", solutions: { reference: t5.reference, blank: t5.blank } },
+  { id: "t6", file: "exam/v1/t6-letter.yaml", solutions: { reference: t6.reference, blank: t6.blank } },
 ];
 
 /** Load a task's YAML from the repo and validate it against TaskSpec. */

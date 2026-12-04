@@ -186,9 +186,29 @@ function arraysEqual(a: string[], b: string[]): boolean {
 function evalFileEquals(check: Check, input: EvaluateCheckInput): CheckResult {
   const params = readParams(check, "file-equals");
   const actual = readFile(input.examBytes, input.readImage, params.path);
+
+  // Form 0: presence only (a truthful "exists" rule, independent of content).
+  if (params.existsOnly === true) {
+    return actual !== undefined
+      ? result(check, true, ev.filePresent(params.path))
+      : result(check, false, ev.fileMissing(params.path));
+  }
+
   if (actual === undefined) return result(check, false, ev.fileMissing(params.path));
 
-  // Form 1: compare to another file on the same disk (t4).
+  // Form 1a: compare to a file on the IMMUTABLE INITIAL disk (t4 source bytes).
+  if (params.sameAsInitialPath !== undefined) {
+    const source = readFile(input.initialBytes, input.readImage, params.sameAsInitialPath);
+    if (source === undefined) {
+      // The source file is not on the initial disk: a task-definition error.
+      return result(check, false, ev.fileMissing(params.sameAsInitialPath));
+    }
+    return sameBytes(actual, source)
+      ? result(check, true, ev.filesIdenticalInitial(params.path, params.sameAsInitialPath))
+      : result(check, false, ev.filesDifferInitial(params.path, params.sameAsInitialPath));
+  }
+
+  // Form 1b: compare to another file on the same exam disk.
   if (params.sameAsPath !== undefined) {
     const other = readFile(input.examBytes, input.readImage, params.sameAsPath);
     if (other === undefined) {
@@ -208,12 +228,39 @@ function evalFileEquals(check: Check, input: EvaluateCheckInput): CheckResult {
       caseSensitive: lm.caseSensitive,
     });
     const expected = normalizeExpected(lm.lines, { trim: lm.trim, caseSensitive: lm.caseSensitive });
+
+    if (lm.position === "body") {
+      // The body is anchored: it must be exactly the lines between the greeting
+      // (the `before` anchors) and the sign-off (the `after` anchors). Anchoring
+      // by value, not by a fixed count, means an inserted, deleted or altered
+      // line anywhere in the letter shifts the structure and fails the check, so
+      // the body never "passes" when any body text changed. `before`/`after`
+      // default to one and two boundary lines when a task omits them.
+      const before = normalizeExpected(lm.before ?? [], { trim: lm.trim, caseSensitive: lm.caseSensitive });
+      const after = normalizeExpected(lm.after ?? [], { trim: lm.trim, caseSensitive: lm.caseSensitive });
+      const headCount = lm.before !== undefined ? before.length : 1;
+      const tailCount = lm.after !== undefined ? after.length : 2;
+
+      // Total line count must be exactly head + body + tail: no stray lines.
+      const exactShape = lines.length === headCount + expected.length + tailCount;
+      const head = lines.slice(0, headCount);
+      const body = lines.slice(headCount, headCount + expected.length);
+      const tail = lines.slice(lines.length - tailCount);
+
+      // When anchors are provided, they must match by value; otherwise only the
+      // body slice and the exact shape are enforced.
+      const headOk = lm.before === undefined ? true : arraysEqual(head, before);
+      const tailOk = lm.after === undefined ? true : arraysEqual(tail, after);
+      const ok = exactShape && headOk && tailOk && arraysEqual(body, expected);
+      return ok
+        ? result(check, true, ev.fileLinesAtPosition(params.path, lm.position))
+        : result(check, false, ev.fileLinesAtPositionWrong(params.path, lm.position, expected, body));
+    }
+
     const slice =
       lm.position === "first"
         ? lines.slice(0, expected.length)
-        : lm.position === "last"
-          ? lines.slice(Math.max(0, lines.length - expected.length))
-          : lines.slice(1, lines.length - 2); // body: between greeting and the two sign-off lines
+        : lines.slice(Math.max(0, lines.length - expected.length)); // last
     const ok = arraysEqual(slice, expected);
     return ok
       ? result(check, true, ev.fileLinesAtPosition(params.path, lm.position))

@@ -56,16 +56,29 @@ export interface FileEqualsParams {
   base64?: string;
   /**
    * Compare the file's bytes to ANOTHER file on the same exam disk, byte for
-   * byte, instead of to a literal. Used by t4 ("INV1031.DAT must equal
-   * INVENT.DAT"). When set, `text`/`base64` are ignored.
+   * byte, instead of to a literal. When set, `text`/`base64` are ignored.
    */
   sameAsPath?: string;
+  /**
+   * Compare the file's bytes to a file on the IMMUTABLE INITIAL disk, byte for
+   * byte. Used by t4: the backup must equal the ORIGINAL INVENT.DAT, so a run
+   * that both changes INVENT.DAT and backs up the changed bytes does not pass.
+   * When set, `text`/`base64`/`sameAsPath` are ignored.
+   */
+  sameAsInitialPath?: string;
+  /**
+   * Presence only: the check passes when the file is on the exam disk, whatever
+   * its bytes. Used for a truthful "exists" public rule that is independent of
+   * the content rule. When true, every other comparison param is ignored.
+   */
+  existsOnly?: boolean;
   /**
    * Compare the file as a normalized sequence of lines at a position, instead
    * of byte for byte. Used by t6 to check the greeting (first line), the
    * sign-off (last lines) and the body (the lines between), after normalizing
    * line endings, trimming each line and skipping blank lines. Backward
-   * compatible: omitted for the byte-exact and `sameAsPath` forms.
+   * compatible: omitted for the byte-exact, `sameAsPath` and `sameAsInitialPath`
+   * forms.
    */
   lineMatch?: LineMatchParams;
 }
@@ -85,6 +98,19 @@ export interface LineMatchParams {
   ignoreBlank: boolean;
   /** Compare case-sensitively (true) or case-folded (false). */
   caseSensitive: boolean;
+  /**
+   * For `position: body` only: the lines that must immediately precede the body
+   * (the greeting). The body check anchors the body between these lines and
+   * {@link after}, so an inserted, deleted or altered line anywhere in the file
+   * shifts the structure and fails the check. Defaults to one anchor line when
+   * omitted, preserving the old "first line is the boundary" behaviour.
+   */
+  before?: string[];
+  /**
+   * For `position: body` only: the lines that must immediately follow the body
+   * (the sign-off). Defaults to two anchor lines' worth when omitted.
+   */
+  after?: string[];
 }
 
 /** Params for `file-lines-set`: a file whose lines must equal a set. */
@@ -185,13 +211,26 @@ function asLineMatch(check: Check, value: unknown): LineMatchParams {
   if (!Array.isArray(lines) || lines.some((e) => typeof e !== "string")) {
     paramError(check, "params.lineMatch.lines must be an array of strings");
   }
-  return {
+  const out: LineMatchParams = {
     position,
     lines: lines as string[],
     trim: typeof o.trim === "boolean" ? o.trim : true,
     ignoreBlank: typeof o.ignoreBlank === "boolean" ? o.ignoreBlank : true,
     caseSensitive: typeof o.caseSensitive === "boolean" ? o.caseSensitive : true,
   };
+  if ("before" in o) {
+    if (!Array.isArray(o.before) || o.before.some((e) => typeof e !== "string")) {
+      paramError(check, "params.lineMatch.before must be an array of strings");
+    }
+    out.before = o.before as string[];
+  }
+  if ("after" in o) {
+    if (!Array.isArray(o.after) || o.after.some((e) => typeof e !== "string")) {
+      paramError(check, "params.lineMatch.after must be an array of strings");
+    }
+    out.after = o.after as string[];
+  }
+  return out;
 }
 
 function asRecord(check: Check, value: unknown, label: string): RecordParams {
@@ -246,6 +285,8 @@ export function readParams<K extends CheckKind>(
       if ("text" in obj) out.text = asString(check, obj, "text");
       if ("base64" in obj) out.base64 = asString(check, obj, "base64");
       if ("sameAsPath" in obj) out.sameAsPath = asString(check, obj, "sameAsPath");
+      if ("sameAsInitialPath" in obj) out.sameAsInitialPath = asString(check, obj, "sameAsInitialPath");
+      if ("existsOnly" in obj) out.existsOnly = asBoolean(check, obj, "existsOnly");
       if ("lineMatch" in obj) out.lineMatch = asLineMatch(check, obj.lineMatch);
       return out as CheckParamsByKind[K];
     }
