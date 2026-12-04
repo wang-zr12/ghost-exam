@@ -37,23 +37,27 @@ describe("standard price table (R11, R14)", () => {
 
   it("R14.1 Anthropic standard prices match the source (haiku/sonnet/opus 5-5)", () => {
     // Columns on the pricing page: input / output / 5m write / 1h write /
-    // cache read (hit). `cacheWritePerMTok` carries the 5-minute write rate.
+    // cache read (hit). `cacheWritePerMTok` carries the 5-minute write rate and
+    // `cacheWrite1hPerMTok` the 1-hour write rate.
     const haiku = standardPriceTable["haiku-5-5"]!;
     expect(haiku.inputPerMTok).toBe(0.1);
     expect(haiku.cachedInputPerMTok).toBe(0.01);
     expect(haiku.cacheWritePerMTok).toBe(0.125);
+    expect(haiku.cacheWrite1hPerMTok).toBe(0.2);
     expect(haiku.outputPerMTok).toBe(0.5);
 
     const sonnet = standardPriceTable["sonnet-5-5"]!;
     expect(sonnet.inputPerMTok).toBe(2.0);
     expect(sonnet.cachedInputPerMTok).toBe(0.1);
     expect(sonnet.cacheWritePerMTok).toBe(2.5);
+    expect(sonnet.cacheWrite1hPerMTok).toBe(4.0);
     expect(sonnet.outputPerMTok).toBe(10.0);
 
     const opus = standardPriceTable["opus-5-5"]!;
     expect(opus.inputPerMTok).toBe(4.0);
     expect(opus.cachedInputPerMTok).toBe(0.2);
     expect(opus.cacheWritePerMTok).toBe(5.0);
+    expect(opus.cacheWrite1hPerMTok).toBe(8.0);
     expect(opus.outputPerMTok).toBe(20.0);
   });
 
