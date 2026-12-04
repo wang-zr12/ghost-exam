@@ -14,6 +14,9 @@ KIROWEEN_2026_GUIDE.md
 /AGENTS.md
 /CLAUDE.md
 
+# Local raw harness logs — never commit (traces that count live under runs/)
+runs-raw/
+
 # Node / Web
 node_modules/
 dist/

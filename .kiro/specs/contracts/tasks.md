@@ -48,7 +48,7 @@ Scope and ownership notes (binding):
     the base `tsconfig.json` and the placeholder test if those are missing (R1.4, R1.11).
   - _Requirements: R1.4, R1.9_
 
-- [ ] 1.3 Extend `.gitattributes` for line endings and binary assets
+- [x] 1.3 Extend `.gitattributes` for line endings and binary assets
   - In `.gitattributes` (extend, do not replace): default text to LF (`* text=auto eol=lf`);
     set CRLF for `apps-1991/**` and `exam/**` files matching `*.BAS`, `*.BAT`, `*.TXT`, `*.SYS`;
     mark `*.img`, `*.bin`, `*.wasm` as `binary` (R2.1, R2.2, R2.3, R1.11).
@@ -57,7 +57,7 @@ Scope and ownership notes (binding):
     and the three binary patterns are present (R2.1, R2.2, R2.3).
   - _Requirements: R2.1, R2.2, R2.3_
 
-- [ ] 1.4 Add `.env.example` and extend `.gitignore`
+- [x] 1.4 Add `.env.example` and extend `.gitignore`
   - Create `.env.example` documenting `GHOST_EXAM_BUDGET_USD=25` (default-budget comment),
     `ANTHROPIC_API_KEY=`, `OPENAI_API_KEY=`, `OPENAI_BASE_URL=` as optional raw-API variables,
     a note that the default benchmark uses subscription-authenticated agent CLIs and needs no
@@ -228,7 +228,7 @@ Scope and ownership notes (binding):
   - Add `test/index.test.ts`: the barrel exposes each named export and has no default export (R14.1).
   - _Requirements: R14.1, R14.2, R14.4, R14.5_
 
-- [ ] 5.3 Isomorphism guard in `packages/contracts/test/isomorphic.test.ts`
+- [x] 5.3 Isomorphism guard in `packages/contracts/test/isomorphic.test.ts`
   - Statically scan `packages/contracts/src/**` for any `node:` import or Node global and fail if
     present, asserting contracts is isomorphic and every type is derived via `z.infer` (R12.6, R14.2, R14.3).
   - _Requirements: R12.6, R14.2, R14.3_

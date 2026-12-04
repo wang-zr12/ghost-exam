@@ -9,6 +9,16 @@
 CONFIG.SYS   text eol=crlf
 AUTOEXEC.BAT text eol=crlf
 
+# DOS-side text under the exam asset trees stays CRLF (scoped rules).
+apps-1991/**/*.BAS text eol=crlf
+apps-1991/**/*.BAT text eol=crlf
+apps-1991/**/*.TXT text eol=crlf
+apps-1991/**/*.SYS text eol=crlf
+exam/**/*.BAS text eol=crlf
+exam/**/*.BAT text eol=crlf
+exam/**/*.TXT text eol=crlf
+exam/**/*.SYS text eol=crlf
+
 # Binary assets: never normalize.
 *.png  binary
 *.jpg  binary
