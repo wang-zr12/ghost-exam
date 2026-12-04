@@ -68,7 +68,7 @@ function staticProjectMetadata(): Plugin {
         const escape = (value: string): string => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
         return html.replaceAll("__GHOST_DESCRIPTION__", escape(description))
           .replaceAll("__GHOST_URL__", canonical)
-          .replaceAll("__GHOST_IMAGE__", canonical + "social/g3-hall-1600x900.png")
+          .replaceAll("__GHOST_IMAGE__", canonical + "social/ghost-exam-1200x630.png")
           .replaceAll("__GHOST_FINDING__", escape(finding));
       },
     },

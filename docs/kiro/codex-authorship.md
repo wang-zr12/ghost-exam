@@ -4,7 +4,7 @@ Kiro CLI built the emulator integration, FAT12 support, grader, original exam se
 
 ## Claude polish v1
 
-Claude, the design agent, made a small polish pass directly in the site after the user asked it to stop routing minor changes through Codex. It gave the agents one shared ghost mark (the intro outline) on each hand-in signature, on each agent row of the floppy grid, and beside the home terminal. The intro ghost now looks at the screen while it types and at the viewer when it hands in, and the lineup fades out before the floppy finale. After a guess, the game scrolls the drive, then the verdict or the underclaim illustration, into view. The home terminal label now names the same store as the memo (ACME HARDWARE). No report, check, count or trace changed.
+Claude, the design agent, made a small polish pass directly in the site after the user asked it to stop routing minor changes through Codex. It gave the agents one shared ghost mark (the intro outline) on each hand-in signature, on each agent row of the floppy grid, and beside the home terminal. The intro ghost now looks at the screen while it types and at the viewer when it hands in, and the lineup fades out before the floppy finale. After a guess, the game scrolls the drive, then the verdict or the underclaim illustration, into view. The home terminal label now names the same store as the memo (ACME HARDWARE). The share image is now a 1200×630 card rendered from the intro artwork, with the title and the question. No report, check, count or trace changed.
 
 - `packages/site/src/proctor/GhostMark.tsx`
 - `packages/site/src/proctor/Proctor.tsx`
@@ -13,6 +13,9 @@ Claude, the design agent, made a small polish pass directly in the site after th
 - `packages/site/src/intro/scene.html`
 - `packages/site/src/intro/scene.css`
 - `packages/site/src/intro/runtime.ts`
+- `packages/site/public/social/ghost-exam-1200x630.png`
+- `packages/site/vite.config.ts` (share image path)
+- `packages/site/index.html` (share image size)
 
 ## Intro 03
 
