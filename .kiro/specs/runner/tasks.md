@@ -187,7 +187,7 @@ a test asserts that match (R4.6). Do not inspect any credential while verifying 
     shell/web/image off, sets no path into the Codex login home, and matches the design line.
   - _Requirements: R4.2, R4.5, R4.6, R4.7, R2.7, R6.3, R6.4, R6.6, R7.1_
 
-- [ ] 2.3 kiro adapter and parser
+- [x] 2.3 kiro adapter and parser
   - Create `src/harness/kiro.ts`: `buildLaunchSpec` emits the verified `kiro-cli chat` command
     line (`--no-interactive`, `--agent examinee`, `--model`, `--output-format stream-json`,
     `--trust-tools "@ghost_exam"`, `--trust-workspace`) with an `examinee` agent config whose
