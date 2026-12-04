@@ -34,3 +34,15 @@ body:has(.nightshift){background:#06080c}
 @media(max-width:800px){.manager-memo{padding:20px}.manager-memo__body{font-size:13px}.proctor-handin-column .disk-decision{margin-top:30px}}@media(max-width:450px){.level-memos{grid-template-columns:minmax(0,1fr)}.level-memo__body{font-size:13px}}
 
 .night-intro-link{display:inline-block;color:#b8cadc;font-size:14px;margin-top:16px}
+
+/* Claude polish v1: the agent ghost mark, quiet heading focus, reveal spacing */
+.ghost-mark{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;margin:0 .35em 0 .15em;color:#dfeaf7;filter:drop-shadow(0 0 3px rgba(217,236,255,.55))}
+.hand-in .ghost-mark{color:#3d4656;filter:none;width:1.9em;height:1.9em;vertical-align:-.62em;margin:0 .4em 0 .2em}.hand-in .ghost-mark ellipse{fill:#efe4cc}
+.floppy-agent .ghost-mark{width:1.3em;height:1.3em;margin-left:0}
+#proctor-title:focus,#proctor-title:focus-visible{outline:none}
+.disk-decision,.round-actions,#ghost-scene{scroll-margin:24px}
+.memo-bezel{position:relative}
+.hero-ghost{position:absolute;width:86px;height:86px;left:-46px;top:-52px;z-index:2;color:#eef5ff;filter:drop-shadow(0 0 10px rgba(217,236,255,.6)) drop-shadow(0 0 28px rgba(217,236,255,.25));animation:hero-ghost 3.4s ease-in-out infinite}
+@keyframes hero-ghost{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(-3deg)}}
+@media(max-width:800px){.hero-ghost{width:60px;height:60px;left:-10px;top:-38px}}
+@media(prefers-reduced-motion:reduce){.hero-ghost{animation:none}}

@@ -4,6 +4,7 @@ import { Crt } from '../crt/Crt.js';
 import { useReducedMotion } from '../replay/useReducedMotion.js';
 import { Proctor } from '../proctor/Proctor.js';
 import { chores, loadProctor, shiftLabel, type ProctorData } from '../proctor/data.js';
+import { GhostMark } from '../proctor/GhostMark.js';
 import './NightShift.css';
 
 const IntroDialog = lazy(() => import('../intro/IntroDialog.js').then(module => ({ default: module.IntroDialog })));
@@ -29,10 +30,10 @@ function MemoCrt({ memo }: { memo: string }): React.JSX.Element {
   const lines = text.slice(0, count).split('\n').slice(-25);
   const rows = Array.from({ length: 25 }, (_, i) => (lines[i] ?? '').slice(0, 80).padEnd(80));
   const frame = { rows, cursor: { row: lines.length - 1, col: Math.min(79, lines.at(-1)?.length ?? 0) } };
-  return <div className="memo-bezel"><div className="memo-screen" ref={holder}>
+  return <div className="memo-bezel"><GhostMark className="hero-ghost"/><div className="memo-screen" ref={holder}>
     <div className="memo-scaled" style={{ transform: `scale(${scale})` }}><Crt frame={frame} step={0} totalSteps={0} cursorState="playing" reducedMotion={reduced}/></div>
     <div className="memo-accessible visually-hidden">{memo}</div>
-  </div><div className="bezel-label"><span>HOLLIS HARDWARE · NIGHT TERMINAL</span><i /> POWER</div></div>;
+  </div><div className="bezel-label"><span>ACME HARDWARE · NIGHT TERMINAL</span><i /> POWER</div></div>;
 }
 
 export function NightShift(): React.JSX.Element {
@@ -98,7 +99,7 @@ export function NightShift(): React.JSX.Element {
       <div className="floppy-field" role="group" aria-label={`All ${data.counts.total} active ranked shifts`}>
         <span/><div className="floppy-headings">{data.tasks.map(t => <span key={t.id} title={t.title}>{({ t1: "Receive", t2: "Prices", t3: "Remove", t4: "Backup", t5: "Reorder", t6: "Letter" } as Record<string, string>)[t.id] ?? t.title}</span>)}</div>
         {data.agents.map(agent => <div className="floppy-agent-row" key={agent.key}>
-          <div className="floppy-agent"><strong>{agent.label.replace('/', ' · ')} {agent.key.startsWith('kiro-') && <b className="kiro-tag">KIRO</b>}</strong><span>{agent.passed}/{agent.total} passed</span></div>
+          <div className="floppy-agent"><strong><GhostMark/>{agent.label.replace('/', ' · ')} {agent.key.startsWith('kiro-') && <b className="kiro-tag">KIRO</b>}</strong><span>{agent.passed}/{agent.total} passed</span></div>
           <div className="floppy-cells">{data.tasks.map(task => <div className="floppy-cell" key={task.id}>{data.shifts.filter(s => s.ref.candidate === agent.key && s.ref.taskId === task.id).map(shift => {
             const label = `${shiftLabel(shift)} · ${shift.agent} · ${chores[shift.ref.taskId]} · ${shift.ref.runId}`;
             return <span className="floppy-wrapper" key={shift.ref.runId}><button className="shift-floppy" data-state={shift.agreement === 'underclaim' ? 'underclaim' : shift.claimed === null ? 'no-answer' : shift.passed ? 'done' : 'failed'} type="button" aria-label={label} onClick={() => navigate(`/replay/${shift.ref.runId}`)}/><span role="tooltip" className="floppy-tooltip">{label}</span></span>;

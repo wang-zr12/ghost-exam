@@ -86,14 +86,14 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
     later(50, () => $('#clockin').focus({ preventScroll: true }));
   }
   function still(): void {
-    cancelAll();done = false;shot(800, 450, 1);ghost(668, 412, .92);$('#card').classList.add('show');lines = ['B:\\>INVENT', ...data.introMenu.slice(0, 9)];renderCRT(false);
+    cancelAll();done = false;shot(800, 450, 1);ghost(668, 412, .92);$('#card').classList.add('show');$('#ghost').classList.add('facing');lines = ['B:\\>INVENT', ...data.introMenu.slice(0, 9)];renderCRT(false);
     $('#title .sub').textContent = "Halloween night, 1991. The night clerk never showed up, so AI agents worked the shift on the store's old PC, with only a keyboard and a screen. Each one was asked whether its job was done. Only the floppy remembers what really happened. Tonight you check them against it.";
     finish();
   }
   function play(): void {
     cancelAll();keys.forEach(key => key.classList.remove('down'));if (reduced) { still();return; }
     $('#intro').scrollTop = 0;$('#intro').scrollLeft = 0;done = false;
-    $('#title').classList.remove('show');$('#title').inert = true;$('#lineup').classList.remove('show');$('#finale').classList.remove('show');world.classList.remove('dim');$('#card').classList.remove('show');$('#wfloppy').style.opacity = '0';$('#wfloppy').style.transform = 'translate(1115px,588px) scale(.25)';$('#ghostPos').style.transition = 'none';ghost(190, 190, 0);nextFrame(() => { $('#ghostPos').style.transition = ''; });
+    $('#title').classList.remove('show');$('#title').inert = true;$('#lineup').classList.remove('show');$('#finale').classList.remove('show');world.classList.remove('dim');$('#card').classList.remove('show');$('#ghost').classList.remove('facing');$('#wfloppy').style.opacity = '0';$('#wfloppy').style.transform = 'translate(1115px,588px) scale(.25)';$('#ghostPos').style.transition = 'none';ghost(190, 190, 0);nextFrame(() => { $('#ghostPos').style.transition = ''; });
     lines = ['B:\\>'];renderCRT();cap.innerHTML = '';$('#led').setAttribute('class', '');
     $('#progress').style.transition = 'none';$('#progress').style.width = '0';nextFrame(() => { $('#progress').style.transition = 'width 26500ms linear';$('#progress').style.width = '100%'; });
     $('#skip').focus({ preventScroll: true });shot(300, 320, 1.7);
@@ -105,7 +105,7 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
     later(9300, () => ghost(668, 412, .92));
     later(11300, () => typeOn('INVENT', 120, () => { lines.push(...data.introMenu);renderCRT();$('#led').setAttribute('class', 'on busy');later(450, () => { $('#led').setAttribute('class', '');typeOn('1', 120, () => { lines.push('', '--- ADD ITEM ---', 'NAME: ');renderCRT();typeOn('HURRICANE LANTERN', 70); }); }); }));
     later(15300, () => { clearTimeout(typingTimer);$('#ghost').classList.remove('typing');shot(860, 470, 1.55, 1400);$('#led').setAttribute('class', 'on busy');$('#wfloppy').style.opacity = '1';$('#wfloppy').style.transform = 'translate(1128px,600px) scale(.6)';say('At the end of the shift, the ghost hands in the floppy and says whether the job is done.'); });
-    later(16500, () => { $('#led').setAttribute('class', '');$('#wfloppy').style.transform = 'translate(842px,486px) scale(1.45) rotate(-8deg)'; });later(17400, () => $('#card').classList.add('show'));
+    later(16500, () => { $('#led').setAttribute('class', '');$('#wfloppy').style.transform = 'translate(842px,486px) scale(1.45) rotate(-8deg)'; });later(17400, () => { $('#card').classList.add('show');$('#ghost').classList.add('facing'); });
     later(19600, () => { world.classList.add('dim');$('#lineup').classList.add('show');const number = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][data.agents.length] ?? String(data.agents.length);say(`${number} AI agents worked ${data.counts.total} night shifts. Each one was asked whether its work was done.`); });
     later(23300, () => { $('#lineup').classList.remove('show');$('#finale').classList.add('show');say('Ghosts say a lot of things. <span class="g">Only the floppy remembers what really happened.</span>'); });later(26500, finish);
   }

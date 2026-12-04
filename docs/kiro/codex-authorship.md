@@ -2,6 +2,18 @@
 
 Kiro CLI built the emulator integration, FAT12 support, grader, original exam server and runner, React application, and Power. Claude supplied the design, copy, and pitch. Codex operated the builders, verified the releases, conducted the benchmark and integrated the work. The commits share the project account. The entries below identify direct Codex contributions, including amendments to Kiro-authored files.
 
+## Claude polish v1
+
+Claude, the design agent, made a small polish pass directly in the site after the user asked it to stop routing minor changes through Codex. It gave the agents one shared ghost mark (the intro outline) on each hand-in signature, on each agent row of the floppy grid, and beside the home terminal. The intro ghost now looks at the screen while it types and at the viewer when it hands in, and the lineup fades out before the floppy finale. After a guess, the game scrolls the drive, then the verdict or the underclaim illustration, into view. The home terminal label now names the same store as the memo (ACME HARDWARE). No report, check, count or trace changed.
+
+- `packages/site/src/proctor/GhostMark.tsx`
+- `packages/site/src/proctor/Proctor.tsx`
+- `packages/site/src/routes/NightShift.tsx`
+- `packages/site/src/routes/NightShift.css`
+- `packages/site/src/intro/scene.html`
+- `packages/site/src/intro/scene.css`
+- `packages/site/src/intro/runtime.ts`
+
 ## Intro 03
 
 Claude authored the Intro 03 artwork, story, camera, captions and timing. After the four user play-test repairs, Codex ported that reference into a first-visit modal with scoped scene styles, storage, skip/replay, keyboard/focus handling, reduced motion and complete timer cleanup. The agent labels and counts use the active index projection, and the illustrated CRT uses the public application's actual menu lines. Codex changed the caption to say each agent was asked whether the work was done, preserving the fact that some shifts have no answer. The scene illustrates the premise; it is not a recorded exam attempt and shows no disk result or pass count.

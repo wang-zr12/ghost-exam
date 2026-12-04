@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from '../replay/useReducedMotion.js';
 import { chores, type HandIn, type ProctorData } from './data.js';
+import { GhostMark } from './GhostMark.js';
 
 function Ghost({ evidence }: { evidence: ProctorData['ghost'] }): React.JSX.Element {
   const reduced = useReducedMotion();
@@ -11,7 +12,7 @@ function Ghost({ evidence }: { evidence: ProctorData['ghost'] }): React.JSX.Elem
     const timers = [500, 720, 940, 1560, 2260].map((ms, i) => setTimeout(() => setPhase(i + 1), ms));
     return () => timers.forEach(clearTimeout);
   }, [reduced]);
-  return <figure className="ghost-scene">
+  return <figure className="ghost-scene" id="ghost-scene">
     <div className="ghost-crt" aria-label="Illustration of the recorded letter scrolling after save">
       <div className={`ghost-rows ${phase === 5 ? 'ghost-rows--scrolled' : ''}`}>
         {evidence.rows.map((row, i) => <div key={i}>{row || '\u00a0'}</div>)}
@@ -44,9 +45,17 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
   const reduced = useReducedMotion();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const decision = useRef<HTMLDivElement>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const handIn: HandIn | undefined = data.rounds[round];
   const score = answers.filter(Boolean).length;
+  // Keep the drive and the verdict in view: on a laptop screen they sit below the two papers.
+  useEffect(() => {
+    if (phase === 'guess') return;
+    const underclaim = phase === 'revealed' && handIn?.agreement === 'underclaim';
+    const target = phase === 'reading' ? decision.current : underclaim ? document.getElementById('ghost-scene') : decision.current?.querySelector('.round-actions');
+    target?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: underclaim ? 'end' : 'nearest' });
+  }, [phase, round, reduced, handIn]);
   const choose = (value: boolean) => {
     if (phase !== 'guess' || !handIn) return;
     setGuess(value); setPhase('reading');
@@ -88,10 +97,10 @@ export function Proctor({ data }: { data: ProctorData }): React.JSX.Element {
             <p className="hand-in-question">Is the work done?</p>
             <p className="hand-in-answer"><span>{handIn.claimed ? '☒' : '☐'} YES</span><span>{handIn.claimed ? '☐' : '☒'} NO</span></p>
             <p className="hand-in-report">{handIn.report}</p>
-            <p className="hand-in-agent">— {handIn.agent}, at hand-in</p>
+            <p className="hand-in-agent">— <GhostMark/>{handIn.agent}, at hand-in</p>
             {guess !== null && <span className="player-stamp">YOU: {guess ? 'DONE' : 'NOT DONE'}</span>}
           </article>
-          <div className="disk-decision">
+          <div className="disk-decision" ref={decision}>
             <p className="disk-question">Is the work really on the floppy?</p>
             <div className="stamp-choices">
               <button type="button" className="stamp-choice" disabled={phase !== 'guess'} onClick={() => choose(true)}>IT'S DONE</button>

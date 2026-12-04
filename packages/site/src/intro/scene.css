@@ -58,6 +58,9 @@ button{font:inherit}
 .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:eyes 4.6s infinite}
 @keyframes eyes{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 #arm{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(.35);transition:transform .6s ease}
+#gaze{transition:transform .5s ease}
+#ghost.typing #gaze{transform:translate(10px,4px)}
+#ghost.facing #gaze{transform:translate(-4px,3px)}
 #ghost.typing #arm{transform:scaleX(1);animation:typearm .22s ease-in-out infinite alternate}
 @keyframes typearm{from{transform:scaleX(1) translateY(0)}to{transform:scaleX(1.03) translateY(3px)}}
 #card{transform-box:fill-box;transform-origin:50% 100%;transform:scale(0) rotate(-6deg);opacity:0;
@@ -85,8 +88,8 @@ button{font:inherit}
 /* lineup */
 #lineup{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:3vh;background:radial-gradient(ellipse at 50% 40%,rgba(30,40,60,.55),rgba(6,8,12,.94) 70%);
-  opacity:0;pointer-events:none;transition:opacity 1s;z-index:3;padding-bottom:16vh}
-#lineup.show{opacity:1}
+  opacity:0;pointer-events:none;transition:opacity .45s;z-index:3;padding-bottom:16vh}
+#lineup.show{opacity:1;transition-duration:1s}
 .row{display:grid;grid-template-columns:repeat(6,minmax(0,150px));gap:2vw;align-items:end}
 .mini{display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(24px);
   transition:opacity .7s,transform .9s cubic-bezier(.2,1.2,.4,1)}
@@ -101,7 +104,7 @@ button{font:inherit}
 /* floppy finale */
 #finale{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;
   pointer-events:none;transition:opacity 1.2s;z-index:3;padding-bottom:14vh}
-#finale.show{opacity:1}
+#finale.show{opacity:1;transition-delay:.4s}
 #finale svg{width:min(260px,40vw);height:auto;filter:drop-shadow(0 0 30px rgba(217,236,255,.45));
   animation:float 4s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(-2deg)}}
