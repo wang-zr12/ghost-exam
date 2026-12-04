@@ -14,17 +14,30 @@
 // and place the Receipt as its sibling. The runner never writes or edits the
 // Trace itself (R6.7, R12.1, R20.5).
 //
-// This helper is kept byte-for-byte in step with the server's `traceFilePath`.
-// The sanitization rule, taken from the declared server handshake: fold any run
-// of characters outside [A-Za-z0-9._-] to a single "-", and trim leading and
-// trailing "-". An empty result (a label that sanitizes to nothing) falls back
-// to "candidate" so a path is always produced.
+// This helper is kept byte-for-byte in step with the server's trace-writer
+// `candidateSegment`. The sanitization rule, matching the MCP trace writer
+// exactly: lower-case the label, collapse every run of characters that are not
+// a lower-case ASCII letter or digit (regex /[^a-z0-9]+/g, applied after
+// toLowerCase) to a single "-", and trim leading and trailing "-". An empty
+// result (a label that sanitizes to nothing) falls back to "candidate" so a
+// path is always produced.
+//
+// This is deliberately stricter than a "keep ._- and case" rule: dots,
+// underscores and upper case are NOT preserved, so a model id like
+// "gpt-6.2-astra" in a label folds its "." to "-" and matches the segment the
+// server actually writes the Trace under. Keeping any of those would place the
+// Receipt beside a Trace path that does not exist.
 
 import path from "node:path";
 
-// Sanitize a candidate label into a single path segment, matching the server.
+// Sanitize a candidate label into a single path segment, matching the server's
+// candidateSegment exactly: toLowerCase, then /[^a-z0-9]+/g -> "-", then trim
+// edge hyphens, with a "candidate" fallback for an empty result.
 export function sanitizeCandidateLabel(label: string): string {
-  const collapsed = label.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  const collapsed = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   return collapsed.length > 0 ? collapsed : "candidate";
 }
 
