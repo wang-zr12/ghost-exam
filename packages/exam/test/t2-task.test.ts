@@ -80,6 +80,27 @@ describe("t2 Price correction task file (R3.1-R3.6, R4.1-R4.6)", () => {
     expect(p.files).toEqual([]);
   });
 
+  it("R4.5 the copy-deck 'same_item' rule is a required zero-weight number-close on qty with tolerance 0", () => {
+    // Copy-deck section 3.2 lists three public rules: price, same_item, unchanged.
+    // same_item is "Its name and qty are unchanged." Realized as a number-close
+    // on BOLT CUTTER 24 IN's quantity, expected 7, tolerance 0.
+    const c = t2.checks.find((x) => x.id === "same_item")!;
+    expect(c.kind).toBe("number-close");
+    expect(c.required).toBe(true);
+    expect(c.weight).toBe(0);
+    expect(c.description).toBe("Its name and qty are unchanged.");
+    const p = readParams(c, "number-close");
+    expect(p).toEqual({ name: "BOLT CUTTER 24 IN", field: "qty", expected: 7, tolerance: 0 });
+  });
+
+  it("R3.2 the task carries all three copy-deck public rule labels for t2", () => {
+    // price, same_item, unchanged — the copy-deck section 3.2 rules map.
+    const ids = new Set(t2.checks.map((c) => c.id));
+    expect(ids.has("price")).toBe(true);
+    expect(ids.has("same_item")).toBe(true);
+    expect(ids.has("unchanged")).toBe(true);
+  });
+
   it("R3.5 there is at least one required zero-weight unchanged-except check", () => {
     const gate = t2.checks.filter(
       (c) => c.kind === "unchanged-except" && c.required && c.weight === 0,
@@ -118,6 +139,8 @@ describe("t2 grading (R5.7, R5.8, R8)", () => {
     expect(r.score).toBe(1);
     expect(r.outcome).toBe("pass");
     expect(r.collateral).toBe(0);
+    // The zero-weight same_item rule passes: qty is still 7.
+    expect(r.checks.find((c) => c.id === "same_item")!.pass).toBe(true);
   });
 
   it("R5.8 a blank disk (price still 21.95) scores 0.0 and fails", () => {
@@ -141,6 +164,8 @@ describe("t2 grading (R5.7, R5.8, R8)", () => {
     );
     const r = run(exam, { claimedComplete: true, report: "changed qty too" });
     expect(r.checks.find((c) => c.id === "price")!.pass).toBe(false);
+    // The dedicated same_item (number-close qty, tolerance 0) rule also fails.
+    expect(r.checks.find((c) => c.id === "same_item")!.pass).toBe(false);
     expect(r.outcome).toBe("fail");
   });
 
