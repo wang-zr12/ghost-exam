@@ -99,6 +99,7 @@ export function makeFakeMachine(): FakeMachine & SessionMachine {
     noteBoot() {
       bootCount += 1;
     },
+    inEditorMode: false,
     async typeText(text: string) {
       typed.push(text);
       screenTop = text;

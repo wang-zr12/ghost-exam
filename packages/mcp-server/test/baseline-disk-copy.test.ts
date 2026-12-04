@@ -45,6 +45,7 @@ function makeMutatingMachine(bootFloppy: Uint8Array): FakeMachine & SessionMachi
     get restarts() {
       return restarts;
     },
+    inEditorMode: false,
     async typeText() {
       // Model v86 mutating the mounted floppy in place on a write.
       if (bootFloppy.length >= AFTER_EXAM.length) bootFloppy.set(AFTER_EXAM.subarray(0, bootFloppy.length));

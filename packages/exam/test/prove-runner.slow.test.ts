@@ -98,7 +98,7 @@ describeSlow("Prove_Runner on real hardware (@slow)", () => {
       for (const [name, price] of Object.entries(expectedPrices)) {
         const row = changedByName.get(name)!;
         expect(row.price).toBe(price);
-        expect(row.fields?.price?.new).toBe(price);
+        expect(row.fields?.price).toMatchObject({ new: price });
         expect(row.fields?.qty).toBeUndefined();
       }
       expect(result.reference.grade.ledgerDiff.records.filter((r) => r.op === "added")).toEqual([]);

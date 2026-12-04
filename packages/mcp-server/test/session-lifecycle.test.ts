@@ -21,6 +21,22 @@ async function newSession(
 }
 
 describe("session lifecycle (R2)", () => {
+  it("rejects a whole nonprintable editor payload before typing and keeps the session open", async () => {
+    const { session, deps } = await newSession();
+    await session.invoke("start_exam", {});
+    Object.defineProperty(deps.machine, "inEditorMode", { value: true });
+    const invalid = await session.invoke("type", { text: "first\nlast", intent: "Enter two lines" });
+    expect(invalid.isError).toBe(true);
+    expect(invalid.text).toContain("Press Enter separately");
+    expect(deps.machine.typed).toEqual([]);
+    const valid = await session.invoke("type", { text: "first", intent: "Enter one line" });
+    expect(valid.isError).toBeFalsy();
+    expect(valid.text).toContain("step=1/");
+    expect(deps.machine.typed).toEqual(["first"]);
+    expect((await session.invoke("press", { key: "enter", intent: "End the line" })).isError).toBeFalsy();
+    await session.dispose();
+  });
+
   it("R2.2 an acting tool before start_exam reports no exam in progress", async () => {
     const { session } = await newSession();
     const r = await session.invoke("look", {});

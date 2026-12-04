@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "key": "9411c5c497a53ab156bde6ebf723d464b06e3aeb11e5b9b356a597fd2a742f1a",
+  "stateSha256": "35d31873bc6cf277cb173c3b52df6503576e23bd2822338bdecd11619f7fbeec",
+  "stateBytes": 5784180,
+  "taskId": "t5",
+  "examVersion": "v1.1",
+  "inputs": {
+    "bootFloppy": "682c6d6b40a3d70d4eeb00b6d2d89aa469d045bbbbc415028cc1330aae2c892f",
+    "freshDisk": "6f630b385ed1189c87f21a0e6a416a06cfc35174fa23b34a4e60bdb178517cdf",
+    "bios": "73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98",
+    "vgaBios": "a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880",
+    "wasm": "89743e8a7cceb91f8a702b0bd84b975711e7feacff7803f577cde3cb4087502a",
+    "examVersion": "eb79768c42dbbf9f10733e525a06ea9eb08f28b7b8edf9c6dcacb63940aedcb0"
+  },
+  "createdAt": "2026-12-04T04:16:08.838Z"
+}

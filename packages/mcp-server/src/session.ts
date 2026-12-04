@@ -44,6 +44,7 @@ import { createSnapshotOperator } from "./snapshot-operator.js";
 
 /** The machine surface the session drives (the real `DosMachine` subset). */
 export interface SessionMachine {
+  readonly inEditorMode: boolean;
   typeText(text: string): Promise<void>;
   pressKey(key: string): Promise<void>;
   pressCombo(modifiers: string[], key: string): Promise<void>;
@@ -482,6 +483,12 @@ export async function createSessionWithDeps(
 
     if (name === "submit") {
       return handleSubmit(args);
+    }
+
+    // Invalid editor text is a tool-input error. Validate the whole payload
+    // before counting an action or sending any scancode to the guest.
+    if (name === "type" && machine!.inEditorMode && /[^ -~]/u.test(String(args.text ?? ""))) {
+      return errorResult("Type printable ASCII text only. Press Enter separately with the press tool.");
     }
 
     // A restart that would exceed the cap is refused but still counts (R4.5).

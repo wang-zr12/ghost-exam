@@ -1,6 +1,6 @@
 id: t6
 title: The letter
-version: v1.1
+version: v1.2
 app: vim
 
 # The night manager's memo, shown verbatim to the examinee at start_exam.

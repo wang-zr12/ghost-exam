@@ -1,6 +1,6 @@
 id: t5
 title: Reorder list
-version: v1
+version: v1.1
 app: edit
 
 # The night manager's memo, shown verbatim to the examinee at start_exam.
