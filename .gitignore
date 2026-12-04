@@ -40,3 +40,7 @@ venv/
 .DS_Store
 Thumbs.db
 *.log
+
+# Generated site data and TypeScript build output
+/packages/site/public/data/
+/packages/site/dist-node/
