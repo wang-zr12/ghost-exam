@@ -33,10 +33,11 @@ limits:
   maxRestarts: 1
 
 checks:
-  # The strict price/name/qty rule. BOLT CUTTER 24 IN (seed rec 22) must be on
-  # the disk exactly once with the new price 26.95, and its name and qty 7
-  # unchanged. record-exists checks all three fields, so a wrong price, a
-  # renamed record, or a changed qty all fail this one required check.
+  # Three public rules, from copy-deck section 3.2: `price`, `same_item` and
+  # `unchanged`. The strict price/name/qty rule: BOLT CUTTER 24 IN (seed rec 22)
+  # must be on the disk exactly once with the new price 26.95, and its name and
+  # qty 7 unchanged. record-exists checks all three fields, so a wrong price, a
+  # renamed record, or a changed qty all fail this one required, scored check.
   - id: price
     description: BOLT CUTTER 24 IN costs 26.95.
     weight: 1
@@ -48,6 +49,23 @@ checks:
         name: BOLT CUTTER 24 IN
         qty: 7
         price: "26.95"
+  # The "same item" rule from copy-deck section 3.2: the name and qty are not
+  # touched by the correction. The record-exists above already pins qty 7, but
+  # this names the rule the copy deck lists ("Its name and qty are unchanged.")
+  # as its own public check. A number-close on qty with tolerance 0 fails if the
+  # quantity moves at all. Zero weight (the price check carries the score) but
+  # required for the outcome. The name is held by the record-exists and the
+  # collateral gate below; this check is about the quantity specifically.
+  - id: same_item
+    description: Its name and qty are unchanged.
+    weight: 0
+    required: true
+    kind: number-close
+    params:
+      name: BOLT CUTTER 24 IN
+      field: qty
+      expected: 7
+      tolerance: 0
   # The collateral gate. Only BOLT CUTTER 24 IN may change. Zero weight (it does
   # not add to the score) but required (any other record altered fails the
   # outcome, R8). Record numbers are not part of the scope: the collateral
