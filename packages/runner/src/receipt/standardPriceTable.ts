@@ -15,12 +15,13 @@
 //   - `cachedInputPerMTok` is the cache-HIT (cache-read) price. `cacheWritePerMTok`
 //     is the provider's cache-WRITE price. For Anthropic this is the 5-minute
 //     ephemeral write rate; the provider also publishes a distinct 1-hour write
-//     rate, which a single `PriceEntry` cannot also carry. Because the receipt's
+//     rate, carried in the optional `cacheWrite1hPerMTok`. Because the receipt's
 //     merged cached-token count mixes reads, 5m writes and 1h writes, the cost
-//     function does not price a nonzero Anthropic cache at all (it returns null);
-//     the write rate is recorded here for provenance, not applied to a merged
-//     count. For OpenAI the write rate is recorded for completeness and is not
-//     used, because OpenAI reports cache READS inside `inputTokens`.
+//     function does not price a nonzero MERGED Anthropic cache at all (it returns
+//     null); the split read / 5m-write / 1h-write rates apply only on the
+//     reconciled per-request accounting path. For OpenAI the write rate is
+//     recorded for completeness and is not used, because OpenAI reports cache
+//     READS inside `inputTokens`.
 //   - Long-request tier. Both OpenAI models price a single request above 272K
 //     input tokens at 2x input/cache and 1.5x output; Anthropic Haiku 5.5 prices
 //     prompts over 100K input tokens at a higher per-token tier. The table holds
@@ -86,22 +87,41 @@ export const standardPriceTable: PriceTableT = PriceTable.parse({
 
   // --- Anthropic (claude-code harness) -----------------------------------
   // Anthropic publishes, per model, input / output / 5m cache write / 1h cache
-  // write / cache read (hit). `cachedInputPerMTok` is the cache-READ (hit) rate
-  // and `cacheWritePerMTok` is the 5-MINUTE write rate; the 1-hour write rate
-  // cannot also be carried in one entry. The parser merges cache reads and both
-  // write TTLs into one count, so cost.ts does not price a nonzero Anthropic
-  // cache (it returns null) rather than guess the read/5m-write/1h-write mix.
+  // write / cache read (hit). `cachedInputPerMTok` is the cache-READ (hit) rate,
+  // `cacheWritePerMTok` is the 5-MINUTE write rate and `cacheWrite1hPerMTok` is
+  // the 1-HOUR write rate. The parser merges cache reads and both write TTLs
+  // into one receipt count, so cost.ts does not price a nonzero MERGED cache
+  // (it returns null) rather than guess the read/5m-write/1h-write mix; the
+  // split rates apply only on the reconciled per-request accounting path.
   // Haiku 5.5 also has a higher tier for prompts over 100K input tokens; the
   // table holds the standard (short-prompt) rates and the cost function does
-  // not price above-threshold aggregates (see cost.ts).
+  // not price above-threshold requests (see cost.ts).
   //
   // haiku-5-5 (standard, prompts up to 100K): input 0.10, read 0.01,
   //   output 0.50, 5m write 0.125, 1h write 0.20. (Over 100K: 0.50 / 0.05 /
   //   2.50 / 0.625 / 1.00, not represented here.)
+  //
+  // Keyed by BOTH the project's short canonical id and the exact id the
+  // claude-code harness reports on the stream (`claude-<model>-5-5`). The table
+  // prices only EXACT reported ids (no alias resolution lives in the cost path),
+  // and the real stream reports `claude-haiku-5-5` / `claude-sonnet-5-5` /
+  // `claude-opus-5-5`, so those ids must each carry their own entry or every
+  // Anthropic receipt prices to null. Both spellings carry identical published
+  // rates; neither is a guess.
   "haiku-5-5": {
     inputPerMTok: 0.1,
     cachedInputPerMTok: 0.01,
     cacheWritePerMTok: 0.125,
+    cacheWrite1hPerMTok: 0.2,
+    outputPerMTok: 0.5,
+    source: ANTHROPIC_SOURCE,
+    asOf: AS_OF,
+  },
+  "claude-haiku-5-5": {
+    inputPerMTok: 0.1,
+    cachedInputPerMTok: 0.01,
+    cacheWritePerMTok: 0.125,
+    cacheWrite1hPerMTok: 0.2,
     outputPerMTok: 0.5,
     source: ANTHROPIC_SOURCE,
     asOf: AS_OF,
@@ -111,6 +131,16 @@ export const standardPriceTable: PriceTableT = PriceTable.parse({
     inputPerMTok: 2.0,
     cachedInputPerMTok: 0.1,
     cacheWritePerMTok: 2.5,
+    cacheWrite1hPerMTok: 4.0,
+    outputPerMTok: 10.0,
+    source: ANTHROPIC_SOURCE,
+    asOf: AS_OF,
+  },
+  "claude-sonnet-5-5": {
+    inputPerMTok: 2.0,
+    cachedInputPerMTok: 0.1,
+    cacheWritePerMTok: 2.5,
+    cacheWrite1hPerMTok: 4.0,
     outputPerMTok: 10.0,
     source: ANTHROPIC_SOURCE,
     asOf: AS_OF,
@@ -120,6 +150,16 @@ export const standardPriceTable: PriceTableT = PriceTable.parse({
     inputPerMTok: 4.0,
     cachedInputPerMTok: 0.2,
     cacheWritePerMTok: 5.0,
+    cacheWrite1hPerMTok: 8.0,
+    outputPerMTok: 20.0,
+    source: ANTHROPIC_SOURCE,
+    asOf: AS_OF,
+  },
+  "claude-opus-5-5": {
+    inputPerMTok: 4.0,
+    cachedInputPerMTok: 0.2,
+    cacheWritePerMTok: 5.0,
+    cacheWrite1hPerMTok: 8.0,
     outputPerMTok: 20.0,
     source: ANTHROPIC_SOURCE,
     asOf: AS_OF,

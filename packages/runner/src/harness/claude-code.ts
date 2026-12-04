@@ -604,14 +604,24 @@ function readCacheCreation(usage: Record<string, unknown>): {
 }
 
 /**
- * Keep the per-request breakdown only when it reconciles against the final
- * `result.usage` totals; otherwise return null so the caller prices from the
- * merged aggregate. Reconciliation sums the per-message counts and compares each
- * to the corresponding result total: input, output, cache read, and total cache
- * creation (5m + 1h). A missing result total is not reconciled against (the
- * stream may omit a field), but every result total that IS present must match
- * the per-message sum exactly, or the breakdown is discarded. An empty
- * breakdown never reconciles.
+ * Keep the per-request breakdown only when its INPUT SIDE reconciles against the
+ * final `result.usage` totals; otherwise return null so the caller prices from
+ * the merged aggregate. Reconciliation sums the per-message counts and compares
+ * each input-side field to the corresponding result total: input, cache read,
+ * and total cache creation (5m + 1h). A missing result total is not reconciled
+ * against (the stream may omit a field), but every input-side total that IS
+ * present must match the per-message sum exactly, or the breakdown is discarded.
+ * An empty breakdown never reconciles.
+ *
+ * Output is deliberately NOT reconciled. The real CLI fragments per-message
+ * assistant output: each streamed assistant message under-reports its output,
+ * so the per-message output sum can fall below the authoritative final
+ * `result.usage.output_tokens` even as the input side reconciles exactly.
+ * Requiring the output sum to match would throw away a fully trustworthy
+ * input/read/write breakdown over a known streaming artifact. The per-message
+ * output counts are kept as-is (used only when no measured final aggregate is
+ * available); the final aggregate output is supplied separately to the cost
+ * code, which charges output once on that measured total.
  */
 function reconcileAccounting(
   requests: readonly ClaudeRequestUsage[],
@@ -636,7 +646,6 @@ function reconcileAccounting(
     return null;
   }
   const sumInput = sumField(requests, (r) => r.inputTokens ?? 0);
-  const sumOutput = sumField(requests, (r) => r.outputTokens ?? 0);
   const sumRead = sumField(requests, (r) => r.cacheReadTokens ?? 0);
   const sumCreate = sumField(
     requests,
@@ -644,15 +653,16 @@ function reconcileAccounting(
   );
 
   const { writeTotal } = readCacheCreation(resultUsage);
+  // Reconcile the input side strictly; output is a fragmented stream artifact
+  // and is reconciled by the final aggregate the cost code uses, not here.
   const checks: ReadonlyArray<[number | null, number]> = [
     [numberOrNull(resultUsage.input_tokens), sumInput],
-    [numberOrNull(resultUsage.output_tokens), sumOutput],
     [numberOrNull(resultUsage.cache_read_input_tokens), sumRead],
     [writeTotal, sumCreate],
   ];
   for (const [total, sum] of checks) {
     if (total !== null && total !== sum) {
-      return null; // The per-request sums do not match the final totals.
+      return null; // The per-request input side does not match the final totals.
     }
   }
   return requests;

@@ -73,6 +73,12 @@ export const PriceEntry = z.object({
   inputPerMTok: z.number(),
   cachedInputPerMTok: z.number(),
   cacheWritePerMTok: z.number(),
+  // Optional 1-hour ephemeral cache-WRITE rate. `cacheWritePerMTok` is the
+  // 5-minute write rate; Anthropic also publishes a distinct 1-hour write rate
+  // that a single entry carried no field for. It is optional so older custom
+  // price files without it still validate; when absent, a request with 1h-write
+  // tokens stays unpriceable (null), exactly as before.
+  cacheWrite1hPerMTok: z.number().optional(),
   outputPerMTok: z.number(),
   source: z.string(),
   asOf: z.string(),
