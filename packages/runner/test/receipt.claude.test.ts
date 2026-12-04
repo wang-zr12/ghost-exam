@@ -8,11 +8,20 @@ import {
   parseClaudeLog,
   GHOST_EXAM_SERVER,
   GHOST_EXAM_TOOL_LEAVES,
+  SYNTHETIC_MODEL,
 } from "../src/harness/claude-code.js";
+import { createClaudeCodeHarness } from "../src/harness/claudeCodeHarness.js";
+import { auditTools } from "../src/receipt/toolAudit.js";
+import { buildReceipt } from "../src/receipt/buildReceipt.js";
+import type { PriceTable } from "../src/contracts.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sampleLog = readFileSync(
   resolve(here, "fixtures/logs/claude-sample.jsonl"),
+  "utf8",
+);
+const authFailureLog = readFileSync(
+  resolve(here, "fixtures/logs/claude-auth-failure.jsonl"),
   "utf8",
 );
 
@@ -181,5 +190,111 @@ describe("parseClaudeLog", () => {
     expect(withGarbage.reportedModel).toBe("m");
     expect(withGarbage.tokens.inputTokens).toBe(1);
     expect(parseClaudeLog("").toolCalls).toEqual([]);
+  });
+
+  it("R6.6 a successful run saw a real tool call and no infrastructure error", () => {
+    expect(parsed.sawToolCall).toBe(true);
+    expect(parsed.infrastructureError).toBeNull();
+  });
+});
+
+describe("parseClaudeLog — pre-action authentication failure", () => {
+  const parsed = parseClaudeLog(authFailureLog);
+
+  it("R6.3 records the authentic init-reported model, not the synthetic placeholder", () => {
+    expect(parsed.reportedModel).toBe("claude-sonnet-4-5-20250929");
+    expect(parsed.reportedModel).not.toBe(SYNTHETIC_MODEL);
+  });
+
+  it("R12.2 classifies the result error as a pre-action auth infrastructure failure", () => {
+    expect(parsed.infrastructureError).not.toBeNull();
+    expect(parsed.infrastructureError?.kind).toBe("auth");
+    expect(parsed.infrastructureError?.message).toBe(
+      "Failed to authenticate: OAuth session expired and could not be refreshed",
+    );
+  });
+
+  it("R7.4 saw no real tool call, so the audit has no trustworthy evidence", () => {
+    expect(parsed.sawToolCall).toBe(false);
+    expect(parsed.toolCalls).toEqual([]);
+  });
+
+  it("R6.4 reports no token usage (all null, never 0)", () => {
+    expect(parsed.tokens.inputTokens).toBeNull();
+    expect(parsed.tokens.cachedInputTokens).toBeNull();
+    expect(parsed.tokens.outputTokens).toBeNull();
+    expect(parsed.tokens.reasoningTokens).toBeNull();
+  });
+
+  it("R12.2 does not classify a post-action error as a pre-action failure", () => {
+    const afterToolCall = parseClaudeLog(
+      [
+        '{"type":"system","subtype":"init","model":"claude-sonnet-4-5-20250929"}',
+        '{"type":"assistant","message":{"role":"assistant","model":"claude-sonnet-4-5-20250929","content":[{"type":"tool_use","id":"t","name":"mcp__ghost_exam__look","input":{}}]}}',
+        '{"type":"result","is_error":true,"model":"<synthetic>","result":"OAuth session expired"}',
+      ].join("\n"),
+    );
+    // A tool call happened before the error, so it is not a pre-action failure.
+    expect(afterToolCall.infrastructureError).toBeNull();
+    expect(afterToolCall.sawToolCall).toBe(true);
+    expect(afterToolCall.reportedModel).toBe("claude-sonnet-4-5-20250929");
+  });
+
+  it("R12.2 classifies a non-auth pre-action error as a generic infrastructure error", () => {
+    const crash = parseClaudeLog(
+      [
+        '{"type":"system","subtype":"init","model":"claude-sonnet-4-5-20250929"}',
+        '{"type":"result","is_error":true,"model":"<synthetic>","result":"Internal error: the process crashed"}',
+      ].join("\n"),
+    );
+    expect(crash.infrastructureError?.kind).toBe("error");
+    expect(crash.reportedModel).toBe("claude-sonnet-4-5-20250929");
+  });
+});
+
+describe("Claude auth failure flows into the receipt (R6.3/R7.4)", () => {
+  const priceTable: PriceTable = {
+    "claude-sonnet-4-5-20250929": {
+      inputPerMTok: 3,
+      cachedInputPerMTok: 0.3,
+      cacheWritePerMTok: 3.75,
+      outputPerMTok: 15,
+      source: "test",
+      asOf: "2026-12-03",
+    },
+  };
+
+  const harness = createClaudeCodeHarness({
+    cliPath: "/opt/claude/bin/claude",
+    version: "1.2.3",
+  });
+  const parsed = harness.parseLog(authFailureLog);
+
+  it("R7.4 the harness marks the log un-parsed (no tool-call evidence)", () => {
+    expect(parsed.parsed).toBe(false);
+    expect(parsed.infrastructureError?.kind).toBe("auth");
+  });
+
+  it("R6.3/R7.3 the receipt records the real model, audited:false and disqualified", () => {
+    const toolAudit = auditTools({ calls: parsed.toolCalls, parsed: parsed.parsed });
+    expect(toolAudit.audited).toBe(false);
+    const receipt = buildReceipt({
+      harness: harness.name,
+      harnessVersion: harness.version,
+      reportedModel: parsed.reportedModel,
+      requestedModel: "claude-sonnet-4-5",
+      // A pre-action infrastructure failure is recorded with outcome `error`.
+      exitStatus: parsed.infrastructureError != null ? "error" : 1,
+      wallMs: 812,
+      tokens: parsed.tokens,
+      toolAudit,
+      priceTable,
+    });
+    expect(receipt.model).toBe("claude-sonnet-4-5-20250929");
+    expect(receipt.model).not.toBe(SYNTHETIC_MODEL);
+    expect(receipt.toolAudit.audited).toBe(false);
+    expect(receipt.disqualified).toBe(true);
+    // The exit record is the classified `error`, not a raw numeric exit.
+    expect(receipt.exitStatus).toBe("error");
   });
 });

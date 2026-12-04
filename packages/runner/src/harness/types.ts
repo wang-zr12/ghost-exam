@@ -69,6 +69,18 @@ export interface ParsedLog {
   readonly parsed: boolean;
   // Harness-reported credits, when present.
   readonly credits?: number | null;
+  // A pre-action infrastructure failure recovered from the log (an expired
+  // login, a rate limit, a crash before the examinee's first tool call). When
+  // present the attempt is an Infrastructure_Error recorded with outcome
+  // `error` and excluded from rates (R12.2). Absent/null on a run that acted.
+  readonly infrastructureError?: InfrastructureError | null;
+}
+
+// A pre-action infrastructure failure, surfaced by a harness parser from its
+// log alone and never guessed.
+export interface InfrastructureError {
+  readonly kind: "auth" | "error";
+  readonly message: string;
 }
 
 export interface Harness {
