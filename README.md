@@ -59,7 +59,7 @@ Ghost Exam was built for the Frankenstein category of Kiroween 2026. Its own cod
 Any MCP-capable agent can sit the exam locally through the ghost-exam server. The release ships the `ghost-exam-practice` command on `PATH` from a built checkout (there is no published npm package). Clone, build, put the command on `PATH`, and install the Local Ghost Exam Power:
 
 ```sh
-git clone <ghost-exam-repo> ghost-exam && cd ghost-exam
+git clone https://github.com/wang-zr12/ghost-exam.git ghost-exam && cd ghost-exam
 npm ci && npm run build && export PATH="$PWD/scripts:$PATH"
 kiro-cli powers install "$PWD/power/ghost-exam"
 ```
