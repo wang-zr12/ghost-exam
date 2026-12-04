@@ -18,6 +18,33 @@ The agent and hook configurations here follow the current Kiro docs:
   `permissions.rules`, not the legacy `allowedTools`/`toolsSettings` keys. Tools:
   `read`, `write`, `shell`, and the `@ghost-exam` MCP server (harmless before the
   server exists).
+- `examinee.json` — the Ghost Exam examinee agent (V3 schema). A static mirror of
+  the runner's verified examinee launch: `buildExamineeAgentConfig` in
+  `packages/runner/src/harness/kiro.ts` is the single source of truth for runtime
+  isolation. This config reproduces its output: `tools: ["@ghost_exam"]` only (no
+  built-in tool), the sole `ghost_exam` MCP server by a **portable launch**
+  (`npx ghost-exam-mcp`, no private absolute path), fail-closed
+  `permissions.rules` (`allow mcp ghost_exam/*`; `deny fs_read **`;
+  `deny fs_write **`; `deny shell *`), and empty `resources` / `hooks` / `prompt`.
+  It handles no credential and references no key env var. A local attempt sits the
+  exam under the same constraints as a ranked attempt.
+  `packages/mcp-server/test/kiro-agents.test.ts` asserts this equivalence.
+- `proctor.json` — the Ghost Exam operator (proctor) agent, kept separate from the
+  examinee. It carries no `@ghost_exam` examinee tools; it builds exam inputs and
+  prepares the frozen snapshot cache. Its repository and build access is explicit
+  and scoped (`fs_read` to the repo build dirs, `fs_write` only to the local
+  snapshot cache, `shell` only to the exam build/prepare npm scripts), never
+  `**` / `*`, with fail-closed deny rules after the scoped allows. So build and
+  repository access never leaks into an attempt.
+
+## Workspace MCP config (`.kiro/settings/mcp.json`)
+
+`.kiro/settings/mcp.json` declares the `ghost_exam` server for a local operator
+(operator mode: no `GHOST_EXAM_TASK`), by portable launch, and directs runs to an
+external run directory via `GHOST_EXAM_RUNS_DIR` outside the repository tree. In
+operator mode, call `list_tasks` to see the tasks, then `start_exam` with the
+chosen task id.
+
 
 ## Workspace hooks (`.kiro/hooks/`)
 

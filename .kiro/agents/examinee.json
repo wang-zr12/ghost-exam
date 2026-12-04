@@ -1,0 +1,28 @@
+{
+  "name": "examinee",
+  "description": "Ghost Exam examinee. Ghost-exam MCP tools only.",
+  "tools": ["@ghost_exam"],
+  "mcpServers": {
+    "ghost_exam": {
+      "command": "npx",
+      "args": ["--yes", "ghost-exam-mcp"],
+      "env": {
+        "GHOST_EXAM_EXAM_DIR": "${GHOST_EXAM_EXAM_DIR}",
+        "GHOST_EXAM_RUNS_DIR": "${GHOST_EXAM_RUNS_DIR}",
+        "GHOST_EXAM_CANDIDATE": "${GHOST_EXAM_CANDIDATE}",
+        "GHOST_EXAM_RUN_ID": "${GHOST_EXAM_RUN_ID}"
+      }
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "mcp", "match": ["ghost_exam/*"], "effect": "allow" },
+      { "capability": "fs_read", "match": ["**"], "effect": "deny" },
+      { "capability": "fs_write", "match": ["**"], "effect": "deny" },
+      { "capability": "shell", "match": ["*"], "effect": "deny" }
+    ]
+  },
+  "resources": [],
+  "hooks": {},
+  "prompt": ""
+}

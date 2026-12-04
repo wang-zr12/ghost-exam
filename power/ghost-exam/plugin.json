@@ -1,0 +1,8 @@
+{
+  "name": "ghost-exam",
+  "version": "1.0.0",
+  "description": "Sit the Ghost Exam locally: a 1991-era PC (DOS on v86) you drive by screen and keyboard through the ghost-exam MCP server. No repository checkout and no API key.",
+  "mcp": "./mcp.json",
+  "steering": ["./steering/operating-dos.md"],
+  "instructions": "./dev.kiro/INSTRUCTIONS.md"
+}

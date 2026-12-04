@@ -29,7 +29,7 @@ Scope and ownership notes (binding):
 
 ## 1. Operator task list/choice fix (release blocker)
 
-- [ ] 1.1 `list_tasks` returns real data in operator mode
+- [x] 1.1 `list_tasks` returns real data in operator mode
   - Write `packages/mcp-server/test/operator-list-tasks.test.ts` first: in operator mode
     `list_tasks` returns every validated `exam/v1` task's `id`, `title` and `limits`, loaded
     purely through the `@ghost-exam/exam` task loader; in harness mode the tool stays
@@ -40,7 +40,7 @@ Scope and ownership notes (binding):
     returns the not-available error. No new task content; pure read of frozen files.
   - _Requirements: design "Operator task list/choice fix"; R3.1, R3.3_
 
-- [ ] 1.2 No silent `t1` / `unknown` default; operator chooses the task
+- [x] 1.2 No silent `t1` / `unknown` default; operator chooses the task
   - Extend the test first: an operator `start_exam` with a chosen task id other than t1
     (use **t6**) builds t6's disk, restores t6's snapshot, and names the trace folder `t6`;
     an operator start with no resolvable task choice errors with an actionable message naming
@@ -53,7 +53,7 @@ Scope and ownership notes (binding):
     `exam/v1`), so the list and the choice can only name real frozen task files.
   - _Requirements: design "Operator task list/choice fix"; R3.1, R3.3_
 
-- [ ] 1.3 Harness mode unchanged
+- [x] 1.3 Harness mode unchanged
   - Write a test asserting harness mode still omits `list_tasks`, exposes the seven
     `Examinee_Tools`, and serves the single locked task from `GHOST_EXAM_TASK`. Run the
     existing mcp-server suite green to confirm no ranked-path regression.
@@ -61,7 +61,7 @@ Scope and ownership notes (binding):
 
 ## 2. Repository agents
 
-- [ ] 2.1 Examinee agent `.kiro/agents/examinee.json`
+- [x] 2.1 Examinee agent `.kiro/agents/examinee.json`
   - Author the config as a static mirror of `buildExamineeAgentConfig`'s output:
     `tools: ["@ghost_exam"]` only (no built-in tool name); `mcpServers.ghost_exam` declared by
     **portable launch** (no private absolute path); `permissions.rules` = `allow mcp
@@ -70,7 +70,7 @@ Scope and ownership notes (binding):
     `packages/runner/src/harness/kiro.ts` as the source of truth. Handle no credential.
   - _Requirements: R1.1–R1.7, R5.1, R5.3_
 
-- [ ] 2.2 Proctor agent `.kiro/agents/proctor.json`
+- [x] 2.2 Proctor agent `.kiro/agents/proctor.json`
   - Author a separate config from the examinee: does **not** expose the seven `Examinee_Tools`
     as an examinee would; `fs_read`/`fs_write`/`shell` granted only to the explicit, scoped
     paths and commands the operator needs to build disks and run `npm run exam:prepare`, never
@@ -78,7 +78,7 @@ Scope and ownership notes (binding):
     tool set.
   - _Requirements: R2.1–R2.3_
 
-- [ ] 2.3 Agent-config format and isolation tests
+- [x] 2.3 Agent-config format and isolation tests
   - Write `packages/mcp-server/test/kiro-agents.test.ts` (or the spec-owned test location):
     assert `examinee.json` and `proctor.json` parse and match their expected shape; assert
     `examinee.json` is structurally equivalent to `buildExamineeAgentConfig`'s output (seven
@@ -89,7 +89,7 @@ Scope and ownership notes (binding):
 
 ## 3. Workspace MCP config
 
-- [ ] 3.1 `.kiro/settings/mcp.json` for the local operator
+- [x] 3.1 `.kiro/settings/mcp.json` for the local operator
   - Declare the `ghost_exam` server for local operator use by portable launch; direct runs to
     an `External_Run_Dir` outside the repository tree via `GHOST_EXAM_RUNS_DIR`. Add no task id
     (operator mode) and alter no ranked input or MCP tool interface. Mirror the env contract
@@ -99,7 +99,7 @@ Scope and ownership notes (binding):
 
 ## 4. Installable local Ghost Exam Power
 
-- [ ] 4.1 Power bundle under `power/ghost-exam/`
+- [x] 4.1 Power bundle under `power/ghost-exam/`
   - Create `plugin.json` (Power manifest: name, version, description, entry references, per the
     Kiro Power format); `mcp.json` declaring `ghost_exam` so the examinee sees only the seven
     `Examinee_Tools` (`list_tasks` is operator-only, not an examinee tool); `dev.kiro/
@@ -110,7 +110,7 @@ Scope and ownership notes (binding):
     `.env` or key env var, and carry no private absolute path.
   - _Requirements: R4.1–R4.4_
 
-- [ ] 4.2 Three-line install and Claude Code connection docs
+- [x] 4.2 Three-line install and Claude Code connection docs
   - Add to the README and the "Bring your own agent" docs a three-line install for the Power
     and a Claude Code connection procedure, running against an `External_Run_Dir` with no
     repository checkout and no credential.
@@ -118,25 +118,25 @@ Scope and ownership notes (binding):
 
 ## 5. Validation and guards
 
-- [ ] 5.1 Config-format validation (R5.1)
+- [x] 5.1 Config-format validation (R5.1)
   - Assert `plugin.json`, the Power `mcp.json`, and both agent configs parse and match the
     expected shape (covered by 2.3 and this task together). Fail on any missing or malformed
     field.
   - _Requirements: R5.1_
 
-- [ ] 5.2 No-private-path guard
+- [x] 5.2 No-private-path guard
   - Write a guard test asserting no tracked config under `.kiro/` or `power/` contains a
     machine-specific absolute path (Portability). Include the examinee agent, workspace MCP
     config and Power `mcp.json`.
   - _Requirements: design "Portability"; R5.1_
 
-- [ ] 5.3 Real local `start_exam` (`@slow`, R5.2)
+- [x] 5.3 Real local `start_exam` (`@slow`, R5.2)
   - Write a `@slow` test that runs a real local `start_exam` in an isolated `External_Run_Dir`
     and asserts: a memo returns; the examinee sees only the seven `Examinee_Tools` and no
     repository file; the trace lands under the `External_Run_Dir`, outside tracked `runs/`.
   - _Requirements: R5.2, R5.3_
 
-- [ ] 5.4 Verify the feature suite runs green
+- [x] 5.4 Verify the feature suite runs green
   - Run the mcp-server fast suite and the spec's config/guard tests green; run the `@slow`
     local-start test via `npm run test:slow`. Confirm the operator fix leaves harness mode,
     the `Examinee_Prompt` and task content unchanged, and that `Disk_Builder`,
