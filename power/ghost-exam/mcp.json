@@ -1,0 +1,10 @@
+{
+  "$schema": "https://kiro.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "ghost_exam": {
+      "type": "stdio",
+      "command": "ghost-exam-practice",
+      "args": ["kiro", "--assigned"]
+    }
+  }
+}

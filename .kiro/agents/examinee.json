@@ -1,0 +1,22 @@
+{
+  "name": "examinee",
+  "description": "Ghost Exam examinee. Ghost-exam MCP tools only.",
+  "tools": ["@ghost_exam"],
+  "mcpServers": {
+    "ghost_exam": {
+      "command": "ghost-exam-practice",
+      "args": ["kiro", "--assigned"]
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "mcp", "match": ["ghost_exam/*"], "effect": "allow" },
+      { "capability": "fs_read", "match": ["**"], "effect": "deny" },
+      { "capability": "fs_write", "match": ["**"], "effect": "deny" },
+      { "capability": "shell", "match": ["*"], "effect": "deny" }
+    ]
+  },
+  "resources": [],
+  "hooks": {},
+  "prompt": ""
+}

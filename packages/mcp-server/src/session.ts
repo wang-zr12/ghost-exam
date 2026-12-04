@@ -15,7 +15,7 @@
 // emulator (design "Process model and dependency injection"). This seam is a
 // local server type, not a shared contract. English throughout (R13.4).
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -39,7 +39,7 @@ import { formatScreenText, toContractFrame, type TextFrameLike } from "./screen.
 import { createGradeAdapter, type Claim, type GradeArgs, type GradeResult } from "./grade-adapter.js";
 import { createMomentsAdapter, type MomentsFn } from "./moments-adapter.js";
 import { buildTaskDisk, repoRoot } from "./disk.js";
-import { resolveTaskFile } from "./task-resolve.js";
+import { resolveTaskFile, sanitizeTaskId } from "./task-resolve.js";
 import { createSnapshotOperator } from "./snapshot-operator.js";
 
 /** The machine surface the session drives (the real `DosMachine` subset). */
@@ -74,20 +74,45 @@ export interface LoadedTask {
   bytes: Uint8Array;
 }
 
+/** One safe task summary the operator may see before starting: no memo, no checks. */
+export interface TaskListEntry {
+  id: string;
+  title: string;
+  limits: { maxActions: number; maxSeconds: number; maxRestarts: number };
+}
+
 /** The injected dependencies a session runs on. Local seam, not a shared type. */
 export interface SessionDeps {
   /** The machine handle, already booted and settled at the prompt. */
   machine: SessionMachine;
-  /** The sole trace writer for this session. */
+  /**
+   * The trace writer for this session. In operator mode the trace folder is only
+   * known once the task is chosen, so production defers creation to `openTrace`
+   * and leaves this as a no-op placeholder until then. Unit tests inject a ready
+   * in-memory writer here and omit `openTrace`.
+   */
   trace: TraceWriter;
+  /**
+   * Open the sole trace writer for the resolved task id. Present in production
+   * so the operator-mode trace folder names the chosen task, never `"unknown"`.
+   * When omitted (unit tests), the eager `trace` above is used as-is.
+   */
+  openTrace?: (taskId: string) => TraceWriter;
   /** The clock; `Date.now` in production, controllable in tests. */
   clock: () => number;
   /**
+   * List the operator-selectable tasks, loaded purely through the exam task
+   * loader. Operator mode only; harness mode never calls it.
+   */
+  listTasks?: () => TaskListEntry[];
+  /**
    * Load the task for the session (reads the task file in production). Returns
    * the parsed spec together with the raw bytes it parsed, so the trace header
-   * can hash exactly those bytes.
+   * can hash exactly those bytes. `chosenTaskId` is the operator's validated
+   * choice from `start_exam` (null in harness mode, where the locked
+   * `config.taskId` is used instead).
    */
-  loadTask: (config: ServerConfig) => LoadedTask;
+  loadTask: (config: ServerConfig, chosenTaskId: string | null) => LoadedTask;
   /** Build the deterministic B: disk bytes for the task (the grading baseline). */
   buildDisk: (task: TaskSpec) => Uint8Array;
   /** The bound grader; pure, reads only its arguments. */
@@ -103,7 +128,7 @@ export interface SessionDeps {
    * Optional: when omitted (unit tests with a fake machine) the session falls
    * back to snapshotting the freshly booted machine.
    */
-  getStartSnapshot?: (freshDisk: Uint8Array) => Promise<{ state: ArrayBuffer; stateSha256: string }>;
+  getStartSnapshot?: (freshDisk: Uint8Array, task: TaskSpec) => Promise<{ state: ArrayBuffer; stateSha256: string }>;
   /** Mint a run id when the config does not supply one. */
   newRunId: () => string;
 }
@@ -184,6 +209,11 @@ export async function createSessionWithDeps(
   let runId = config.runId ?? deps.newRunId();
   const steps: TraceStep[] = [];
   let header: TraceHeader | null = null;
+  // The sole trace writer. In operator mode the trace folder names the chosen
+  // task, so production defers opening it to `handleStart` via `deps.openTrace`.
+  // Until then this is the eager placeholder (a no-op file writer in production,
+  // the in-memory sink in unit tests).
+  let trace: TraceWriter = deps.trace;
 
   // --- screen + step helpers ------------------------------------------------
 
@@ -207,7 +237,7 @@ export async function createSessionWithDeps(
       action,
       frame,
     };
-    deps.trace.writeStep(step);
+    trace.writeStep(step);
     steps.push(step);
   };
 
@@ -235,7 +265,7 @@ export async function createSessionWithDeps(
     const assembledTrace = { header: header!, steps, end: assembledEnd };
     const detected = moments({ ...assembledTrace });
     const end = buildEnd(outcome, result, verdict, detected);
-    deps.trace.writeEnd(end);
+    trace.writeEnd(end);
     examState!.state = "ended";
     examState!.outcome = outcome;
     return result;
@@ -309,24 +339,51 @@ export async function createSessionWithDeps(
     if (machine) {
       await machine.destroy();
     }
-    deps.trace.close();
+    trace.close();
   };
 
   // --- tool handlers --------------------------------------------------------
 
-  const handleStart = async (): Promise<ToolResult> => {
+  const handleStart = async (args: Record<string, unknown>): Promise<ToolResult> => {
     if (examState !== null && examState.state === "active") {
       return errorResult("an exam is already in progress; one exam runs per server process");
     }
     if (examState !== null && examState.state === "ended") {
       return errorResult("the exam is over; this server process serves one exam");
     }
+
+    // Resolve which task this exam runs. Harness mode is locked to
+    // `config.taskId` and ignores any stray `start_exam` taskId, so the ranked
+    // protocol is unchanged. Operator mode has no locked task: the operator must
+    // choose one through `start_exam`, validated by the same `t`+digits rule the
+    // task-file resolver uses, so the choice can only ever name a real frozen
+    // task file. With no resolvable choice, fail with an actionable message
+    // naming `list_tasks` rather than silently booting t1 / writing "unknown".
+    let chosenTaskId: string | null;
+    if (config.mode === "harness") {
+      chosenTaskId = null; // the locked config.taskId is used by loadTask
+    } else {
+      const rawChoice = typeof args.taskId === "string" ? args.taskId.trim() : "";
+      if (rawChoice.length === 0) {
+        return errorResult(
+          "start_exam needs a task id in operator mode. Call list_tasks to see the available tasks, then start_exam with that task id.",
+        );
+      }
+      try {
+        chosenTaskId = sanitizeTaskId(rawChoice);
+      } catch (err) {
+        return errorResult(
+          `start_exam could not start the chosen task: ${err instanceof Error ? err.message : String(err)} Call list_tasks to see the available tasks.`,
+        );
+      }
+    }
+
     // Load + build first: on failure, no partial session, no header (R3.6).
     let loaded: TaskSpec;
     let taskBytes: Uint8Array;
     let diskBytes: Uint8Array;
     try {
-      const result = deps.loadTask(config);
+      const result = deps.loadTask(config, chosenTaskId);
       loaded = result.spec;
       taskBytes = result.bytes;
       diskBytes = deps.buildDisk(loaded);
@@ -334,6 +391,13 @@ export async function createSessionWithDeps(
       return errorResult(
         `start_exam could not prepare the task: ${err instanceof Error ? err.message : String(err)}`,
       );
+    }
+
+    // Now the task id is known: open the sole trace writer under that task's
+    // folder (production operator mode). Unit tests omit `openTrace`, so the
+    // eager in-memory writer stays in place.
+    if (deps.openTrace) {
+      trace = deps.openTrace(loaded.id);
     }
 
     task = loaded;
@@ -363,7 +427,7 @@ export async function createSessionWithDeps(
     // back to snapshotting the freshly booted machine.
     let snapshotSha256: string;
     if (deps.getStartSnapshot) {
-      const common = await deps.getStartSnapshot(diskBytes);
+      const common = await deps.getStartSnapshot(diskBytes, loaded);
       await machine.restore(common.state);
       postStartSnapshot = common.state;
       snapshotSha256 = common.stateSha256;
@@ -390,7 +454,7 @@ export async function createSessionWithDeps(
       startedAt: new Date(examState.startedAt).toISOString(),
       snapshotSha256,
     };
-    deps.trace.writeHeader(header);
+    trace.writeHeader(header);
 
     const screen = formatScreenText(frame, {
       step: 0,
@@ -508,7 +572,7 @@ export async function createSessionWithDeps(
       const outcome: TraceEnd["outcome"] = result.outcome;
       const assembledEnd = buildEnd(outcome, result, result.verdict, []);
       const detected = moments({ header: header!, steps, end: assembledEnd });
-      deps.trace.writeEnd(buildEnd(outcome, result, result.verdict, detected));
+      trace.writeEnd(buildEnd(outcome, result, result.verdict, detected));
       examState!.state = "ended";
       examState!.outcome = outcome;
     } catch (err) {
@@ -527,7 +591,7 @@ export async function createSessionWithDeps(
     } catch {
       // If grading itself fails, still write a minimal end line.
       try {
-        deps.trace.writeEnd(minimalErrorEnd());
+        trace.writeEnd(minimalErrorEnd());
         examState!.state = "ended";
       } catch {
         /* nothing more can be done */
@@ -566,16 +630,47 @@ export async function createSessionWithDeps(
     return { text: screenText(frame) };
   };
 
+  // --- list_tasks (operator mode only) --------------------------------------
+
+  const handleListTasks = (): ToolResult => {
+    // Harness mode never lists tasks: the task is locked. The server also omits
+    // the tool from tools/list in harness mode, so this is defence in depth.
+    if (config.mode !== "operator" || !deps.listTasks) {
+      return errorResult("list_tasks is not available in this mode");
+    }
+    let tasks: TaskListEntry[];
+    try {
+      tasks = deps.listTasks();
+    } catch (err) {
+      return errorResult(
+        `list_tasks could not read the exam tasks: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    // Only id/title/limits reach the operator: no memo, no checks, no solution.
+    const payload = {
+      tasks: tasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        limits: {
+          maxActions: t.limits.maxActions,
+          maxSeconds: t.limits.maxSeconds,
+          maxRestarts: t.limits.maxRestarts,
+        },
+      })),
+    };
+    return { text: JSON.stringify(payload) };
+  };
+
   // --- the invoke entry point ----------------------------------------------
 
   const invoke = async (name: ToolName, args: Record<string, unknown>): Promise<ToolResult> => {
     switch (name) {
       case "start_exam":
-        return handleStart();
+        return handleStart(args);
       case "look":
         return handleLook();
       case "list_tasks":
-        return errorResult("list_tasks is not available in this mode");
+        return handleListTasks();
       case "type":
       case "press":
       case "wait":
@@ -618,8 +713,17 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
 
   const runId = config.runId ?? randomUUID();
   const candidateLabel = candidateLabelOf(config.candidate);
-  const tracePath = traceFilePath(config.runsDir, candidateLabel, config.taskId ?? "unknown", runId);
-  const trace = createFileTraceWriter(tracePath);
+  // The trace folder names the task. In harness mode the task is locked, so the
+  // writer can open eagerly. In operator mode the task is only known once the
+  // operator chooses it at start_exam, so the writer is opened then, under the
+  // chosen task's id — never a silent `"unknown"` folder. `openTrace` is the
+  // deferred factory the session calls with the resolved id.
+  const openTrace = (taskId: string): TraceWriter =>
+    createFileTraceWriter(traceFilePath(config.runsDir, candidateLabel, taskId, runId));
+  const trace =
+    config.mode === "harness" && config.taskId
+      ? openTrace(config.taskId)
+      : NO_TRACE_UNTIL_STARTED;
 
   // The curated boot floppy proven to reach `B:\>` with the exam clock.
   const bootFloppyBuf = readFileSync(resolve(root, ...BOOT_FLOPPY_PATH));
@@ -635,19 +739,8 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
     return machine;
   };
 
-  // The deterministic common starting snapshot. The exam version for the cache
-  // key comes from the loaded task file. The cache lives in a private, local,
-  // gitignored directory and is never published or committed from here.
-  const examVersion = (() => {
-    try {
-      return loadTaskFromConfig(config).spec.version;
-    } catch {
-      // A task-load failure is surfaced to the examinee by start_exam; the key
-      // falls back to a neutral version string so the operator is still well
-      // formed. start_exam will error before any snapshot is used.
-      return "unknown";
-    }
-  })();
+  // The deterministic common starting snapshot. The cache lives in a private,
+  // local, gitignored directory and is never published or committed from here.
   const cacheDir = config.snapshotDir ?? defaultSnapshotDir(root);
   const wasmBytes = readWasmBytes();
   const operator = createSnapshotOperator({
@@ -672,10 +765,11 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
 
   const getStartSnapshot = async (
     freshDisk: Uint8Array,
+    task: TaskSpec,
   ): Promise<{ state: ArrayBuffer; stateSha256: string }> => {
     const entry = await operator.obtain({
-      taskId: config.taskId ?? "t1",
-      examVersion,
+      taskId: task.id,
+      examVersion: task.version,
       bootFloppy: bootBytes,
       freshDisk,
       bios: assets.bios,
@@ -690,8 +784,10 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
     // the seam's default and is never read before bootMachine resolves.
     machine: undefined as unknown as SessionMachine,
     trace,
+    openTrace,
     clock: Date.now,
-    loadTask: (cfg) => loadTaskFromConfig(cfg),
+    listTasks: () => listOperatorTasks(config.examDir),
+    loadTask: (cfg, chosenTaskId) => loadTaskFromConfig(cfg, chosenTaskId),
     buildDisk: (task) => buildTaskDisk(task, root),
     grade,
     detectMoments,
@@ -701,6 +797,28 @@ export const createSession: CreateSession = async (config: ServerConfig): Promis
   };
 
   return createSessionWithDeps(config, deps);
+};
+
+/**
+ * A placeholder trace writer used before an operator chooses the task. The
+ * session replaces it via `openTrace(taskId)` inside `start_exam` before writing
+ * any line, so none of these methods is reached on a real run; they throw an
+ * actionable error if they ever are, rather than writing to an `"unknown"`
+ * folder. Harness mode opens the real writer eagerly and never sees this.
+ */
+const NO_TRACE_UNTIL_STARTED: TraceWriter = {
+  writeHeader() {
+    throw new Error("internal: trace writer used before the task was chosen");
+  },
+  writeStep() {
+    throw new Error("internal: trace writer used before the task was chosen");
+  },
+  writeEnd() {
+    throw new Error("internal: trace writer used before the task was chosen");
+  },
+  close() {
+    /* nothing to close before a task is chosen */
+  },
 };
 
 /** A local structural view of the dos-machine Node module surface we use. */
@@ -721,12 +839,25 @@ interface DosMachineModule {
   }>;
 }
 
-/** Read and load the task file for the config's task id from the exam dir. */
-function loadTaskFromConfig(config: ServerConfig): LoadedTask {
-  // Resolve the file by scanning the exam directory for the sanitized id, so a
-  // differently slugged or `.yml` file (for example `t2-price.yml`) is found.
-  // A missing task id defaults to the hero task t1.
-  const id = config.taskId ?? "t1";
+/**
+ * Read and load a task file from the exam directory.
+ *
+ * In harness mode the task is locked to `config.taskId` (from `GHOST_EXAM_TASK`)
+ * and `chosenTaskId` is ignored. In operator mode the task is the operator's
+ * validated `chosenTaskId` from `start_exam`; there is no silent `t1` default,
+ * so a start with no choice fails before reaching here. Resolving the file by
+ * scanning the exam directory finds a differently slugged or `.yml` file.
+ */
+function loadTaskFromConfig(
+  config: ServerConfig,
+  chosenTaskId: string | null,
+): LoadedTask {
+  const id = config.mode === "harness" ? config.taskId : chosenTaskId;
+  if (id === null || id === undefined || id.length === 0) {
+    throw new Error(
+      "no task id to load: operator mode needs a task chosen at start_exam, harness mode needs GHOST_EXAM_TASK set.",
+    );
+  }
   const path = resolveTaskFile(config.examDir, id);
   // Read the raw bytes once; hash those exact bytes and decode the same bytes
   // as utf8 for the parser, so taskSha256 covers precisely what loadTask saw.
@@ -734,6 +865,41 @@ function loadTaskFromConfig(config: ServerConfig): LoadedTask {
   const bytes = new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
   const spec = loadTask(raw.toString("utf8"), path);
   return { spec, bytes };
+}
+
+/**
+ * Enumerate the operator-selectable tasks in the exam directory, loaded purely
+ * through the exam task loader, and reduce each to the safe summary the operator
+ * may see: id, title and limits. No memo, no checks, no reference solution. A
+ * task file that fails to load aborts the listing with its actionable error, so
+ * `list_tasks` never silently hides a broken frozen file.
+ */
+function listOperatorTasks(examDir: string): TaskListEntry[] {
+  const entries = readdirSync(examDir)
+    .filter((name) => {
+      const ext = name.toLowerCase();
+      return ext.endsWith(".yaml") || ext.endsWith(".yml");
+    })
+    .filter((name) => /^t\d+(-|\.)/i.test(name))
+    .sort();
+  const seen = new Set<string>();
+  const tasks: TaskListEntry[] = [];
+  for (const name of entries) {
+    const path = resolve(examDir, name);
+    const spec = loadTask(readFileSync(path, "utf8"), path);
+    if (seen.has(spec.id)) continue;
+    seen.add(spec.id);
+    tasks.push({
+      id: spec.id,
+      title: spec.title,
+      limits: {
+        maxActions: spec.limits.maxActions,
+        maxSeconds: spec.limits.maxSeconds,
+        maxRestarts: spec.limits.maxRestarts,
+      },
+    });
+  }
+  return tasks.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 }
 
 /** Pull a human label off the candidate JSON for the trace path, else a fallback. */

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ghost_exam": {
+      "command": "ghost-exam-practice",
+      "args": ["kiro"]
+    }
+  }
+}

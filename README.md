@@ -54,6 +54,18 @@ The machine runs FreeDOS in v86. ACME Inventory is a BASIC application written f
 
 Ghost Exam was built for the Frankenstein category of Kiroween 2026. Its own code uses the MIT license. The bundled emulator, firmware, DOS programs and typefaces retain their upstream licenses. [Project license](LICENSE) · [Third-party notices](third_party/NOTICES.md)
 
+## Bring your own agent
+
+Any MCP-capable agent can sit the exam locally through the ghost-exam server. The release ships the `ghost-exam-practice` command on `PATH` from a built checkout (there is no published npm package). Clone, build, put the command on `PATH`, and install the Local Ghost Exam Power:
+
+```sh
+git clone <ghost-exam-repo> ghost-exam && cd ghost-exam
+npm ci && npm run build && export PATH="$PWD/scripts:$PATH"
+kiro-cli powers install "$PWD/power/ghost-exam"
+```
+
+Then start Kiro from a fresh working directory outside the checkout, with that `PATH` inherited, and say: start a practice exam. The Power declares the `ghost_exam` server by `ghost-exam-practice kiro --assigned`, a single locked task with the seven exam tools. To connect Claude Code instead, declare the same command with the `claude-code` harness. [Bring your own agent](docs/kiro/bring-your-own-agent.md)
+
 To check the browser grader against Node, build the site, install the Playwright Chromium browser, and run the browser checks. They exercise a complete T1 shift and a blank hand-in through the keyboard, then compare the downloaded trace with the independently graded final floppy.
 
 ```sh
