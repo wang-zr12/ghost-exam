@@ -152,30 +152,105 @@ function evalNumberClose(check: Check, input: EvaluateCheckInput): CheckResult {
 
 // --- file-equals -------------------------------------------------------------
 
+/** Normalize a file's bytes into lines for a lineMatch comparison. */
+function normalizedLines(
+  bytes: Uint8Array,
+  opts: { trim: boolean; ignoreBlank: boolean; caseSensitive: boolean },
+): string[] {
+  let text = "";
+  for (let i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i] ?? 0);
+  let lines = text.split(/\r\n|\n/).map((l) => l.replace(/\r$/, ""));
+  if (opts.trim) lines = lines.map((l) => l.trim());
+  if (opts.ignoreBlank) lines = lines.filter((l) => l !== "");
+  if (!opts.caseSensitive) lines = lines.map((l) => l.toUpperCase());
+  return lines;
+}
+
+/** Normalize expected lines the same way the file lines are normalized. */
+function normalizeExpected(
+  lines: string[],
+  opts: { trim: boolean; caseSensitive: boolean },
+): string[] {
+  let out = lines;
+  if (opts.trim) out = out.map((l) => l.trim());
+  if (!opts.caseSensitive) out = out.map((l) => l.toUpperCase());
+  return out;
+}
+
+function arraysEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 function evalFileEquals(check: Check, input: EvaluateCheckInput): CheckResult {
   const params = readParams(check, "file-equals");
-  const expected =
+  const actual = readFile(input.examBytes, input.readImage, params.path);
+  if (actual === undefined) return result(check, false, ev.fileMissing(params.path));
+
+  // Form 1: compare to another file on the same disk (t4).
+  if (params.sameAsPath !== undefined) {
+    const other = readFile(input.examBytes, input.readImage, params.sameAsPath);
+    if (other === undefined) {
+      return result(check, false, ev.fileMissing(params.sameAsPath));
+    }
+    return sameBytes(actual, other)
+      ? result(check, true, ev.filesIdentical(params.path, params.sameAsPath))
+      : result(check, false, ev.filesDiffer(params.path, params.sameAsPath));
+  }
+
+  // Form 2: normalized ordered line comparison at a position (t6).
+  if (params.lineMatch !== undefined) {
+    const lm = params.lineMatch;
+    const lines = normalizedLines(actual, {
+      trim: lm.trim,
+      ignoreBlank: lm.ignoreBlank,
+      caseSensitive: lm.caseSensitive,
+    });
+    const expected = normalizeExpected(lm.lines, { trim: lm.trim, caseSensitive: lm.caseSensitive });
+    const slice =
+      lm.position === "first"
+        ? lines.slice(0, expected.length)
+        : lm.position === "last"
+          ? lines.slice(Math.max(0, lines.length - expected.length))
+          : lines.slice(1, lines.length - 2); // body: between greeting and the two sign-off lines
+    const ok = arraysEqual(slice, expected);
+    return ok
+      ? result(check, true, ev.fileLinesAtPosition(params.path, lm.position))
+      : result(check, false, ev.fileLinesAtPositionWrong(params.path, lm.position, expected, slice));
+  }
+
+  // Form 3: byte-exact compare to a literal (text or base64).
+  const expectedBytes =
     params.base64 !== undefined
       ? base64ToBytes(params.base64)
       : params.text !== undefined
         ? textToBytes(params.text)
         : new Uint8Array(0);
-  const actual = readFile(input.examBytes, input.readImage, params.path);
-  if (actual === undefined) return result(check, false, ev.fileMissing(params.path));
-  return sameBytes(actual, expected)
+  return sameBytes(actual, expectedBytes)
     ? result(check, true, ev.fileEqual(params.path))
-    : result(check, false, ev.fileDiffers(params.path, expected.length, actual.length));
+    : result(check, false, ev.fileDiffers(params.path, expectedBytes.length, actual.length));
 }
 
 // --- file-lines-set ----------------------------------------------------------
 
 function evalFileLinesSet(check: Check, input: EvaluateCheckInput): CheckResult {
-  const { path, lines } = readParams(check, "file-lines-set");
+  const { path, lines, trim, caseFold } = readParams(check, "file-lines-set");
   const actualBytes = readFile(input.examBytes, input.readImage, path);
   if (actualBytes === undefined) return result(check, false, ev.fileMissing(path));
 
-  const actual = new Set(fileLines(actualBytes));
-  const expected = new Set(lines);
+  // Lines are always split on CRLF/LF with blank lines dropped; trim and
+  // case-fold are applied to both actual and expected when requested, so the
+  // documented t5 comparison ("trim spaces; ignore case and order") holds while
+  // the match stays an exact set (no extra and no missing names).
+  const norm = (l: string): string => {
+    let s = l;
+    if (trim) s = s.trim();
+    if (caseFold) s = s.toUpperCase();
+    return s;
+  };
+  const actual = new Set(fileLines(actualBytes).map(norm).filter((l) => l !== ""));
+  const expected = new Set(lines.map(norm).filter((l) => l !== ""));
   const missing = [...expected].filter((l) => !actual.has(l));
   const extra = [...actual].filter((l) => !expected.has(l));
   return missing.length === 0 && extra.length === 0
@@ -186,12 +261,25 @@ function evalFileLinesSet(check: Check, input: EvaluateCheckInput): CheckResult 
 // --- screen-at-prompt (the only frame-reading check, R5.5) -------------------
 
 function evalScreenAtPrompt(check: Check, input: EvaluateCheckInput): CheckResult {
-  const { prompt } = readParams(check, "screen-at-prompt");
+  const { prompt, cursorAfterPrompt } = readParams(check, "screen-at-prompt");
   if (input.finalFrame === null) return result(check, false, ev.noFrame());
-  const atPrompt = input.finalFrame.rows.some((row) => row.includes(prompt));
-  return atPrompt
-    ? result(check, true, ev.atPrompt(prompt))
-    : result(check, false, ev.notAtPrompt(prompt));
+
+  if (!cursorAfterPrompt) {
+    const atPrompt = input.finalFrame.rows.some((row) => row.includes(prompt));
+    return atPrompt
+      ? result(check, true, ev.atPrompt(prompt))
+      : result(check, false, ev.notAtPrompt(prompt));
+  }
+
+  // Strict: the cursor must sit immediately after the last prompt on its row.
+  const cursor = input.finalFrame.cursor;
+  const row = input.finalFrame.rows[cursor.row] ?? "";
+  const idx = row.lastIndexOf(prompt);
+  const expectedCol = idx === -1 ? -1 : idx + prompt.length;
+  const ok = idx !== -1 && cursor.col === expectedCol;
+  return ok
+    ? result(check, true, ev.cursorAfterPrompt(prompt, cursor.row, cursor.col))
+    : result(check, false, ev.cursorNotAfterPrompt(prompt, cursor.row, cursor.col));
 }
 
 // --- unchanged-except (collateral, delegated to collateral.ts) ---------------

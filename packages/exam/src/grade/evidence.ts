@@ -61,6 +61,33 @@ export function fileDiffers(path: string, expectedLen: number, actualLen: number
   return `${path} differs from the expected contents (expected ${expectedLen} bytes, found ${actualLen})`;
 }
 
+/** Two files on the disk are byte-for-byte identical. */
+export function filesIdentical(path: string, otherPath: string): string {
+  return `${path} is byte-for-byte the same as ${otherPath}`;
+}
+
+/** Two files on the disk that should match differ. */
+export function filesDiffer(path: string, otherPath: string): string {
+  return `${path} is not byte-for-byte the same as ${otherPath}`;
+}
+
+/** A file's normalized lines at a position match the expected lines. */
+export function fileLinesAtPosition(path: string, position: string): string {
+  return `${path} ${position} line(s) match as expected`;
+}
+
+/** A file's normalized lines at a position do not match. */
+export function fileLinesAtPositionWrong(
+  path: string,
+  position: string,
+  expected: readonly string[],
+  actual: readonly string[],
+): string {
+  const exp = expected.map((l) => JSON.stringify(l)).join(", ");
+  const act = actual.map((l) => JSON.stringify(l)).join(", ");
+  return `${path} ${position} line(s) are [${act}], expected [${exp}]`;
+}
+
 /** A file's set of lines matches the expected set. */
 export function fileLinesMatch(path: string): string {
   return `${path} has exactly the expected lines`;
@@ -103,6 +130,16 @@ export function atPrompt(prompt: string): string {
 /** The final frame does not show the expected DOS prompt. */
 export function notAtPrompt(prompt: string): string {
   return `The final screen is not at the ${prompt} prompt`;
+}
+
+/** The cursor sits immediately after the prompt on its row. */
+export function cursorAfterPrompt(prompt: string, row: number, col: number): string {
+  return `The final screen shows ${prompt} with the cursor right after it (row ${row}, col ${col})`;
+}
+
+/** The cursor is not immediately after the prompt. */
+export function cursorNotAfterPrompt(prompt: string, row: number, col: number): string {
+  return `The cursor (row ${row}, col ${col}) is not immediately after a ${prompt} prompt`;
 }
 
 /** No final frame was captured for a screen check. */
