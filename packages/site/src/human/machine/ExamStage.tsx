@@ -51,6 +51,20 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
   const [captured, setCaptured] = useState(false);
   // The pending printable run, accumulated until a named key or focus change.
   const pendingText = useRef("");
+  // A FIFO tail: every burst (type flush, key press, hand-in flush) chains onto
+  // the previous one so they run strictly in order and each awaits the prior
+  // burst's settle. Without this, overlapping async handlers race and the BIOS
+  // 15-key buffer drops characters (R5, R7.2). Mirrors the MCP server, which
+  // serializes one action at a time.
+  const queueTail = useRef<Promise<void>>(Promise.resolve());
+
+  const enqueue = useCallback((job: () => Promise<void>): Promise<void> => {
+    const next = queueTail.current.then(job, job);
+    // Swallow rejections on the tail so one failed burst doesn't poison the
+    // chain; the job itself may still surface its own error.
+    queueTail.current = next.catch(() => {});
+    return next;
+  }, []);
 
   const now = useCallback(
     () => (typeof performance !== "undefined" ? performance.now() : Date.now()),
@@ -66,20 +80,26 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
     [machine, now, onBurst, startedAtMs],
   );
 
-  const flushText = useCallback(async () => {
+  const flushText = useCallback((): Promise<void> => {
     const text = pendingText.current;
-    if (text.length === 0) return;
+    if (text.length === 0) return queueTail.current;
     pendingText.current = "";
-    await recordBurst(burstToAction({ kind: "type", text }), () => machine.type(text));
-  }, [machine, recordBurst]);
+    return enqueue(() =>
+      recordBurst(burstToAction({ kind: "type", text }), () => machine.type(text)),
+    );
+  }, [enqueue, machine, recordBurst]);
 
   const pressKey = useCallback(
-    async (key: KeyName) => {
-      if (disabled) return;
-      await flushText();
-      await recordBurst(burstToAction({ kind: "key", key }), () => machine.press(key));
+    (key: KeyName): Promise<void> => {
+      if (disabled) return queueTail.current;
+      // A key press flushes any pending text first, then presses, both on the
+      // same ordered queue so the sequence reaches DOS exactly as typed.
+      void flushText();
+      return enqueue(() =>
+        recordBurst(burstToAction({ kind: "key", key }), () => machine.press(key)),
+      );
     },
-    [disabled, flushText, machine, recordBurst],
+    [disabled, enqueue, flushText, machine, recordBurst],
   );
 
   const onKeyDown = useCallback(
@@ -99,8 +119,13 @@ export function ExamStage(props: ExamStageProps): React.JSX.Element {
   );
 
   const handIn = useCallback(() => {
-    void flushText().then(onHandIn);
-  }, [flushText, onHandIn]);
+    // Hand in waits for the pending text and every queued burst to settle, so
+    // the graded disk reflects everything the visitor typed.
+    void flushText();
+    void enqueue(async () => {
+      onHandIn();
+    });
+  }, [enqueue, flushText, onHandIn]);
 
   return (
     <div className="exam-stage">

@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// Launch the installed local server for an unranked practice shift from any directory.
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const [harness, mode] = process.argv.slice(2);
+if (!["kiro", "claude-code"].includes(harness) || (mode && mode !== "--assigned") || process.argv.length > 4) {
+  console.error("Usage: ghost-exam-practice <kiro|claude-code> [--assigned]");
+  process.exit(2);
+}
+const root = fileURLToPath(new URL("../", import.meta.url));
+if (!existsSync(path.join(root, "packages/mcp-server/dist/bin.js"))) {
+  console.error("Run npm ci and npm run build in the Ghost Exam checkout first.");
+  process.exit(1);
+}
+
+const stateHome = process.env.XDG_STATE_HOME || path.join(homedir(), ".local", "state");
+const practiceDir = path.resolve(stateHome, "ghost-exam", "practice");
+const relative = path.relative(root, practiceDir);
+if (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative)) {
+  console.error("Choose an XDG_STATE_HOME outside the Ghost Exam checkout for practice traces.");
+  process.exit(1);
+}
+process.env.GHOST_EXAM_RUNS_DIR = practiceDir;
+process.env.GHOST_EXAM_EXAM_DIR = path.join(root, "exam/v1");
+process.env.GHOST_EXAM_SNAPSHOT_DIR = path.join(root, "node_modules/.cache/ghost-exam/snapshots");
+process.env.GHOST_EXAM_CANDIDATE = JSON.stringify({
+  kind: "agent", harness, harnessVersion: "not reported", model: "not reported", label: harness + "-practice",
+});
+delete process.env.GHOST_EXAM_RUN_ID;
+if (mode === "--assigned") {
+  process.env.GHOST_EXAM_TASK = process.env.GHOST_EXAM_TASK?.trim() || "t1";
+} else {
+  delete process.env.GHOST_EXAM_TASK;
+}
+await import("../packages/mcp-server/scripts/ghost-exam-mcp.mjs");

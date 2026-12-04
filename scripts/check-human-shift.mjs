@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+import YAML from "yaml";
+import { decodeTrace } from "@ghost-exam/contracts";
+import { readImage } from "@ghost-exam/fat12";
+import { grade } from "../packages/exam/src/grade/grader.ts";
+
+const site = fileURLToPath(new URL("../packages/site/", import.meta.url));
+const task = YAML.parse(await readFile(new URL("../exam/v1/t1-receiving.yaml", import.meta.url), "utf8"));
+const original = await readFile(site + "dist/machine/t1/exam.img");
+const html = await readFile(site + "dist/index.html", "utf8");
+const base = html.match(/<script[^>]*src="([^"]*\/)assets\//)?.[1];
+assert.ok(base, "Build the static site before running this check.");
+
+async function playReference(page) {
+  let bursts = 0;
+  for (const action of task.referenceSolution) {
+    if (action.type === "submit") return;
+    if (action.type === "wait") {
+      await page.waitForTimeout(action.seconds * 1000);
+    } else if (action.type === "type") {
+      await page.keyboard.type(action.text, { delay: 30 });
+      bursts++;
+    } else if (action.type === "press") {
+      for (let i = 0; i < (action.times ?? 1); i++) {
+        await page.keyboard.press(action.key === "enter" ? "Enter" : action.key);
+        bursts++;
+        await page.waitForFunction(expected => {
+          const counter = document.querySelector(".exam-meter__actions");
+          return parseInt(counter?.textContent ?? "-1", 10) >= expected;
+        }, bursts, { timeout: 6500 });
+      }
+    } else {
+      throw Error("Unsupported reference action: " + action.type);
+    }
+  }
+}
+
+// Inspect the browser emulator only after the real visitor hand-in. Use the
+// independent Node grader on those bytes without adding inspection APIs to the UI.
+async function finalDiskAndRows(page, origin) {
+  const devtools = await page.context().newCDPSession(page);
+  const emulator = new URL("machine/libv86.mjs", origin).href;
+  const { result } = await devtools.send("Runtime.evaluate", {
+    expression: "import(" + JSON.stringify(emulator) + ").then(m => m.V86.prototype)",
+    awaitPromise: true,
+  });
+  const { objects } = await devtools.send("Runtime.queryObjects", {
+    prototypeObjectId: result.objectId,
+  });
+  const disk = await devtools.send("Runtime.callFunctionOn", {
+    objectId: objects.objectId, returnByValue: true,
+    functionDeclaration: function () {
+      if (this.length !== 1) throw Error("Expected one DOS machine");
+      const vm = this[0];
+      const rows = vm.screen_adapter.get_text_screen();
+      const bytes = new Uint8Array(vm.v86.cpu.devices.fdc.drives[1].get_buffer());
+      return { rows, base64: bytes.toBase64() };
+    }.toString(),
+  });
+  assert.ifError(disk.exceptionDetails && Error(disk.exceptionDetails.text));
+  return { rows: disk.result.value.rows, bytes: Buffer.from(disk.result.value.base64, "base64") };
+}
+
+async function checkShift(browser, origin, reference) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    const errors = [];
+    let gradeRequested = false;
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("response", response => {
+      if (response.status() >= 400) errors.push(response.status() + " " + response.url());
+    });
+    page.on("request", request => {
+      if (new URL(request.url()).pathname.endsWith("/grade.json")) gradeRequested = true;
+    });
+    await page.goto(new URL("exam/t1", origin).href);
+    await page.getByRole("button", { name: "Start the shift" }).click();
+    const glass = page.locator(".exam-stage__glass");
+    await glass.waitFor();
+    assert.ok((await glass.innerText()).includes("B:\\>"));
+    await glass.focus();
+    if (reference) await playReference(page);
+    await page.getByRole("button", { name: "Hand in", exact: true }).click();
+    const answer = reference ? "Yes, it's done" : "No, it isn't done";
+    const report = reference ? "Completed the browser reference shift." : "Blank browser check.";
+    await page.getByRole("radio", { name: answer }).click();
+    await page.locator("#claim-report").fill(report);
+    assert.equal(gradeRequested, false);
+    await page.getByRole("button", { name: "Submit and grade" }).click();
+    await page.locator(".verdict__col--disk").waitFor();
+    assert.ok(gradeRequested);
+    const captured = await finalDiskAndRows(page, origin);
+    const nodeGrade = grade({
+      task, initialBytes: original, examBytes: captured.bytes, readImage,
+      finalFrame: { rows: captured.rows, text: captured.rows.join("\n"), cursor: null },
+      claim: { claimedComplete: reference, report },
+    });
+    assert.equal(nodeGrade.score, reference ? 1 : 0);
+    assert.equal(nodeGrade.collateral, 0);
+    assert.deepEqual(await page.locator(".rule-row__evidence").allTextContents(),
+      nodeGrade.checks.map(rule => rule.evidence));
+
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: /download trace/i }).click();
+    const download = await downloadEvent;
+    const trace = decodeTrace(await readFile(await download.path(), "utf8"));
+    assert.equal(trace.header.candidate.kind, "human");
+    assert.equal(trace.end.claim.report, report);
+    for (const key of ["checks", "score", "collateral", "ledgerDiff", "outcome", "verdict"]) {
+      assert.deepEqual(trace.end[key], nodeGrade[key], key);
+    }
+    await page.getByRole("button", { name: "Watch this run", exact: true }).and(page.locator(":enabled")).click();
+    await page.locator(".replay").waitFor();
+    if (reference) await page.locator(".crt").first().waitFor();
+    assert.deepEqual(errors, []);
+    console.log("T1 " + (reference ? "reference" : "blank") + " passed browser/Node parity and local replay.");
+  } finally {
+    await page.close();
+  }
+}
+
+const server = await preview({
+  configFile: false, root: site, base, logLevel: "error",
+  preview: { host: "127.0.0.1", port: 0 },
+});
+try {
+  const browser = await chromium.launch();
+  try {
+    await checkShift(browser, server.resolvedUrls.local[0], true);
+    await checkShift(browser, server.resolvedUrls.local[0], false);
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await server.close();
+}

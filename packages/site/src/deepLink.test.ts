@@ -28,6 +28,28 @@ describe("deep-link restore (R1.4)", () => {
     expect(decodeRedirect(redirect)).toBe(full);
   });
 
+  it("R1.4 preserves a literal encoded ampersand (%26) in the query on a root deploy", () => {
+    // URLSearchParams.get decodes the `redirect` value once; decodeRedirect must
+    // not decode again, or the literal "%26" would collapse into a real "&" and
+    // split the original query. The encoded ampersand must survive the round-trip.
+    const full = "/replay/run-9?q=a%26b&speed=4#step-3";
+    const url = encodeRedirect("/", full);
+    const redirect = new URLSearchParams(url.split("?").slice(1).join("?")).get(
+      "redirect",
+    );
+    expect(decodeRedirect(redirect)).toBe(full);
+    expect(decodeRedirect(redirect)).toContain("a%26b");
+  });
+
+  it("R1.4 preserves a literal encoded ampersand (%26) on the project subpath base", () => {
+    const base = "/ghost-exam/";
+    const full = "/ghost-exam/replay/run-9?q=a%26b&speed=4#step-3";
+    const url = encodeRedirect(base, full);
+    const redirect = new URLSearchParams(url.slice(base.length)).get("redirect");
+    expect(decodeRedirect(redirect)).toBe(full);
+    expect(decodeRedirect(redirect)).toContain("a%26b");
+  });
+
   it("R1.4 rejects an off-origin or protocol-relative redirect", () => {
     expect(decodeRedirect(encodeURIComponent("//evil.example/x"))).toBeNull();
     expect(decodeRedirect(encodeURIComponent("https://evil.example/x"))).toBeNull();
@@ -41,8 +63,11 @@ describe("deep-link restore (R1.4)", () => {
     expect(notFound).toContain("encodeURIComponent");
     expect(notFound).toContain("redirect=");
     const index = readFileSync(join(pkgRoot, "index.html"), "utf8");
-    expect(index).toContain("decodeURIComponent");
+    // index.html reads the already-decoded `redirect` param and restores it with
+    // history.replaceState; it must NOT decode a second time (double decode would
+    // corrupt a literal "%26" in the original query).
     expect(index).toContain("history.replaceState");
+    expect(index).not.toContain("decodeURIComponent");
     // The build config bakes the configured base into the emitted 404.html.
     const vite = readFileSync(join(pkgRoot, "vite.config.ts"), "utf8");
     expect(vite).toContain("__SITE_BASE__");
