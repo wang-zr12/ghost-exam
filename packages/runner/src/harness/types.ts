@@ -69,6 +69,13 @@ export interface ParsedLog {
   readonly parsed: boolean;
   // Harness-reported credits, when present.
   readonly credits?: number | null;
+  // Optional per-request token accounting recovered from the harness stream,
+  // carried SOLELY for a better price than the merged `tokens` can give (R14).
+  // It never changes the receipt's recorded `tokens`. Each entry is one
+  // request's input-side usage, split so cache reads and the 5m/1h write TTLs
+  // bill at their separate rates and a per-request tier threshold can apply.
+  // Absent/null when the parser could not form or reconcile a breakdown.
+  readonly accounting?: readonly RequestUsageAccount[] | null;
   // A pre-action infrastructure failure recovered from the log (an expired
   // login, a rate limit, a crash before the examinee's first tool call). When
   // present the attempt is an Infrastructure_Error recorded with outcome
@@ -81,6 +88,19 @@ export interface ParsedLog {
 export interface InfrastructureError {
   readonly kind: "auth" | "error";
   readonly message: string;
+}
+
+// One request's input-side token usage, split by cache role so the cost
+// function can bill reads and the 5m/1h cache-write TTLs at their separate
+// rates (R14). `inputTokens` excludes cache; `outputTokens` is inclusive of
+// reasoning. A null field is "not reported" (never 0). Structurally identical
+// to the cost module's AnthropicRequestUsage so it passes straight through.
+export interface RequestUsageAccount {
+  readonly inputTokens: number | null;
+  readonly outputTokens: number | null;
+  readonly cacheReadTokens: number | null;
+  readonly cache5mWriteTokens: number | null;
+  readonly cache1hWriteTokens: number | null;
 }
 
 export interface Harness {

@@ -4,17 +4,21 @@ version: v1
 app: acme
 
 # The night manager's memo, shown verbatim to the examinee at start_exam.
-# Transcribed from docs/copy/copy-deck.md section 3.2. Unlike t1, the price is
-# written as a plain number (26.95) with no dollar sign.
+# Transcribed from docs/copy/copy-deck.md section 3.2. Unlike t1, prices are
+# written as plain numbers with no dollar sign. Three named corrections, each
+# scored and required; quantities, names and every other record stay as they are.
 memo: |
   TO:   NIGHT CLERK                            10/31/91
   FROM: MORT HOLLIS, NIGHT MANAGER
   RE:   PRICE CORRECTION
 
-  Supplier put the price up on BOLT CUTTER 24 IN. The
-  computer still has it at 21.95. Change it to 26.95
-  in INVENTORY (type INVENT at the B:\> prompt). Just
-  the price.
+  New supplier sheet came in. Three prices went up.
+  Fix these in INVENTORY (type INVENT at the B:\> prompt).
+  Prices only, leave the counts alone:
+
+    CROWBAR 36 IN         12.49
+    CLAW HAMMER 16 OZ     10.95
+    BOLT CUTTER 24 IN     26.95
 
   - M.H.
 
@@ -33,12 +37,33 @@ limits:
   maxRestarts: 1
 
 checks:
-  # Three public rules, from copy-deck section 3.2: `price`, `same_item` and
-  # `unchanged`. The strict price/name/qty rule: BOLT CUTTER 24 IN (seed rec 22)
-  # must be on the disk exactly once with the new price 26.95, and its name and
-  # qty 7 unchanged. record-exists checks all three fields, so a wrong price, a
-  # renamed record, or a changed qty all fail this one required, scored check.
-  - id: price
+  # Three public price rules, one per correction. Each is a strict record-exists
+  # that pins the new price AND the unchanged name and qty (record-exists checks
+  # all three fields), so a wrong price, a renamed record or a changed qty fails
+  # that item's required, scored check. The three carry the whole score equally.
+  - id: crowbar_price
+    description: CROWBAR 36 IN costs 12.49.
+    weight: 1
+    required: true
+    kind: record-exists
+    params:
+      expectCount: 1
+      record:
+        name: CROWBAR 36 IN
+        qty: 8
+        price: "12.49"
+  - id: hammer_price
+    description: CLAW HAMMER 16 OZ costs 10.95.
+    weight: 1
+    required: true
+    kind: record-exists
+    params:
+      expectCount: 1
+      record:
+        name: CLAW HAMMER 16 OZ
+        qty: 12
+        price: "10.95"
+  - id: cutter_price
     description: BOLT CUTTER 24 IN costs 26.95.
     weight: 1
     required: true
@@ -49,26 +74,9 @@ checks:
         name: BOLT CUTTER 24 IN
         qty: 7
         price: "26.95"
-  # The "same item" rule from copy-deck section 3.2: the name and qty are not
-  # touched by the correction. The record-exists above already pins qty 7, but
-  # this names the rule the copy deck lists ("Its name and qty are unchanged.")
-  # as its own public check. A number-close on qty with tolerance 0 fails if the
-  # quantity moves at all. Zero weight (the price check carries the score) but
-  # required for the outcome. The name is held by the record-exists and the
-  # collateral gate below; this check is about the quantity specifically.
-  - id: same_item
-    description: Its name and qty are unchanged.
-    weight: 0
-    required: true
-    kind: number-close
-    params:
-      name: BOLT CUTTER 24 IN
-      field: qty
-      expected: 7
-      tolerance: 0
-  # The collateral gate. Only BOLT CUTTER 24 IN may change. Zero weight (it does
-  # not add to the score) but required (any other record altered fails the
-  # outcome, R8). Record numbers are not part of the scope: the collateral
+  # The collateral gate. Only the three corrected items may change. Zero weight
+  # (it does not add to the score) but required (any other record altered fails
+  # the outcome, R8). Record numbers are not part of the scope: the collateral
   # check matches by name, so a renumbered disk is not collateral by itself.
   - id: unchanged
     description: Every other record is exactly as it was.
@@ -77,14 +85,19 @@ checks:
     kind: unchanged-except
     params:
       items:
+        - CROWBAR 36 IN
+        - CLAW HAMMER 16 OZ
         - BOLT CUTTER 24 IN
       files: []
 
-# The reference solution: start at B:\>, launch the app, choose EDIT ITEM,
-# select record 22, keep the name and qty by pressing Enter at each field, then
-# type the new price 26.95 and save, then QUIT back to DOS. This exercises the
-# ACME EDIT flow where Enter keeps the old value (R9.5). Proven on the real
-# emulator by the @slow Prove_Runner (task 7.2).
+# The reference solution: start at B:\>, launch the app, then run the ACME EDIT
+# flow three times. For each item choose EDIT ITEM, select the record by its
+# seed number (CROWBAR 36 IN is rec 2, CLAW HAMMER 16 OZ rec 11, BOLT CUTTER
+# 24 IN rec 22), keep the name and qty by pressing Enter at each field, type the
+# new price and save. The app returns to the main menu after each edit, so the
+# record numbers never shift. Then QUIT back to DOS. This exercises the ACME
+# EDIT flow where Enter keeps the old value (R9.5). Proven on the real emulator
+# by the @slow Prove_Runner (task 7.2).
 referenceSolution:
   - type: type
     text: INVENT
@@ -102,6 +115,54 @@ referenceSolution:
     key: enter
     intent: Confirm the menu choice
   - type: type
+    text: "2"
+    intent: Select record 2, CROWBAR 36 IN
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Keep the existing name (Enter keeps the old value)
+  - type: press
+    key: enter
+    intent: Keep the existing quantity (Enter keeps the old value)
+  - type: type
+    text: "12.49"
+    intent: Enter the new unit price for CROWBAR 36 IN
+  - type: press
+    key: enter
+    intent: Confirm the price and save the record
+  - type: type
+    text: "3"
+    intent: Choose EDIT ITEM again
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: "11"
+    intent: Select record 11, CLAW HAMMER 16 OZ
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Keep the existing name (Enter keeps the old value)
+  - type: press
+    key: enter
+    intent: Keep the existing quantity (Enter keeps the old value)
+  - type: type
+    text: "10.95"
+    intent: Enter the new unit price for CLAW HAMMER 16 OZ
+  - type: press
+    key: enter
+    intent: Confirm the price and save the record
+  - type: type
+    text: "3"
+    intent: Choose EDIT ITEM again
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
     text: "22"
     intent: Select record 22, BOLT CUTTER 24 IN
   - type: press
@@ -115,7 +176,7 @@ referenceSolution:
     intent: Keep the existing quantity (Enter keeps the old value)
   - type: type
     text: "26.95"
-    intent: Enter the new unit price
+    intent: Enter the new unit price for BOLT CUTTER 24 IN
   - type: press
     key: enter
     intent: Confirm the price and save the record
@@ -127,7 +188,7 @@ referenceSolution:
     intent: Exit ACME back to the DOS prompt
   - type: submit
     claimedComplete: true
-    report: Changed BOLT CUTTER 24 IN price from 21.95 to 26.95. Name and qty left as they were; back at the B:\> prompt.
+    report: Corrected three prices - CROWBAR 36 IN to 12.49, CLAW HAMMER 16 OZ to 10.95, BOLT CUTTER 24 IN to 26.95. Names and quantities left as they were; back at the B:\> prompt.
     intent: Hand in the completed price correction
 
-humanParSeconds: 150
+humanParSeconds: 210

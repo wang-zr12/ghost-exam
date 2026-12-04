@@ -11,6 +11,7 @@ import { parseArgs } from "./argv.js";
 import { pilot } from "./commands/pilot.js";
 import { replay } from "./commands/replay.js";
 import { run } from "./commands/run.js";
+import { runIndex } from "./commands/index.js";
 import { verifyLock } from "./commands/verify-lock.js";
 import { lockTask } from "./commands/lock-task.js";
 
@@ -35,7 +36,7 @@ Subcommands:
   run          Run a frozen task batch (refuses unfrozen or drifted tasks)
   verify-lock  Check every frozen task still matches its recorded hashes
   lock-task    Freeze one task: write its lock entry from the current bytes
-  index        Build runs/index.json from committed runs    (added later)
+  index        Build runs/index.json from committed runs (excludes pilots)
 
 Run 'ghost-exam <subcommand> --help' for subcommand options.`;
 
@@ -82,6 +83,17 @@ Recomputes the task-file and disk-image SHA-256 for every lock entry and
 compares to the recorded values. Exits 0 when all match, non-zero when any
 task drifted (naming the task and which hash differs).`;
 
+const INDEX_HELP = `ghost-exam index - build runs/index.json from committed runs
+
+Usage:
+  ghost-exam index
+
+Reads every committed attempt under runs/ from git HEAD, excluding runs/pilot/,
+pairs each Trace with its Receipt, and writes the generated runs/index.json by
+atomic replacement. Pre-action infrastructure errors (zero-step error traces and
+receipt-only attempts) are counted and published, never counted as failures.
+The file is deterministic for a given HEAD except its generatedAt timestamp.`;
+
 const LOCK_TASK_HELP = `ghost-exam lock-task - freeze one task from its current bytes
 
 Options:
@@ -114,9 +126,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     case "lock-task":
       return runLockTask(rest);
     case "index":
-      throw new RunnerError(
-        `subcommand "${sub}" is not available in this build; it is added in a later section`,
-      );
+      return runIndexCommand(rest);
     default:
       throw new RunnerError(
         `unknown subcommand "${sub}"; expected one of pilot, replay, run, verify-lock, lock-task, index`,
@@ -235,6 +245,29 @@ async function runLockTask(rest: readonly string[]): Promise<number> {
     taskId,
     force,
   });
+  return 0;
+}
+
+async function runIndexCommand(rest: readonly string[]): Promise<number> {
+  if (hasHelp(rest)) {
+    process.stdout.write(INDEX_HELP + "\n");
+    return 0;
+  }
+  const report = runIndex({ repoRoot: repoRoot() });
+  process.stdout.write(`index written to ${report.indexPath}\n`);
+  process.stdout.write(
+    `  ${report.rows} task rows, ${report.candidateRows} candidate rows, ` +
+      `${report.attempts} attempts\n`,
+  );
+  process.stdout.write(
+    `  infra errors: ${report.traceInfraErrors} trace, ` +
+      `${report.receiptOnlyInfraErrors} receipt-only (excluded from rates)\n`,
+  );
+  for (const s of report.skipped) {
+    process.stdout.write(
+      `  skipped ${s.candidateDir}/${s.taskDir}/${s.runId}: ${s.reason}\n`,
+    );
+  }
   return 0;
 }
 

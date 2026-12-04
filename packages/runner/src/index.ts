@@ -10,7 +10,43 @@ export { loadExaminePrompt, type ExamineePrompt } from "./attempt/prompt.js";
 export { auditTools, type AuditInput, type ToolCallRecord } from "./receipt/toolAudit.js";
 export { apiEquivalentUsd } from "./receipt/cost.js";
 export { buildReceipt, type BuildReceiptInput } from "./receipt/buildReceipt.js";
-export { emptyPriceTable, loadPriceTable } from "./receipt/priceTable.js";
+export { emptyPriceTable, defaultPriceTable, loadPriceTable } from "./receipt/priceTable.js";
+export {
+  standardPriceTable,
+  STANDARD_PRICE_TABLE_VERSION,
+} from "./receipt/standardPriceTable.js";
+export type { CostConvention, AnthropicAccounting, AnthropicRequestUsage } from "./receipt/cost.js";
+
+export {
+  aggregate,
+  median,
+  isInfrastructureError,
+  type AggregateInput,
+} from "./index/aggregate.js";
+export {
+  loadAttempts,
+  gitCommittedReader,
+  PILOT_DIR,
+  RUNS_DIR,
+  type LoadAttemptsOptions,
+  type LoadResult,
+  type CommittedReader,
+} from "./index/load.js";
+export type {
+  AttemptRecord,
+  ReceiptOnlyInfra,
+  RolledUpMetrics,
+  CandidateTaskStats,
+  CandidateOverallStats,
+  SkippedAttempt,
+  IndexFile,
+  TokenTotals,
+} from "./index/types.js";
+export {
+  runIndex,
+  type RunIndexOptions,
+  type RunIndexReport,
+} from "./commands/index.js";
 
 export {
   buildServerHandshake,

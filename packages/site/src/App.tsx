@@ -12,17 +12,15 @@ const Hall = lazy(() => import("./routes/Hall.js").then((m) => ({ default: m.Hal
 const Replay = lazy(() =>
   import("./routes/Replay.js").then((m) => ({ default: m.Replay })),
 );
-const ExamPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.ExamPending })),
+const YourTurn = lazy(() =>
+  import("./human/YourTurn.js").then((m) => ({ default: m.YourTurn })),
 );
-const TasksPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.TasksPending })),
+const Tasks = lazy(() =>
+  import("./routes/Tasks.js").then((m) => ({ default: m.Tasks })),
 );
-const ByoPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.ByoPending })),
-);
-const AboutPending = lazy(() =>
-  import("./routes/Pending.js").then((m) => ({ default: m.AboutPending })),
+const Byo = lazy(() => import("./routes/Byo.js").then((m) => ({ default: m.Byo })));
+const About = lazy(() =>
+  import("./routes/About.js").then((m) => ({ default: m.About })),
 );
 const NotFound = lazy(() =>
   import("./routes/NotFound.js").then((m) => ({ default: m.NotFound })),
@@ -64,11 +62,11 @@ export function App(): React.JSX.Element {
             <Route path="/" element={<Hall />} />
             <Route path="/replay" element={<Replay />} />
             <Route path="/replay/:runId" element={<Replay />} />
-            <Route path="/exam" element={<ExamPending />} />
-            <Route path="/exam/:task" element={<ExamPending />} />
-            <Route path="/tasks" element={<TasksPending />} />
-            <Route path="/byo" element={<ByoPending />} />
-            <Route path="/about" element={<AboutPending />} />
+            <Route path="/exam" element={<YourTurn />} />
+            <Route path="/exam/:task" element={<YourTurn />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/byo" element={<Byo />} />
+            <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare:data": "node --import tsx ../../scripts/build-replay-data.ts && node --import tsx ../../scripts/build-human-assets.ts && node ../../scripts/build-site-notices.mjs",
+    "prepare:data": "node --import tsx ../../scripts/build-replay-data.ts && node --import tsx ../../scripts/build-site-data.ts && node --import tsx ../../scripts/build-human-assets.ts && node ../../scripts/build-site-notices.mjs",
     "predev": "npm run prepare:data",
     "prebuild": "npm run prepare:data",
     "dev": "vite",
@@ -16,6 +16,9 @@
   },
   "dependencies": {
     "@ghost-exam/contracts": "*",
+    "@ghost-exam/dos-machine": "*",
+    "@ghost-exam/exam": "*",
+    "@ghost-exam/fat12": "*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.1"

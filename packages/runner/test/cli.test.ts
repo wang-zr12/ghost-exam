@@ -42,6 +42,14 @@ describe("cli surface (R1, slice)", () => {
     expect(out).toContain("--speed");
   });
 
+  it("R1.7 index --help describes committed runs and pilot exclusion", async () => {
+    const { code, out } = await runCli(["index", "--help"]);
+    expect(code).toBe(0);
+    expect(out).toContain("runs/index.json");
+    expect(out).toContain("runs/pilot/");
+    expect(out).toContain("git HEAD");
+  });
+
   it("R1.6 a missing required flag throws an actionable RunnerError", async () => {
     await expect(main(["pilot", "--harness", "fake", "--model", "m", "--tasks", "t1"])).rejects.toThrow(
       /missing required flag --runs/,

@@ -18,7 +18,62 @@ import {
   type ToolAuditT,
 } from "../contracts.js";
 import { RunnerError } from "../util/errors.js";
-import { apiEquivalentUsd } from "./cost.js";
+import {
+  apiEquivalentUsd,
+  type AnthropicAccounting,
+  type AnthropicRequestUsage,
+  type CostConvention,
+} from "./cost.js";
+import type { RequestUsageAccount } from "../harness/types.js";
+
+// Map the harness/provider identity to its token-reporting convention. This is
+// the EXPLICIT provider semantics the cost function needs; it is never inferred
+// from the token counts. A harness whose reporting semantics are not published
+// (kiro) or unrecognised is `unknown`, so its receipt prices to null rather than
+// a guess (R14.2).
+function conventionForHarness(harness: string): CostConvention {
+  switch (harness) {
+    case "codex":
+      return "openai-inclusive";
+    case "claude-code":
+      return "anthropic-additive";
+    default:
+      // kiro, api, fake and any future harness: no published reporting
+      // convention, so pricing would be a guess.
+      return "unknown";
+  }
+}
+
+// Whether a model's per-request input side above the Anthropic higher-tier
+// threshold needs long-tier rates the short-rate price table does not carry.
+// Only Haiku 5.5 has that tier; opus/sonnet have none, so their reported ids
+// return false. Keyed off the reported model id (the same signal the price
+// table is keyed by), never off the token magnitudes.
+function appliesAnthropicLongInputThreshold(reportedModel: string | null): boolean {
+  if (reportedModel === null) {
+    return false;
+  }
+  return /haiku/i.test(reportedModel);
+}
+
+// Build the optional Anthropic per-request accounting the cost function prices
+// from. The harness carries a structurally identical RequestUsageAccount[]; it
+// passes straight through, tagged with whether the reported model has the
+// higher-tier input threshold. Returns null (price from the merged aggregate)
+// unless the convention is Anthropic and a reconciled breakdown is present.
+function anthropicAccountingFor(
+  convention: CostConvention,
+  reportedModel: string | null,
+  accounting: readonly RequestUsageAccount[] | null | undefined,
+): AnthropicAccounting | null {
+  if (convention !== "anthropic-additive" || accounting == null) {
+    return null;
+  }
+  return {
+    requests: accounting as readonly AnthropicRequestUsage[],
+    appliesLongInputThreshold: appliesAnthropicLongInputThreshold(reportedModel),
+  };
+}
 
 export interface BuildReceiptInput {
   // The harness that drove the attempt and its version (R9.1).
@@ -38,6 +93,10 @@ export interface BuildReceiptInput {
   readonly priceTable: PriceTable;
   // Harness-reported credits, when present (e.g. Kiro).
   readonly credits?: number | null;
+  // Optional per-request token accounting from the harness, used SOLELY for a
+  // better price (R14). Never recorded on the receipt; the receipt's `tokens`
+  // are unchanged. Priced only under the Anthropic convention.
+  readonly accounting?: readonly RequestUsageAccount[] | null;
 }
 
 export function buildReceipt(input: BuildReceiptInput): ReceiptT {
@@ -49,6 +108,13 @@ export function buildReceipt(input: BuildReceiptInput): ReceiptT {
       ? (input.priceTable[input.reportedModel] ?? null)
       : null;
 
+  const convention = conventionForHarness(input.harness);
+  const accounting = anthropicAccountingFor(
+    convention,
+    input.reportedModel,
+    input.accounting,
+  );
+
   const toolAudit = input.toolAudit;
 
   const candidate = {
@@ -58,7 +124,12 @@ export function buildReceipt(input: BuildReceiptInput): ReceiptT {
     exitStatus: input.exitStatus,
     wallMs: input.wallMs,
     tokens: input.tokens,
-    apiEquivalentUsd: apiEquivalentUsd(input.tokens, priceEntry),
+    apiEquivalentUsd: apiEquivalentUsd(
+      input.tokens,
+      priceEntry,
+      convention,
+      accounting,
+    ),
     credits: input.credits ?? null,
     toolAudit,
     // Disqualify when a non-ghost-exam call was seen or the audit could not be
