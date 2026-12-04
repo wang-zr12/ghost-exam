@@ -1,0 +1,23 @@
+.yourturn {
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.yourturn--playing {
+  padding: 24px 16px;
+}
+
+.yourturn__status {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 14px;
+  color: var(--bone-2);
+}
+
+.yourturn--verdict {
+  padding: 32px 16px;
+}

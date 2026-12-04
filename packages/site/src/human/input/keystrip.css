@@ -1,0 +1,78 @@
+/* The on-screen key strip. Caps are paper-coloured keys on the ink shell; the
+   latched modifier takes a bone fill with ink text (design system KeyStrip). */
+.keystrip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.keystrip__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.keystrip__key,
+.keystrip__letter {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--ink-2);
+  color: var(--bone);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.keystrip__key--fn {
+  min-width: 40px;
+  font-size: 12px;
+}
+
+.keystrip__key:hover,
+.keystrip__letter:hover {
+  background: var(--ink-3);
+}
+
+.keystrip__key:focus-visible,
+.keystrip__letter:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 3px;
+}
+
+.keystrip__key:active {
+  transform: translateY(1px);
+}
+
+.keystrip__key[data-latched="on"] {
+  background: var(--bone);
+  color: var(--ink-0);
+  border-color: var(--bone);
+}
+
+.keystrip__key:disabled,
+.keystrip__letter:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.keystrip__combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.keystrip__combo-hint {
+  color: var(--bone-2);
+  font-size: 12px;
+  margin-right: 4px;
+}
+
+.keystrip__letter {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+}

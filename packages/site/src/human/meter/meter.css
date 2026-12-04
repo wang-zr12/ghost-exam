@@ -1,0 +1,35 @@
+/* The exam meter. Warning and over states take proctor red (the proctor's
+   over-limit colour). */
+.exam-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-meter__sep {
+  color: var(--bone-3);
+}
+
+.exam-meter[data-state="warning"],
+.exam-meter[data-state="over"] {
+  color: var(--proctor-hi);
+}
+
+.restart-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.restart-confirm__text {
+  color: var(--bone-2);
+  font-size: 14px;
+}
+
+.restart-confirm__actions {
+  display: flex;
+  gap: 12px;
+}
