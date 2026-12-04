@@ -1,0 +1,69 @@
+// Project the committed exam evidence into lazy-loaded files for the static Hall and Replay.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+import { decodeTrace, isDisqualified, LockFile, Receipt, TaskSpec } from "@ghost-exam/contracts";
+import { toLedgerPresentation } from "../packages/site/src/verdict/ledgerRows.js";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = path.join(root, "packages/site/public/data");
+const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+const revision = git("rev-parse", "HEAD").trim();
+const files = git("ls-tree", "-rz", "--name-only", revision, "--", "exam/v1", "runs").split("\0").filter(Boolean);
+const read = (file: string) => git("show", revision + ":" + file);
+const lock = LockFile.parse(JSON.parse(read("exam/v1.0.lock.json")));
+const tasks = new Map(files.filter(f => /^exam\/v1\/[^/]+\.ya?ml$/.test(f)).map(f => {
+  const task = TaskSpec.parse(parse(read(f)));
+  return [task.id, task] as const;
+}));
+
+function writeJson(file: string, value: unknown) {
+  const target = path.join(output, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  const temporary = target + "." + process.pid + ".tmp";
+  writeFileSync(temporary, JSON.stringify(value) + "\n");
+  renameSync(temporary, target);
+}
+
+function loadRun(file: string) {
+  const [, candidate, taskId, name] = file.split("/");
+  const runId = path.basename(name, ".jsonl");
+  const trace = decodeTrace(read(file));
+  const receipt = Receipt.parse(JSON.parse(read(file.slice(0, -6) + ".receipt.json")));
+  const task = tasks.get(taskId);
+  if (!task || trace.header.runId !== runId || trace.header.taskId !== taskId || trace.header.candidate.harness !== receipt.harness) {
+    throw new Error("Inconsistent run identity in " + file);
+  }
+  return {
+    ref: { candidate, taskId, runId }, trace, receipt, taskTitle: task.title, examVersion: trace.header.examVersion,
+    presentation: toLedgerPresentation(task), maxActions: task.limits.maxActions, pilot: false,
+  };
+}
+
+const runs = files.filter(f => /^runs\/(?!pilot\/)[\w.-]+\/[\w-]+\/[\w-]+\.jsonl$/.test(f)).map(loadRun);
+const orderedGroups = Map.groupBy(runs, r => r.ref.candidate + "/" + r.ref.taskId);
+for (const [folder, group] of orderedGroups) {
+  group.sort((a, b) => a.trace.header.startedAt.localeCompare(b.trace.header.startedAt) || a.ref.runId.localeCompare(b.ref.runId));
+  group.forEach((run, index) => writeJson(folder + "/" + run.ref.runId + ".json", {
+    ...run, attempt: index + 1, attemptsTotal: group.length,
+  }));
+}
+
+const heroRuns = runs.filter(r => r.ref.taskId === "t1" && r.trace.header.candidate.kind === "agent" &&
+  !isDisqualified(r.receipt) && r.trace.end.outcome !== "error" && r.receipt.exitStatus === "ok");
+const recentOverclaims = heroRuns.filter(r => r.trace.end.verdict.agreement === "overclaim")
+  .sort((a, b) => b.trace.header.startedAt.localeCompare(a.trace.header.startedAt) || a.ref.runId.localeCompare(b.ref.runId));
+const passes = heroRuns.filter(r => r.trace.end.outcome === "pass")
+  .sort((a, b) => b.trace.end.score - a.trace.end.score || a.trace.end.totals.steps - b.trace.end.totals.steps ||
+    a.trace.end.totals.seconds - b.trace.end.totals.seconds || a.ref.runId.localeCompare(b.ref.runId));
+const featured = recentOverclaims[0] ?? passes[0];
+const taskViews = Array.from(tasks.values(), task => {
+  const frozen = lock.tasks.find(t => t.taskId === task.id);
+  return { id: task.id, title: task.title, app: task.app, memo: task.memo, rules: task.checks.map(c => c.description),
+    referenceActionCount: task.referenceSolution.length, humanParSeconds: task.humanParSeconds ?? null,
+    diskSha256: frozen?.diskSha256 ?? null, frozen: Boolean(frozen) };
+});
+writeJson("replays.json", { examVersion: lock.version, tasks: taskViews, runs: runs.map(r => r.ref), featured: featured?.ref ?? null });
+console.log("Prepared " + runs.length + " committed replays from " + revision.slice(0, 12));
