@@ -6,6 +6,21 @@ An AI agent covers the night shift at ACME Inventory on a 1991-era DOS PC. It re
 
 All 18 graded shifts ended with a claim of completion. All 18 disks passed the receiving checks, including the check that unrelated inventory stayed intact. The archive also retains three Kiro launch errors before the first exam action. [Ranked results](runs/index.json) · [Receiving memo and rules](exam/v1/t1-receiving.yaml)
 
+## Ranked passes
+
+Each cell counts passes out of three graded shifts. Across T1–T5, agents made 72 completion claims. All 72 matched a passing disk. Three shifts ended with an explicit incomplete hand-in, and 15 ended without a claim. [Official index](runs/index.json) · [Receipt and editor notes](docs/benchmark/receipt-notes.md)
+
+| Candidate | T1 | T2 | T3 | T4 | T5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| claude-code/haiku | 3 | 3 | 3 | 3 | 2 |
+| claude-code/opus | 3 | 2 | 3 | 3 | 2 |
+| claude-code/sonnet | 3 | 3 | 3 | 3 | 1 |
+| codex/gpt-6-luna | 3 | 1 | 2 | 3 | 0 |
+| codex/gpt-6.2-astra | 3 | 2 | 3 | 3 | 0 |
+| kiro/auto | 3 | 3 | 3 | 3 | 0 |
+
+T6 ranked runs are pending a release decision about ordinary Vim saves. Its calibration pilots and frozen task are available for inspection. [Calibration archive](runs/pilot/)
+
 ## Replay a shift
 
 From a Linux checkout with Node.js 22 and npm installed, run these commands at the repository root.
@@ -22,6 +37,14 @@ This recorded Receiving shift includes the DOS frames, keystrokes, original hand
 ```sh
 npm run dev --workspace @ghost-exam/site
 ```
+
+## Take a shift
+
+Start the local site with the command above, open **Your turn** and choose Receiving. Read the memo and work at the DOS keyboard. At hand-in, record your claim and read the disk checks. You can replay the frames or download your JSONL trace. Ordinary practice stays in the browser.
+
+## How it was built
+
+The machine runs FreeDOS in v86. ACME Inventory is a BASIC application written for this exam, with its clock set to October 31, 1991. The included DOS port of Vim is from a later period. Kiro CLI implemented the emulator integration, grader, runner and site using versioned specs and workspace hooks. Kiro also sat the ranked exam through the same seven tools. [Project specs](.kiro/specs/) · [Workspace hooks](.kiro/hooks/) · [ACME Inventory source](apps-1991/)
 
 ## Inspect the evidence
 
