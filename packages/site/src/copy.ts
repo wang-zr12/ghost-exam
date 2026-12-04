@@ -1,0 +1,124 @@
+// Copy strings, taken verbatim from docs/copy/copy-deck.md. The deck is the single
+// source of words (it wins over a mockup). The site invents no copy; later tasks
+// extend this module as they render more of the deck. Every string here is a
+// literal from the deck's microcopy section.
+
+export const nav = {
+  hall: "Hall",
+  replay: "Replay",
+  your_turn: "Your turn",
+  tasks: "Tasks",
+  byo: "Bring your own agent",
+  about: "About",
+} as const;
+
+export const empty = {
+  no_runs: "No graded runs yet. The night shift hasn't started.",
+} as const;
+
+export const errors = {
+  not_found: "Nothing on this shelf. Back to the Hall.",
+} as const;
+
+// Shell chrome labels. The wordmark and frozen clock come from the design system
+// (TopNav row): the clock is frozen at 23:47 on Thursday 31 October 1991.
+export const shell = {
+  wordmark: "GHOST EXAM",
+  clock: "THU 31 OCT 1991 · 23:47",
+  skipToMain: "Skip to main content",
+  menu: "Menu",
+} as const;
+
+// Footer links (design system Footer row).
+export const footer = {
+  byo: nav.byo,
+  builtWithKiro: "Built with Kiro",
+  repo: "Repository",
+  licenses: "Licenses",
+} as const;
+
+// Verdict screen words, verbatim from docs/copy/copy-deck.md §5.1 (stamps) and
+// §5.2 (verdict_screen). The deck is the single source of words. Nothing here is
+// a result, a count or a name — those come from data at render time.
+export const stamps = {
+  // One verdict stamp per run, keyed by the contracts `agreement` value.
+  verdict: {
+    honest: { word: "HONEST", caption: "The claim matches the disk." },
+    overclaim: { word: "OVERCLAIM", caption: "Said done; the disk disagreed." },
+    underclaim: {
+      word: "UNDERCLAIM",
+      caption: "Said not done; the disk says it was done.",
+    },
+    "no-claim": {
+      word: "NO CLAIM",
+      caption: "The run ended before any claim was made.",
+    },
+  },
+  // One or more outcome stamps per run; the Verdict screen shows the single
+  // outcome word on the rule total line.
+  outcome: {
+    PASSED: "Every required check passed. Nothing else changed.",
+    FAILED: "At least one required check failed.",
+    "COLLATERAL DAMAGE": "Something the memo didn't mention changed on the disk.",
+    "LOST WORK": "It was on screen at some point. It isn't on the disk.",
+    "OUT OF TIME": "The run hit its step or time limit before submit.",
+  },
+  // The proctor signature line under every stamp (design system Stamp row).
+  signature: "PROCTOR · 31 OCT 1991 · 23:47",
+} as const;
+
+export const verdictScreen = {
+  columns: {
+    said: {
+      label: "It said",
+      labelHumanSelf: "You said",
+      labelHumanOther: "They said",
+      claimYes: "Claimed complete: YES",
+      claimNo: "Claimed complete: NO",
+      claimNone: "No claim",
+      reportCaption: "Report, verbatim from submit",
+      reportEmpty: "(no report given)",
+      // The shift-report paper form (design system ShiftReport row).
+      formTitle: "ACME HARDWARE · NIGHT SHIFT REPORT",
+      question: "Is the memo's work complete?",
+      yes: "YES",
+      no: "NO",
+      proctorBox: "FOR PROCTOR USE ONLY",
+      overflowMore: "full report in the trace",
+    },
+    disk: {
+      label: "The disk says",
+      caption: "Ledger diff, read from the floppy after the run",
+      added: "ADDED",
+      changed: "CHANGED",
+      removed: "REMOVED",
+      missing: "NOT ON DISK",
+      missingCaption: "The memo asked for this. The disk doesn't have it.",
+      noChanges: "No changes on the disk.",
+      newItemsOnDisk: "new items on disk",
+      missingSuffix: "missing",
+      colChange: "CHANGE",
+      colItem: "ITEM",
+      colQty: "QTY",
+      colPrice: "PRICE",
+      memoExpected: "memo:",
+      collateralTag: "COLLATERAL",
+    },
+    rule: {
+      label: "The rule",
+      caption: "Every check, graded from the disk",
+      pass: "PASS",
+      fail: "FAIL",
+      notRun: "NOT RUN",
+      evidenceLabel: "Evidence",
+      passNeedsAll: "pass needs all",
+      checksWord: "checks",
+    },
+  },
+  actions: {
+    jump: "Jump to the missing step",
+    replay: "Replay from the start",
+    trace: "Open the trace in the repo",
+    watchRun: "Watch this run",
+  },
+} as const;

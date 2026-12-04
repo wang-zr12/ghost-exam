@@ -1,0 +1,100 @@
+/*
+ * Design-system tokens, ported from .kiro/steering/design-system.md. These are
+ * the exact values from the steering table; no value is invented here. Names
+ * match the steering doc (and ghost.css).
+ */
+
+:root {
+  /* Color: shell (night ink) */
+  --ink-0: #0b0d10; /* page background */
+  --ink-1: #111419; /* sunken bands, CRT surround */
+  --ink-2: #171b21; /* cards (ledger, rules, tables) */
+  --ink-3: #1f242c; /* hover, raised, selected row */
+  --line: #2a303a; /* hairlines, row rules */
+  --line-strong: #3a414d; /* card borders that must show, outline buttons */
+  --bone: #ece7dc; /* primary text (15.9:1 on ink-0) */
+  --bone-2: #b9b4a8; /* secondary text (9.6:1) */
+  --bone-3: #8a867d; /* tertiary text, meta; minimum for small text (5.4:1) */
+
+  /* Color: the one accent (proctor red) */
+  --proctor: #e8443a; /* stamps, FAIL fill, missing-row outline, primary button (4.9:1) */
+  --proctor-hi: #ff6a5e; /* red text smaller than 18px on ink (6.6:1) */
+  --proctor-deep: #b8241c; /* red text on paper (5.5:1) */
+  --proctor-wash: rgba(232, 68, 58, 0.08); /* hatch fill of the missing row */
+
+  /* Color: paper */
+  --paper: #efe8d8; /* memo and shift-report background */
+  --paper-2: #e4dcc9; /* paper in shadow, pressed key caps */
+  --paper-line: #cfc5af; /* ruled lines, form rules */
+  --paper-ink: #1d1a15; /* typed text (14.6:1) */
+  --paper-ink-2: #5a5346; /* form labels, signature line (6.6:1) */
+
+  /* Color: VGA (CRT only) — the 16 text-mode attribute colors, exact. */
+  --vga-0: #000000;
+  --vga-1: #0000aa;
+  --vga-2: #00aa00;
+  --vga-3: #00aaaa;
+  --vga-4: #aa0000;
+  --vga-5: #aa00aa;
+  --vga-6: #aa5500;
+  --vga-7: #aaaaaa;
+  --vga-8: #555555;
+  --vga-9: #5555ff;
+  --vga-10: #55ff55;
+  --vga-11: #55ffff;
+  --vga-12: #ff5555;
+  --vga-13: #ff55ff;
+  --vga-14: #ffff55;
+  --vga-15: #ffffff;
+
+  /* Type: families */
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-condensed: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-paper: "Courier Prime", ui-monospace, monospace;
+  --font-vga: "Px437 IBM VGA 8x16", monospace;
+
+  /* Type: scale (px) — 11 12 13 14 15 16 18 20 24 32 44 56 72 */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+  --fs-44: 44px;
+  --fs-56: 56px;
+  --fs-72: 72px;
+
+  /* Space: 4px base — 4 8 12 16 24 32 48 64 96 */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+
+  /* Radius: 4 marks · 8 cards/buttons · 12 CRT glass · 2 paper · 999 pills · 10 stamps */
+  --radius-mark: 4px;
+  --radius-card: 8px;
+  --radius-glass: 12px;
+  --radius-paper: 2px;
+  --radius-pill: 999px;
+  --radius-stamp: 10px;
+
+  /* Elevation: flat; only paper casts a shadow. */
+  --shadow-paper: 0 12px 30px rgba(0, 0, 0, 0.45);
+
+  /* Motion */
+  --motion-hover: 120ms;
+  --motion-panel: 200ms;
+  --motion-stamp: 260ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-stamp: cubic-bezier(0.3, 1.6, 0.5, 1);
+}

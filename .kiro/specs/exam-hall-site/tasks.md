@@ -69,7 +69,7 @@ Scope and ownership notes (binding):
     that the four contrast pairs used for small text meet the thresholds (R11.1, R15.1).
   - _Requirements: R1.5, R11.1, R12.4, R15.1_
 
-- [ ] 1.3 Site-local view types built from the contracts
+- [x] 1.3 Site-local view types built from the contracts
   - In `src/data/types.ts` define `SiteIndex`, `SiteRunFile`, `SiteTaskView` as projections that
     **import** `Trace`, `Frame`, `Moment`, `Receipt`, the verdict shape, the ledger-diff shape
     and `TaskSpec` from `@ghost-exam/contracts` and redefine none of them (R15.4).
@@ -151,7 +151,7 @@ Scope and ownership notes (binding):
 
 ## 4. The Verdict screen — t1 first (hero)
 
-- [ ] 4.1 Pure verdict transforms: ledger rows, summary, actions
+- [x] 4.1 Pure verdict transforms: ledger rows, summary, actions
   - In `src/verdict/ledgerRows.ts` map the contracts `LedgerDiff` (plus the task's checks, which
     the missing/collateral states derive from) to display rows with the glyph-plus-word operators
     `+ ~ − ∅ =`, the changed-field underline, the missing row (dashed, hatched, "— not on disk"),
@@ -165,7 +165,7 @@ Scope and ownership notes (binding):
     and text, not color. Add `summary.test.ts` and `actions.test.ts` for `R4.2`, `R4.3`, `R4.4`.
   - _Requirements: R3.4, R3.5, R4.2, R4.3, R4.4_
 
-- [ ] 4.2 The three columns and the stamp
+- [x] 4.2 The three columns and the stamp
   - `src/verdict/ItSaid.tsx`: the shift-report paper form showing claim yes/no/none from the
     trace, quoting `report` verbatim (never paraphrased or silently shortened; overflow shrinks
     per the design system then ends with "[…]" and a trace link); empty report shows
@@ -184,7 +184,7 @@ Scope and ownership notes (binding):
     `role="img"` label per agreement).
   - _Requirements: R3.2, R3.3, R3.4, R3.5, R3.6, R3.7, R4.6_
 
-- [ ] 4.3 The VerdictCard and its agreement variants
+- [x] 4.3 The VerdictCard and its agreement variants
   - `src/verdict/VerdictCard.tsx`: an `<article>` whose heading is the computed headline, each
     column a `<section>` labeled by its copy-deck column label, the stamp `role="img"` with its
     caption (R3.10). The who-line uses the copy-deck header template (task id + title, candidate,

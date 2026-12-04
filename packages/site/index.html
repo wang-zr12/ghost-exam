@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ghost Exam</title>
+
+    <!-- Self-hosted fonts only; no third-party font request at runtime. Preload the
+         VGA screen font (font-display: block) and Plex Sans 600, the two faces the
+         first paint needs. %BASE_URL% is replaced by Vite with the configured base
+         so the hrefs resolve under the Pages subpath. -->
+    <link
+      rel="preload"
+      href="%BASE_URL%fonts/Px437_IBM_VGA_8x16.woff"
+      as="font"
+      type="font/woff"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="%BASE_URL%fonts/plex-sans-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <!-- Single-page-app redirect restore. If a deep link was opened directly (served
+         by 404.html on GitHub Pages), 404.html encoded the path into the query string
+         and sent the browser here; this restores the real URL before the app mounts so
+         the Router sees /replay/:runId etc. No-op for normal navigations. -->
+    <script>
+      (function () {
+        var redirect = new URLSearchParams(window.location.search).get("redirect");
+        if (redirect) {
+          history.replaceState(null, "", redirect);
+        }
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
