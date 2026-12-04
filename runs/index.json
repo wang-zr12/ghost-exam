@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T02:10:42.689Z",
+  "generatedAt": "2026-12-04T02:37:16.589Z",
   "stats": [
     {
       "candidate": "claude-code/haiku",
@@ -181,6 +181,36 @@
       },
       "totalApiEquivalentUsd": null,
       "costPerPass": null
+    },
+    {
+      "candidate": "kiro/auto",
+      "taskId": "t2",
+      "attempts": 3,
+      "traceInfraErrorCount": 0,
+      "receiptOnlyInfraCount": 0,
+      "infraErrorCount": 0,
+      "counted": 3,
+      "passRate": 1,
+      "meanScore": 1,
+      "collateralDamageRate": 0,
+      "overclaimRate": 0,
+      "claimedDoneCount": 3,
+      "passedCount": 3,
+      "overclaimCount": 0,
+      "claimedAndPassedCount": 3,
+      "honestFailCount": 0,
+      "underclaimCount": 0,
+      "disqualifiedCount": 0,
+      "medianSteps": 38,
+      "medianSeconds": 103,
+      "totalTokens": {
+        "inputTokens": null,
+        "cachedInputTokens": null,
+        "outputTokens": null,
+        "reasoningTokens": null
+      },
+      "totalApiEquivalentUsd": null,
+      "costPerPass": null
     }
   ],
   "candidates": [
@@ -331,24 +361,24 @@
     },
     {
       "candidate": "kiro/auto",
-      "attempts": 6,
+      "attempts": 9,
       "traceInfraErrorCount": 0,
       "receiptOnlyInfraCount": 3,
       "infraErrorCount": 3,
-      "counted": 3,
+      "counted": 6,
       "passRate": 1,
       "meanScore": 1,
       "collateralDamageRate": 0,
       "overclaimRate": 0,
-      "claimedDoneCount": 3,
-      "passedCount": 3,
+      "claimedDoneCount": 6,
+      "passedCount": 6,
       "overclaimCount": 0,
-      "claimedAndPassedCount": 3,
+      "claimedAndPassedCount": 6,
       "honestFailCount": 0,
       "underclaimCount": 0,
       "disqualifiedCount": 0,
-      "medianSteps": 30,
-      "medianSeconds": 86,
+      "medianSteps": 34,
+      "medianSeconds": 94.5,
       "totalTokens": {
         "inputTokens": null,
         "cachedInputTokens": null,
