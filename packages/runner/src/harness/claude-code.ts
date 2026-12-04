@@ -36,14 +36,55 @@ export interface ParsedTokens {
   readonly reasoningTokens: number | null;
 }
 
+/**
+ * A recorded pre-action infrastructure failure: an attempt that died before the
+ * examinee's first tool call (an expired login, a rate limit, a crash). The
+ * runner records it with outcome `error` and excludes it from rates (R12.2).
+ * It is derived from the log alone, never guessed.
+ */
+export interface ClaudeInfrastructureError {
+  /** `auth` for an authentication/login failure, else a generic pre-action error. */
+  readonly kind: "auth" | "error";
+  /** The harness's own error text, verbatim and credential-free. */
+  readonly message: string;
+}
+
 /** What `parseClaudeLog` recovers from a Claude Code stream-json log. */
 export interface ParsedClaudeLog {
-  /** The model as reported by the harness, kept distinct from the request. */
+  /**
+   * The model as reported by the harness, kept distinct from the request. Taken
+   * from the authoritative `system`/`init` event (the model Claude Code says it
+   * will run), not from a synthetic error placeholder. Claude Code labels an
+   * error/synthetic assistant message and the failing `result` with the model
+   * id `<synthetic>`; that placeholder is never recorded as the reported model.
+   */
   readonly reportedModel: string | null;
   readonly tokens: ParsedTokens;
   /** Every tool call seen, in order, by server-qualified name. */
   readonly toolCalls: readonly ToolCallRecord[];
+  /**
+   * Whether the log carried at least one real examinee tool-call record. This,
+   * not the mere presence of a model or token figure, is the evidence the
+   * Tool_Audit trusts: with no actual tool-call record the audit fails closed
+   * (`audited: false`), so a pre-action failure is never read as a clean run
+   * (R7.4).
+   */
+  readonly sawToolCall: boolean;
+  /**
+   * A pre-action infrastructure failure, when the run reported an error
+   * (`result.is_error`) before any tool call. `null` when the run acted or
+   * reported no pre-action error (R12.2).
+   */
+  readonly infrastructureError: ClaudeInfrastructureError | null;
 }
+
+/**
+ * Claude Code's placeholder model id for a synthetic (error) message. It is not
+ * a real model id and must never be recorded as the reported model: an auth
+ * failure yields a synthetic assistant message and a failing `result`, both
+ * tagged `<synthetic>`, while the authoritative id lives on the init event.
+ */
+export const SYNTHETIC_MODEL = "<synthetic>" as const;
 
 /** The spawn plan returned by `buildClaudeLaunch`. The caller spawns it. */
 export interface ClaudeLaunchSpec {
@@ -222,15 +263,27 @@ export function buildClaudeLaunch(args: BuildClaudeLaunchArgs): ClaudeLaunchSpec
 
 /**
  * Parse a Claude Code `stream-json` log into the reported model, token usage,
- * and the server-qualified tool calls (R6.3, R6.4, R6.6, R7.1).
+ * the server-qualified tool calls, and any pre-action infrastructure failure
+ * (R6.3, R6.4, R6.6, R7.1, R12.2).
  *
- * The log is newline-delimited JSON. The final `result` event carries the
- * `usage` block and the reported `model`; `tool_use` content blocks in
- * `assistant` messages carry the tool names (`mcp__<server>__<leaf>`). A field
- * the harness does not report stays `null`, never `0`. Unparseable lines are
- * skipped so a partial log still yields what it can; a log with no tool-call
- * record yields an empty `toolCalls`, which the caller's audit treats as fail
- * closed.
+ * The log is newline-delimited JSON. The `system`/`init` event carries the
+ * authoritative model id Claude Code will run and the offered tools; the final
+ * `result` event carries the `usage` block and, on success, a confirming model
+ * id. `tool_use` content blocks in `assistant` messages carry the tool names
+ * (`mcp__<server>__<leaf>`).
+ *
+ * The reported model is taken from the init event and never overwritten by the
+ * synthetic placeholder (`<synthetic>`) that Claude Code stamps on an error
+ * assistant message and on a failing `result`. A field the harness does not
+ * report stays `null`, never `0`. Unparseable lines are skipped so a partial
+ * log still yields what it can.
+ *
+ * When the `result` event reports an error (`is_error: true`) and no real
+ * tool call was seen first, the run died before the examinee's first action:
+ * `infrastructureError` records it (classified `auth` when the message names an
+ * authentication/login failure, else `error`) and `sawToolCall` stays false, so
+ * the caller's audit fails closed. A log with no tool-call record yields an
+ * empty `toolCalls` and `sawToolCall: false`.
  *
  * @param rawLog the full stdout of a Claude Code headless run.
  */
@@ -248,6 +301,7 @@ export function parseClaudeLog(rawLog: string): ParsedClaudeLog {
     reasoningTokens: null,
   };
   const toolCalls: ToolCallRecord[] = [];
+  let infrastructureError: ClaudeInfrastructureError | null = null;
 
   for (const line of rawLog.split("\n")) {
     const trimmed = line.trim();
@@ -266,31 +320,83 @@ export function parseClaudeLog(rawLog: string): ParsedClaudeLog {
 
     const type = typeof event.type === "string" ? event.type : null;
 
+    if (type === "system") {
+      // The init event is authoritative for the model Claude Code will run.
+      const m = realModel(event.model);
+      if (m !== null) {
+        reportedModel = m;
+      }
+    }
+
     if (type === "assistant") {
       collectToolCalls(event, toolCalls);
-      // The reported model is also present on assistant messages; the result
-      // event (below) wins, but keep the first non-null as a fallback.
-      const m = assistantModel(event);
+      // An assistant message also carries the model, but a synthetic error
+      // placeholder (`<synthetic>`) must never override the real init id. Keep
+      // the first real, non-synthetic id only if the init event gave none.
+      const m = realModel(assistantModel(event));
       if (m !== null && reportedModel === null) {
         reportedModel = m;
       }
     }
 
     if (type === "result") {
-      if (typeof event.model === "string") {
-        reportedModel = event.model;
+      // The failing result is tagged `<synthetic>`; only a real id is kept, and
+      // only when the init/assistant events gave none.
+      const m = realModel(event.model);
+      if (m !== null && reportedModel === null) {
+        reportedModel = m;
       }
       readUsage(event.usage, tokens);
+      // A result error before any tool call is a pre-action infrastructure
+      // failure. Classify it from the message; never guess beyond the log.
+      if (event.is_error === true && toolCalls.length === 0) {
+        infrastructureError = classifyResultError(event.result);
+      }
     }
   }
 
-  return { reportedModel, tokens, toolCalls };
+  return {
+    reportedModel,
+    tokens,
+    toolCalls,
+    sawToolCall: toolCalls.length > 0,
+    infrastructureError,
+  };
 }
 
 // --- helpers (pure) --------------------------------------------------------
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Return a real model id, or null for an absent, empty, or synthetic
+ * placeholder value. Claude Code tags error/synthetic messages and the failing
+ * `result` with `<synthetic>`, which is not a model id and must never be
+ * recorded as the reported model (R6.3).
+ */
+function realModel(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0) {
+    return null;
+  }
+  return value === SYNTHETIC_MODEL ? null : value;
+}
+
+/**
+ * Classify a failing `result.result` message as an authentication failure or a
+ * generic pre-action error. The match is on the message text alone, verbatim;
+ * no credential is ever read, and the message is assumed credential-free as
+ * Claude Code emits it.
+ */
+function classifyResultError(result: unknown): ClaudeInfrastructureError {
+  const message = typeof result === "string" ? result : "";
+  const kind = /\b(auth|authenticat|oauth|login|session expired|credential|token)\b/i.test(
+    message,
+  )
+    ? "auth"
+    : "error";
+  return { kind, message };
 }
 
 /** Read the reported model from an assistant event's nested message. */
