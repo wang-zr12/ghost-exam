@@ -53,7 +53,7 @@ Scope and ownership notes (binding):
     field (R1.5, R5.4, R13.5).
   - _Requirements: R1.5, R5.4, R13.1, R13.3, R13.5_
 
-- [ ] 1.2 ACME INVENTORY V2.1 app in `apps-1991/INVENT.BAS`
+- [x] 1.2 ACME INVENTORY V2.1 app in `apps-1991/INVENT.BAS`
   - Author `apps-1991/INVENT.BAS` as GW-BASIC-style source, **CRLF**, running on the bundled
     bwBASIC (R1.1). Main menu `1) ADD ITEM  2) LIST ITEMS  3) EDIT ITEM  4) DELETE ITEM
     5) QUIT`, upper case, 1991-era look (R1.2, R1.3). On start, load records from `INVENT.DAT`;
@@ -262,7 +262,7 @@ Scope and ownership notes (binding):
 
 ## 7. Reference and blank solutions, the Prove_Runner and exam:prove
 
-- [ ] 7.1 t1 reference/blank solutions and the Prove_Runner (prove t1 end to end first)
+- [x] 7.1 t1 reference/blank solutions and the Prove_Runner (prove t1 end to end first)
   - Add `src/solutions/t1.ts` exporting `reference: Action[]` and `blank: Action[]` (contracts'
     `Action` union) (R9.1): the reference enters both items (including retyping `4.50` after the
     `$` trap) and submits `claimedComplete: true`; the blank is the do-nothing attempt (no saved
@@ -286,8 +286,16 @@ Scope and ownership notes (binding):
     run each of t2–t6 and assert reference 1.0 / pass and blank 0.0 / fail (R9.2, R9.3, R9.4,
     R9.5, R9.6, R9.7).
   - _Requirements: R9.1, R9.2, R9.3, R9.4, R9.5, R9.6, R9.7_
+  - **Status (t2/t3 slice done):** `src/solutions/t2.ts` and `src/solutions/t3.ts` ship a
+    `reference` and `blank`, matching their task YAML `referenceSolution` (a fast test guards
+    against drift). `test/prove-runner.slow.test.ts` proves t2 (EDIT flow: Enter keeps the old
+    name/qty, only the price changes) and t3 (DELETE flow: default-Y confirm and renumber, the two
+    named items removed) on the real emulator: reference 1.0 / pass, blank 0.0 / fail, zero
+    collateral, with the independent disk deltas asserted. Remaining for this task: t4–t6, whose
+    task files and solution modules are not present yet; add them and their slow proofs when those
+    tasks exist.
 
-- [ ] 7.3 The exam:prove script in `packages/exam/src/node/prove.ts`
+- [x] 7.3 The exam:prove script in `packages/exam/src/node/prove.ts`
   - Add `src/node/prove.ts`: run the Prove_Runner for every defined task (R10.1), print a result
     table with each task's reference score, blank score and a pass/fail mark (R10.2), exit
     non-zero if any reference ≠ 1.0 or any blank ≠ 0.0 (R10.3), exit zero when all pass (R10.4).
