@@ -17,6 +17,11 @@ Claude, the design agent, made a small polish pass directly in the site after th
 - `packages/site/vite.config.ts` (share image path)
 - `packages/site/index.html` (share image size)
 - `packages/site/src/human/submit/claim.css` (paper ink for "Keep working" and focus rings on the end-of-shift sheet)
+- `packages/site/src/verdict/ledgerRows.ts`, `ledger-rows.test.ts` and the Verdict snapshots (a memo item counts as on the disk when a changed record carries it, so T2 price corrections no longer show as missing; the count reads "memo items on disk")
+- `packages/site/src/copy.ts` (the count label; the featured-pass eyebrow)
+- `packages/site/src/data/format.ts` and `format.test.ts` (sub-cent costs show as "<$0.01")
+- `packages/site/src/routes/aboutBody.ts` (the frozen-task, rerun and difficulty lines now name the T5 and T6 versioned fixes)
+- `README.md` (the no-hand-in count, the two step-capped shifts that passed every disk check, and the Kiro and spec wording)
 
 ## Intro 03
 

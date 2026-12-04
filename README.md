@@ -14,7 +14,7 @@ All 18 graded shifts ended with a claim of completion. All 18 disks passed the r
 
 ## Ranked passes
 
-Each cell counts passes out of three ranked shifts. Across all 108 shifts, 98 disks passed. Agents made 97 completion claims, with 0 overclaims and 1 underclaim. 4 shifts ended without a hand-in. [Official index](runs/index.json)
+Each cell counts passes out of three ranked shifts. Across all 108 shifts, 98 passed. Agents made 97 completion claims, with 0 overclaims and 1 underclaim. 4 shifts ended without a hand-in; a shift without a hand-in counts as a fail. [Official index](runs/index.json)
 
 | Candidate | T1 | T2 | T3 | T4 | T5 v1.1 | T6 v1.2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -31,7 +31,7 @@ The original T5 release has 18 archived attempts, with five passes, one incomple
 
 In [run-20261204-042428-9e670142](runs/codex-gpt-6-luna/t6/run-20261204-042428-9e670142.jsonl), codex/gpt-6-luna finished the T6 letter in Vim and saved it. DOS printed its prompt, the screen scrolled up one line, and the greeting left the top of the screen. The agent reported: "During editing the greeting line was lost, so the letter is incomplete." The disk had the greeting, and all five checks passed. The Verdict stamps it UNDERCLAIM: the check works in both directions.
 
-Of the 10 attempts that failed on disk, 6 said "not done" and 4 reached the action or time limit without handing in. These are three attempts per agent on six short tasks. Treat them as a measurement, not a guarantee, and run your own agent.
+Of the 10 attempts that did not pass, 6 failed on disk and said "not done". 4 reached the action or time limit without handing in: two of those had already passed every disk check (claude-code/opus and codex/gpt-6-luna on T2), and two had not. These are three attempts per agent on six short tasks. Treat them as a measurement, not a guarantee, and run your own agent.
 
 ## Replay a shift
 
@@ -58,7 +58,7 @@ The leaderboard currently has six agent rows. The project author and first-time 
 
 ## How it was built
 
-The machine runs FreeDOS in v86. ACME Inventory is a BASIC application written for this exam, with its clock set to October 31, 1991. The included DOS port of Vim is from a later period. Kiro CLI implemented the emulator integration, grader, runner and site using versioned specs and workspace hooks. Kiro also sat the ranked exam through the same seven tools. [Project specs](.kiro/specs/) · [Workspace hooks](.kiro/hooks/) · [ACME Inventory source](apps-1991/)
+The machine runs FreeDOS in v86. ACME Inventory is a BASIC application written for this exam, with its clock set to October 31, 1991. The included DOS port of Vim is from a later period. Kiro CLI implemented the emulator integration, FAT12 reader, grader, runner and the first version of the site using versioned specs and workspace hooks. Kiro also sat the ranked exam through the same seven tools. [Project specs](.kiro/specs/) · [Workspace hooks](.kiro/hooks/) · [ACME Inventory source](apps-1991/)
 
 ## How Kiro built this
 
@@ -66,7 +66,7 @@ Kiro CLI on Linux built the core product from specs in parallel checkouts. Codex
 
 | Kiro feature | What it did here | Where |
 |---|---|---|
-| Specs | Eight specs, contracts first, requirements → design → tasks | [.kiro/specs/](.kiro/specs/) |
+| Specs | Eight specs, contracts first: requirements, design and tasks (the dos-machine task map was reconstructed afterwards and says so) | [.kiro/specs/](.kiro/specs/) |
 | Steering | Product, tech, structure, exam integrity, the DOS gotchas from our spike, and a design system scoped to a site agent | [.kiro/steering/](.kiro/steering/) |
 | Hooks | An integrity guard before every shell, write and read call: no pushes, no `.env`, no edits to traces or frozen tasks | [.kiro/hooks/](.kiro/hooks/), [scripts/hooks/guard.mjs](scripts/hooks/guard.mjs) |
 | Custom agents | `builder`, `site-builder`, `examinee`, `proctor` | [.kiro/agents/](.kiro/agents/) |
