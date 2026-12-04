@@ -1,13 +1,27 @@
-// The night-shift sound: rain on the shop window, a low drone, thunder,
-// PC-speaker beeps and key ticks. Everything is synthesized with Web Audio; the
-// site ships no audio files.
+// The night-shift sound.
+//
+// - Pages play a low, slow music loop (an original piece rendered for this site).
+// - The intro plays recorded rain and one recorded thunderclap with the lightning;
+//   the rain fades once the camera pulls back from the window.
+// - PC-speaker beeps and key ticks are synthesized with Web Audio.
 //
 // Sound is on by default. Browsers only let a page start audio after a user
 // gesture, so the engine starts at the first click, tap or key press, and the
-// toggle shows "tap for sound" until then. The choice is stored in
-// localStorage. Without Web Audio (tests, old browsers) every call is a no-op.
+// toggle shows "tap for sound" until then. The recordings load only then. The
+// choice is stored in localStorage. Without Web Audio (tests, old browsers)
+// every call is a no-op.
+//
+// Sources: third_party/NOTICES.md ("Sound").
+import musicUrl from "./assets/music.mp3?url";
+import rainUrl from "./assets/rain.mp3?url";
+import thunderUrl from "./assets/thunder.mp3?url";
 
 const STORAGE_KEY = "ge-sound";
+
+/** Mix levels for the three recordings. */
+const LEVEL = { music: 0.42, rain: 0.6, thunder: 0.95 };
+/** The thunder file starts with a short pre-rumble; skip it so the crack lands with the flash. */
+const THUNDER_OFFSET = 0.3;
 
 export interface SoundState {
   /** The visitor's choice: on unless they turned it off. */
@@ -18,9 +32,15 @@ export interface SoundState {
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let musicGain: GainNode | null = null;
+let rainGain: GainNode | null = null;
 let noise: AudioBuffer | null = null;
+let thunderBuffer: AudioBuffer | null = null;
 let enabled = readEnabled();
 let armed = false;
+// What each bed should play now (0..1). The intro changes these; pages keep the defaults.
+let musicLevel = 1;
+let rainLevel = 0;
 const listeners = new Set<(state: SoundState) => void>();
 
 function readEnabled(): boolean {
@@ -65,47 +85,31 @@ function noiseBuffer(c: AudioContext): AudioBuffer {
   return buffer;
 }
 
-// The bed that plays under everything: band-limited rain and a slow drone.
-function startBed(c: AudioContext, out: AudioNode): void {
-  const rain = c.createBufferSource();
-  rain.buffer = noiseBuffer(c);
-  rain.loop = true;
-  const high = c.createBiquadFilter();
-  high.type = "highpass";
-  high.frequency.value = 500;
-  const low = c.createBiquadFilter();
-  low.type = "lowpass";
-  low.frequency.value = 2600;
-  const rainGain = c.createGain();
-  rainGain.gain.value = 0.04;
-  rain.connect(high).connect(low).connect(rainGain).connect(out);
-  rain.start();
-
-  const droneFilter = c.createBiquadFilter();
-  droneFilter.type = "lowpass";
-  droneFilter.frequency.value = 320;
-  const droneGain = c.createGain();
-  droneGain.gain.value = 0.03;
-  const voices: Array<[number, number, OscillatorType]> = [
-    [55, 0, "sine"],
-    [82.41, 4, "sine"],
-    [110, -3, "triangle"],
-  ];
-  for (const [frequency, detune, type] of voices) {
-    const osc = c.createOscillator();
-    osc.type = type;
-    osc.frequency.value = frequency;
-    osc.detune.value = detune;
-    osc.connect(droneFilter);
-    osc.start();
+async function decode(c: AudioContext, url: string): Promise<AudioBuffer | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    return await c.decodeAudioData(await response.arrayBuffer());
+  } catch {
+    return null;
   }
-  const lfo = c.createOscillator();
-  lfo.frequency.value = 0.06;
-  const depth = c.createGain();
-  depth.gain.value = 0.012;
-  lfo.connect(depth).connect(droneGain.gain);
-  lfo.start();
-  droneFilter.connect(droneGain).connect(out);
+}
+
+function loop(c: AudioContext, buffer: AudioBuffer | null, out: AudioNode): void {
+  if (!buffer) return;
+  const src = c.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  src.connect(out);
+  src.start();
+}
+
+function ramp(node: GainNode | null, value: number, seconds: number): void {
+  if (!ctx || !node) return;
+  const t = ctx.currentTime;
+  node.gain.cancelScheduledValues(t);
+  node.gain.setValueAtTime(node.gain.value, t);
+  node.gain.linearRampToValueAtTime(value, t + Math.max(0.02, seconds));
 }
 
 function start(): void {
@@ -118,11 +122,29 @@ function start(): void {
     } catch {
       return;
     }
-    master = ctx.createGain();
+    const c = ctx;
+    master = c.createGain();
     master.gain.value = 0.9;
-    master.connect(ctx.destination);
-    startBed(ctx, master);
-    ctx.onstatechange = emit;
+    master.connect(c.destination);
+    musicGain = c.createGain();
+    musicGain.gain.value = 0;
+    musicGain.connect(master);
+    rainGain = c.createGain();
+    rainGain.gain.value = 0;
+    rainGain.connect(master);
+    c.onstatechange = emit;
+    const out = { music: musicGain, rain: rainGain };
+    void decode(c, musicUrl).then((buffer) => {
+      loop(c, buffer, out.music);
+      ramp(out.music, musicLevel * LEVEL.music, 2.5);
+    });
+    void decode(c, rainUrl).then((buffer) => {
+      loop(c, buffer, out.rain);
+      ramp(out.rain, rainLevel * LEVEL.rain, 0.8);
+    });
+    void decode(c, thunderUrl).then((buffer) => {
+      thunderBuffer = buffer;
+    });
   }
   void ctx.resume().then(emit, emit);
   emit();
@@ -173,32 +195,34 @@ export function soundLabel(state: SoundState): string {
   return state.enabled ? "Tap for sound" : "Sound off";
 }
 
+/** Fade the page music to `level` (0..1) over `seconds`. Pages play it at 1. */
+export function music(level: number, seconds = 1): void {
+  musicLevel = level;
+  ramp(musicGain, level * LEVEL.music, seconds);
+}
+
+/** Fade the recorded rain to `level` (0..1) over `seconds`. Only the intro uses it. */
+export function rain(level: number, seconds = 1): void {
+  rainLevel = level;
+  ramp(rainGain, level * LEVEL.rain, seconds);
+}
+
 function live(): { c: AudioContext; out: GainNode } | null {
   if (!ctx || !master || !enabled || ctx.state !== "running") return null;
   return { c: ctx, out: master };
 }
 
-/** A thunder roll: filtered noise with a long decay. */
+/** One recorded thunderclap; its crack lands about 0.1 s after the call. */
 export function thunder(): void {
   const audio = live();
-  if (!audio) return;
+  if (!audio || !thunderBuffer) return;
   const { c, out } = audio;
-  const t = c.currentTime;
   const src = c.createBufferSource();
-  src.buffer = noiseBuffer(c);
-  src.loop = true;
-  const low = c.createBiquadFilter();
-  low.type = "lowpass";
-  low.frequency.setValueAtTime(900, t);
-  low.frequency.exponentialRampToValueAtTime(110, t + 2.6);
+  src.buffer = thunderBuffer;
   const gain = c.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.45, t + 0.08);
-  gain.gain.exponentialRampToValueAtTime(0.16, t + 0.7);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 3);
-  src.connect(low).connect(gain).connect(out);
-  src.start(t);
-  src.stop(t + 3.1);
+  gain.gain.value = LEVEL.thunder;
+  src.connect(gain).connect(out);
+  src.start(c.currentTime, THUNDER_OFFSET);
 }
 
 /** PC-speaker beeps: a short square wave, repeated `times` times. */

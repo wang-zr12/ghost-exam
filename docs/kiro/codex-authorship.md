@@ -26,6 +26,9 @@ Claude, the design agent, made a small polish pass directly in the site after th
 - `packages/site/src/intro/runtime.ts`, `scene.html` and `scene.css` (the intro's sound switch and its thunder, ticks and DONE beep)
 - `packages/site/src/proctor/Proctor.tsx` (the shared switch and beeps replace the local one)
 - `packages/site/src/shell/TopNav.tsx` and `TopNav.css` (the sound switch in the navigation)
+- `packages/site/src/sound/engine.ts` again, and `packages/site/src/sound/assets/` (recorded thunder and rain for the intro, an original music loop for pages; the synthesized rain-and-drone bed is gone)
+- `packages/site/src/intro/runtime.ts` again (thunder with the flash, rain that fades after the camera pulls back, music from the title card)
+- `third_party/NOTICES.md` (credits for the two Wikimedia Commons recordings)
 
 ## Intro 03
 

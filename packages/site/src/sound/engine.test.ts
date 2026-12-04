@@ -16,6 +16,10 @@ describe("sound engine", () => {
       sound.thunder();
       sound.beep(2);
       sound.tick();
+      sound.rain(1, 0.4);
+      sound.music(0, 0.4);
+      sound.rain(0, 1.5);
+      sound.music(1, 3);
     }).not.toThrow();
   });
 

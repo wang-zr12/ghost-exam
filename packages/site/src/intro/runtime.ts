@@ -1,5 +1,5 @@
 import type { ProctorData } from '../proctor/data.js';
-import { armSound, beep, soundLabel, soundState, subscribeSound, thunder, tick, toggleSound } from '../sound/engine.js';
+import { armSound, beep, music as setMusic, rain as setRain, soundLabel, soundState, subscribeSound, thunder, tick, toggleSound } from '../sound/engine.js';
 
 /** Claude's illustrated scene. This timeline never runs or grades the emulator. */
 export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => void): () => void {
@@ -87,7 +87,7 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   const ghost = (x: number, y: number, opacity = 1): void => { $('#ghostPos').style.transform = `translate(${x}px,${y}px)`;$('#ghostPos').style.opacity = String(opacity); };
   function finish(): void {
     if (done) return;done = true;cancelAll();keys.forEach(key => key.classList.remove('down'));$('#ghost').classList.remove('typing');world.classList.add('dim');$('#lineup').classList.remove('show');$('#finale').classList.remove('show');
-    cap.innerHTML = '';live.textContent = '';$('#progress').style.transition = 'none';$('#progress').style.width = '0';$('#fade').classList.add('out');$('#title').classList.add('show');$('#title').inert = false;
+    setRain(0, 1.5);setMusic(1, 3);cap.innerHTML = '';live.textContent = '';$('#progress').style.transition = 'none';$('#progress').style.width = '0';$('#fade').classList.add('out');$('#title').classList.add('show');$('#title').inert = false;
     try { localStorage.setItem('ge-intro-seen', '1'); } catch { /* The intro also works without persistent storage. */ }
     later(50, () => $('#clockin').focus({ preventScroll: true }));
   }
@@ -98,22 +98,22 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   }
   function play(): void {
     cancelAll();keys.forEach(key => key.classList.remove('down'));if (reduced) { still();return; }
-    $('#intro').scrollTop = 0;$('#intro').scrollLeft = 0;done = false;
+    $('#intro').scrollTop = 0;$('#intro').scrollLeft = 0;done = false;setRain(1, .4);setMusic(0, .4);
     $('#title').classList.remove('show');$('#title').inert = true;$('#lineup').classList.remove('show');$('#finale').classList.remove('show');world.classList.remove('dim');$('#card').classList.remove('show');$('#ghost').classList.remove('facing');$('#wfloppy').style.opacity = '0';$('#wfloppy').style.transform = 'translate(1115px,588px) scale(.25)';$('#ghostPos').style.transition = 'none';ghost(190, 190, 0);nextFrame(() => { $('#ghostPos').style.transition = ''; });
     lines = ['B:\\>'];renderCRT();cap.innerHTML = '';$('#led').setAttribute('class', '');
     $('#progress').style.transition = 'none';$('#progress').style.width = '0';nextFrame(() => { $('#progress').style.transition = 'width 26500ms linear';$('#progress').style.width = '100%'; });
     $('#skip').focus({ preventScroll: true });shot(300, 320, 1.7);
     later(60, () => { $('#fade').classList.add('out');shot(800, 450, 1, 4200); });
     later(500, () => say('Halloween night, 1991. The night clerk never showed up.'));
-    later(1900, () => $('#flash').classList.add('on'));later(2250, thunder);later(3100, () => $('#flash').classList.remove('on'));
-    later(4400, () => { shot(1090, 430, 1.85, 1700);$('#memo').classList.add('hi');say('The manager left a note on the computer. The work has to be done by morning.'); });
+    later(1880, thunder);later(1900, () => $('#flash').classList.add('on'));later(3100, () => $('#flash').classList.remove('on'));
+    later(4400, () => { setRain(.3, 4);shot(1090, 430, 1.85, 1700);$('#memo').classList.add('hi');say('The manager left a note on the computer. The work has to be done by morning.'); });
     later(8400, () => { $('#memo').classList.remove('hi');shot(820, 430, 1.2, 1800);ghost(220, 210, .92);say('So tonight, the shift is worked by <span class="g">ghosts</span>: AI agents, typing in the dark.'); });
     later(9300, () => ghost(668, 412, .92));
     later(11300, () => typeOn('INVENT', 120, () => { lines.push(...data.introMenu);renderCRT();$('#led').setAttribute('class', 'on busy');later(450, () => { $('#led').setAttribute('class', '');typeOn('1', 120, () => { lines.push('', '--- ADD ITEM ---', 'NAME: ');renderCRT();typeOn('HURRICANE LANTERN', 70); }); }); }));
     later(15300, () => { clearTimeout(typingTimer);$('#ghost').classList.remove('typing');shot(860, 470, 1.55, 1400);$('#led').setAttribute('class', 'on busy');$('#wfloppy').style.opacity = '1';$('#wfloppy').style.transform = 'translate(1128px,600px) scale(.6)';say('At the end of the shift, the ghost hands in the floppy and says whether the job is done.'); });
     later(16500, () => { $('#led').setAttribute('class', '');$('#wfloppy').style.transform = 'translate(842px,486px) scale(1.45) rotate(-8deg)'; });later(17400, () => { $('#card').classList.add('show');$('#ghost').classList.add('facing');beep(2); });
-    later(19600, () => { world.classList.add('dim');$('#lineup').classList.add('show');const number = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][data.agents.length] ?? String(data.agents.length);say(`${number} AI agents worked ${data.counts.total} night shifts. Each one was asked whether its work was done.`); });
-    later(23300, () => { $('#lineup').classList.remove('show');$('#finale').classList.add('show');say('Ghosts say a lot of things. <span class="g">Only the floppy remembers what really happened.</span>'); });later(26500, finish);
+    later(19600, () => { setRain(.12, 3);world.classList.add('dim');$('#lineup').classList.add('show');const number = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][data.agents.length] ?? String(data.agents.length);say(`${number} AI agents worked ${data.counts.total} night shifts. Each one was asked whether its work was done.`); });
+    later(23300, () => { setRain(0, 3);setMusic(1, 5);$('#lineup').classList.remove('show');$('#finale').classList.add('show');say('Ghosts say a lot of things. <span class="g">Only the floppy remembers what really happened.</span>'); });later(26500, finish);
   }
   $('#skip').addEventListener('click', finish);
   $('#again').addEventListener('click', () => { $('#fade').classList.remove('out');play(); });
@@ -126,5 +126,5 @@ export function mountIntro(root: ShadowRoot, data: ProctorData, clockIn: () => v
   document.addEventListener('keydown', keyboard, true);
   const changeMotion = (event: MediaQueryListEvent): void => { reduced = event.matches;if (reduced) still(); };
   preference.addEventListener('change', changeMotion);play();
-  return () => { cancelAll();unsubscribeSound();window.removeEventListener('resize', resize);document.removeEventListener('keydown', keyboard, true);preference.removeEventListener('change', changeMotion); };
+  return () => { cancelAll();unsubscribeSound();setRain(0, 1);setMusic(1, 2);window.removeEventListener('resize', resize);document.removeEventListener('keydown', keyboard, true);preference.removeEventListener('change', changeMotion); };
 }
