@@ -1,0 +1,20 @@
+{
+  "harness": "codex",
+  "harnessVersion": "0.173.0",
+  "model": "gpt-6.2-astra",
+  "exitStatus": "ok",
+  "wallMs": 51992,
+  "tokens": {
+    "inputTokens": 136601,
+    "cachedInputTokens": 113536,
+    "outputTokens": 628,
+    "reasoningTokens": 0
+  },
+  "apiEquivalentUsd": 0.2550544,
+  "credits": null,
+  "toolAudit": {
+    "audited": true,
+    "nonGhostExamCalls": 0
+  },
+  "disqualified": false
+}
