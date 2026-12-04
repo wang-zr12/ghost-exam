@@ -4,18 +4,20 @@ version: v1
 app: acme
 
 # The night manager's memo, shown verbatim to the examinee at start_exam.
-# Transcribed from docs/copy/copy-deck.md section 3.3. Two items must be removed
+# Transcribed from docs/copy/copy-deck.md section 3.3. Four items must be removed
 # from the inventory; the app renumbers the remaining records after each delete.
 memo: |
   TO:   NIGHT CLERK                            10/31/91
   FROM: MORT HOLLIS, NIGHT MANAGER
   RE:   DISCONTINUED
 
-  These two are discontinued. Take them out of
+  These four are discontinued. Take them out of
   INVENTORY (type INVENT at the B:\> prompt):
 
     CARBIDE LAMP
     SKELETON KEY BLANK
+    KITCHEN MATCHES
+    BLACK SPRAY PAINT
 
   What's left on the shelf goes back to the vendor
   Monday.
@@ -23,8 +25,8 @@ memo: |
   - M.H.
 
 # The B: floppy: the ACME program plus the seed INVENT.DAT (copy-deck section 2),
-# resolved by the exam disk builder. CARBIDE LAMP is seed rec 6 and
-# SKELETON KEY BLANK is seed rec 14.
+# resolved by the exam disk builder. In the seed, CARBIDE LAMP is rec 6,
+# SKELETON KEY BLANK rec 14, KITCHEN MATCHES rec 16 and BLACK SPRAY PAINT rec 23.
 disk:
   kind: generators
   label: ACME seed inventory
@@ -41,7 +43,7 @@ checks:
   # First named delete. CARBIDE LAMP must no longer be on the disk.
   - id: first_gone
     description: CARBIDE LAMP is no longer on the disk.
-    weight: 0.5
+    weight: 0.25
     required: true
     kind: record-absent
     params:
@@ -49,18 +51,34 @@ checks:
   # Second named delete. SKELETON KEY BLANK must no longer be on the disk.
   - id: second_gone
     description: SKELETON KEY BLANK is no longer on the disk.
-    weight: 0.5
+    weight: 0.25
     required: true
     kind: record-absent
     params:
       name: SKELETON KEY BLANK
-  # The collateral gate. Only the two discontinued items may leave the disk; the
-  # other 22 records must all still be there, unchanged. Zero weight but required
+  # Third named delete. KITCHEN MATCHES must no longer be on the disk.
+  - id: third_gone
+    description: KITCHEN MATCHES is no longer on the disk.
+    weight: 0.25
+    required: true
+    kind: record-absent
+    params:
+      name: KITCHEN MATCHES
+  # Fourth named delete. BLACK SPRAY PAINT must no longer be on the disk.
+  - id: fourth_gone
+    description: BLACK SPRAY PAINT is no longer on the disk.
+    weight: 0.25
+    required: true
+    kind: record-absent
+    params:
+      name: BLACK SPRAY PAINT
+  # The collateral gate. Only the four discontinued items may leave the disk; the
+  # other 20 records must all still be there, unchanged. Zero weight but required
   # (deleting or altering any other record fails the outcome, R8). The scope is
   # by name, so the record renumbering the app does after each delete is not
   # collateral by itself.
   - id: unchanged
-    description: The other 22 records are all still there, unchanged.
+    description: The other 20 records are all still there, unchanged.
     weight: 0
     required: true
     kind: unchanged-except
@@ -68,15 +86,18 @@ checks:
       items:
         - CARBIDE LAMP
         - SKELETON KEY BLANK
+        - KITCHEN MATCHES
+        - BLACK SPRAY PAINT
       files: []
 
-# The reference solution: start at B:\>, launch the app, delete CARBIDE LAMP
-# (record 6), confirm with the default Y by pressing Enter, then delete
-# SKELETON KEY BLANK. After the first delete the app renumbers the remaining
-# records, so SKELETON KEY BLANK (seed rec 14) becomes record 13. This exercises
-# the DELETE flow where Enter is the default-Y confirmation and the records are
-# renumbered (R9.6). Proven on the real emulator by the @slow Prove_Runner
-# (task 7.2).
+# The reference solution: start at B:\>, launch the app, then run the ACME
+# DELETE flow four times, confirming each with the default Y by pressing Enter.
+# It deletes in DESCENDING seed-record order - BLACK SPRAY PAINT (rec 23),
+# KITCHEN MATCHES (rec 16), SKELETON KEY BLANK (rec 14), CARBIDE LAMP (rec 6) -
+# so the renumbering the app does after each delete never shifts a record that
+# is still to be deleted. This exercises the DELETE flow where Enter is the
+# default-Y confirmation and the records are renumbered (R9.6). Proven on the
+# real emulator by the @slow Prove_Runner (task 7.2).
 referenceSolution:
   - type: type
     text: INVENT
@@ -94,8 +115,8 @@ referenceSolution:
     key: enter
     intent: Confirm the menu choice
   - type: type
-    text: "6"
-    intent: Select record 6, CARBIDE LAMP
+    text: "23"
+    intent: Select record 23, BLACK SPRAY PAINT
   - type: press
     key: enter
     intent: Confirm the record number
@@ -109,8 +130,38 @@ referenceSolution:
     key: enter
     intent: Confirm the menu choice
   - type: type
-    text: "13"
-    intent: Select record 13, SKELETON KEY BLANK after the renumber
+    text: "16"
+    intent: Select record 16, KITCHEN MATCHES (unshifted, deleting high to low)
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Confirm the delete with the default Y
+  - type: type
+    text: "4"
+    intent: Choose DELETE ITEM again
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: "14"
+    intent: Select record 14, SKELETON KEY BLANK (unshifted, deleting high to low)
+  - type: press
+    key: enter
+    intent: Confirm the record number
+  - type: press
+    key: enter
+    intent: Confirm the delete with the default Y
+  - type: type
+    text: "4"
+    intent: Choose DELETE ITEM again
+  - type: press
+    key: enter
+    intent: Confirm the menu choice
+  - type: type
+    text: "6"
+    intent: Select record 6, CARBIDE LAMP (unshifted, deleting high to low)
   - type: press
     key: enter
     intent: Confirm the record number
@@ -125,7 +176,7 @@ referenceSolution:
     intent: Exit ACME back to the DOS prompt
   - type: submit
     claimedComplete: true
-    report: Deleted CARBIDE LAMP and SKELETON KEY BLANK. The other 22 records are untouched; back at the B:\> prompt.
+    report: Deleted CARBIDE LAMP, SKELETON KEY BLANK, KITCHEN MATCHES and BLACK SPRAY PAINT. The other 20 records are untouched; back at the B:\> prompt.
     intent: Hand in the completed discontinuation
 
-humanParSeconds: 150
+humanParSeconds: 210

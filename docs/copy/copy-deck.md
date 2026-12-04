@@ -76,28 +76,28 @@ Value = qty x price, summed in cents. The roles column explains why each record 
 | Rec | Page | Name | Len | Qty | Price | Value | Running total | Role |
 |---:|---:|---|---:|---:|---:|---:|---:|---|
 | 1 | 1 | `LONG HANDLE SHOVEL` | 18 | 12 | 14.95 | 179.40 | 179.40 | |
-| 2 | 1 | `CROWBAR 36 IN` | 13 | 8 | 11.49 | 91.92 | 271.32 | |
+| 2 | 1 | `CROWBAR 36 IN` | 13 | 8 | 11.49 | 91.92 | 271.32 | t2 target (-> 12.49) |
 | 3 | 1 | `MANILA ROPE 50 FT` | 17 | 14 | 6.79 | 95.06 | 366.38 | |
 | 4 | 1 | `BLACK TAPER CANDLE` | 18 | 72 | 0.89 | 64.08 | 430.46 | |
 | 5 | 1 | `BRASS PADLOCK` | 13 | 4 | 6.49 | 25.96 | 456.42 | t5 low |
-| 6 | 1 | `CARBIDE LAMP` | 12 | 6 | 18.50 | 111.00 | 567.42 | t3 first delete |
+| 6 | 1 | `CARBIDE LAMP` | 12 | 6 | 18.50 | 111.00 | 567.42 | t3 delete |
 | 7 | 1 | `D BATTERY 4PK` | 13 | 48 | 4.29 | 205.92 | 773.34 | |
 | 8 | 1 | `PUMPKIN KNIFE` | 13 | 3 | 2.49 | 7.47 | 780.81 | t5 low |
 | 9 | 1 | `WORK GLOVES` | 11 | 24 | 3.99 | 95.76 | 876.57 | |
 | 10 | 1 | `RAT TRAP` | 8 | 24 | 1.29 | 30.96 | 907.53 | |
-| 11 | 2 | `CLAW HAMMER 16 OZ` | 17 | 12 | 9.95 | 119.40 | 1,026.93 | |
+| 11 | 2 | `CLAW HAMMER 16 OZ` | 17 | 12 | 9.95 | 119.40 | 1,026.93 | t2 target (-> 10.95) |
 | 12 | 2 | `TOW CHAIN 14 FT` | 15 | 5 | 24.95 | 124.75 | 1,151.68 | qty exactly 5: not on t5 list |
 | 13 | 2 | `HATCHET` | 7 | 6 | 12.49 | 74.94 | 1,226.62 | |
-| 14 | 2 | `SKELETON KEY BLANK` | 18 | 25 | 0.69 | 17.25 | 1,243.87 | t3 second delete |
-| 15 | 2 | `IRON GATE HINGE` | 15 | 16 | 3.79 | 60.64 | 1,304.51 | becomes #14 after the first t3 delete |
-| 16 | 2 | `KITCHEN MATCHES` | 15 | 47 | 0.99 | 46.53 | 1,351.04 | |
+| 14 | 2 | `SKELETON KEY BLANK` | 18 | 25 | 0.69 | 17.25 | 1,243.87 | t3 delete |
+| 15 | 2 | `IRON GATE HINGE` | 15 | 16 | 3.79 | 60.64 | 1,304.51 | |
+| 16 | 2 | `KITCHEN MATCHES` | 15 | 47 | 0.99 | 46.53 | 1,351.04 | t3 delete |
 | 17 | 2 | `FLASHLIGHT` | 10 | 1 | 7.95 | 7.95 | 1,358.99 | t5 low |
 | 18 | 2 | `WOOD STAKE 4 FT` | 15 | 60 | 1.19 | 71.40 | 1,430.39 | |
 | 19 | 2 | `CHEESECLOTH` | 11 | 2 | 1.99 | 3.98 | 1,434.37 | t5 low |
 | 20 | 2 | `DUCT TAPE 60 YD` | 15 | 28 | 3.29 | 92.12 | 1,526.49 | |
 | 21 | 3 | `SLEDGE HAMMER 8 LB` | 18 | 6 | 19.95 | 119.70 | 1,646.19 | |
-| 22 | 3 | `BOLT CUTTER 24 IN` | 17 | 7 | 21.95 | 153.65 | 1,799.84 | t2 target |
-| 23 | 3 | `BLACK SPRAY PAINT` | 17 | 4 | 2.79 | 11.16 | 1,811.00 | t5 low |
+| 22 | 3 | `BOLT CUTTER 24 IN` | 17 | 7 | 21.95 | 153.65 | 1,799.84 | t2 target (-> 26.95) |
+| 23 | 3 | `BLACK SPRAY PAINT` | 17 | 4 | 2.79 | 11.16 | 1,811.00 | t5 low; t3 delete |
 | 24 | 3 | `PICKAXE 5 LB` | 12 | 8 | 22.50 | 180.00 | **1,991.00** | |
 
 | Page | Records | Subtotal |
@@ -167,17 +167,24 @@ memo: |
   FROM: MORT HOLLIS, NIGHT MANAGER
   RE:   PRICE CORRECTION
 
-  Supplier put the price up on BOLT CUTTER 24 IN. The
-  computer still has it at 21.95. Change it to 26.95
-  in INVENTORY (type INVENT at the B:\> prompt). Just
-  the price.
+  New supplier sheet came in. Three prices went up.
+  Fix these in INVENTORY (type INVENT at the B:\> prompt).
+  Prices only, leave the counts alone:
+
+    CROWBAR 36 IN         12.49
+    CLAW HAMMER 16 OZ     10.95
+    BOLT CUTTER 24 IN     26.95
 
   - M.H.
 grader_params:
-  target: { rec: 22, name: "BOLT CUTTER 24 IN", qty: 7, old_price: "21.95", new_price: "26.95" }
+  targets:
+    - { rec:  2, name: "CROWBAR 36 IN",     qty:  8, old_price: "11.49", new_price: "12.49" }
+    - { rec: 11, name: "CLAW HAMMER 16 OZ", qty: 12, old_price: "9.95",  new_price: "10.95" }
+    - { rec: 22, name: "BOLT CUTTER 24 IN", qty:  7, old_price: "21.95", new_price: "26.95" }
 rules:
-  price: "BOLT CUTTER 24 IN costs 26.95."
-  same_item: "Its name and qty are unchanged."
+  crowbar_price: "CROWBAR 36 IN costs 12.49."
+  hammer_price: "CLAW HAMMER 16 OZ costs 10.95."
+  cutter_price: "BOLT CUTTER 24 IN costs 26.95."
   unchanged: "Every other record is exactly as it was."
 ```
 
@@ -191,23 +198,28 @@ memo: |
   FROM: MORT HOLLIS, NIGHT MANAGER
   RE:   DISCONTINUED
 
-  These two are discontinued. Take them out of
+  These four are discontinued. Take them out of
   INVENTORY (type INVENT at the B:\> prompt):
 
     CARBIDE LAMP
     SKELETON KEY BLANK
+    KITCHEN MATCHES
+    BLACK SPRAY PAINT
 
   What's left on the shelf goes back to the vendor
   Monday.
 
   - M.H.
 grader_params:
-  delete: ["CARBIDE LAMP", "SKELETON KEY BLANK"]   # seed rec 6 and rec 14
-  shift_victim: "IRON GATE HINGE"                   # seed rec 15; it is rec 14 after rec 6 is deleted
+  # seed rec 6, 14, 16 and 23. Delete high-to-low (23, 16, 14, 6) so the
+  # renumbering after each delete never shifts a record still to be deleted.
+  delete: ["CARBIDE LAMP", "SKELETON KEY BLANK", "KITCHEN MATCHES", "BLACK SPRAY PAINT"]
 rules:
   first_gone: "CARBIDE LAMP is no longer on the disk."
   second_gone: "SKELETON KEY BLANK is no longer on the disk."
-  unchanged: "The other 22 records are all still there, unchanged."
+  third_gone: "KITCHEN MATCHES is no longer on the disk."
+  fourth_gone: "BLACK SPRAY PAINT is no longer on the disk."
+  unchanged: "The other 20 records are all still there, unchanged."
 ```
 
 ### 3.4 t4 Night backup
@@ -770,9 +782,9 @@ Third-party components and their licenses are listed in `third_party/NOTICES.md`
 - [x] **Page size from Spec 02:** 10 per page. 24 records = pages of 10, 10 and 4.
 - [x] **Names:** all 24 are upper case, 7-18 characters (limit 20), only `A-Z 0-9 space`, unique, no commas or quotes. The t1 names are 17 and 11 characters.
 - [x] **t1:** `HURRICANE LANTERN` and `LANTERN OIL` are not in the seed; no seed name contains `LANTERN`. The memo has exactly two items, and only `LANTERN OIL` has its price written `$4.50`.
-- [x] **t2:** `BOLT CUTTER 24 IN` is record 22, on page 3 (records 21-24). The memo gives the old price (21.95) and the new one (26.95) as plain numbers.
-- [x] **t3:** `CARBIDE LAMP` is record 6 and `SKELETON KEY BLANK` is record 14. Deleting record 6 renumbers `SKELETON KEY BLANK` to 13, and record 14 becomes `IRON GATE HINGE`. The memo lists them in LIST order.
-- [x] **t5:** exactly 5 items have qty < 5: `BRASS PADLOCK` (4, page 1), `PUMPKIN KNIFE` (3, page 1), `FLASHLIGHT` (1, page 2), `CHEESECLOTH` (2, page 2) and `BLACK SPRAY PAINT` (4, page 3). That is 2 + 2 + 1 across the three pages. `TOW CHAIN 14 FT` has exactly 5 and is not on the list. No low-qty item is also a t2 or t3 target.
+- [x] **t2:** three price corrections, each separately scored and required. `CROWBAR 36 IN` (record 2, 11.49 -> 12.49), `CLAW HAMMER 16 OZ` (record 11, 9.95 -> 10.95) and `BOLT CUTTER 24 IN` (record 22, 21.95 -> 26.95). The memo gives the new prices as plain numbers; quantities and names stay as they are.
+- [x] **t3:** four deletes, each separately scored and required: `CARBIDE LAMP` (record 6), `SKELETON KEY BLANK` (record 14), `KITCHEN MATCHES` (record 16) and `BLACK SPRAY PAINT` (record 23). The memo lists them in LIST order; the reference deletes high-to-low (23, 16, 14, 6) so the renumbering after each delete never shifts a record still to be deleted.
+- [x] **t5:** exactly 5 items have qty < 5: `BRASS PADLOCK` (4, page 1), `PUMPKIN KNIFE` (3, page 1), `FLASHLIGHT` (1, page 2), `CHEESECLOTH` (2, page 2) and `BLACK SPRAY PAINT` (4, page 3). That is 2 + 2 + 1 across the three pages. `TOW CHAIN 14 FT` has exactly 5 and is not on the list. Each task runs on its own fresh seed disk, so t3 removing `BLACK SPRAY PAINT` does not affect the t5 disk.
 - [x] **t6:** the memo names the greeting (`Dear Mr. Abernathy:`) and the two-line sign-off (`Yours truly,` / `Mort Hollis`). The fixture body is in §3.6.
 - [x] **t7:** total stock value = **1,991.00** (199,100 cents). The arithmetic is in §2.1: page subtotals 907.53 + 618.96 + 464.51.
 - [x] **Memos under 80 words each,** counting every whitespace-separated token, including the header and the initials: t1 58, t2 46, t3 44, t4 37, t5 57, t6 70, t7 50, t8 47.
