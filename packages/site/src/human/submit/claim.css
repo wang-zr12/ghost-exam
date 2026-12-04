@@ -102,3 +102,22 @@
   gap: 12px;
   margin-top: 8px;
 }
+
+/* The actions sit on paper, so "Keep working" takes the paper ink instead of
+   the dark-screen secondary colors (bone on paper was unreadable), and focus
+   rings on this sheet use ink rather than the global bone outline. */
+.claim-sheet .claim-sheet__actions .btn--secondary {
+  background: transparent;
+  color: var(--paper-ink);
+  border: 1px solid var(--paper-ink-2);
+}
+
+.claim-sheet .claim-sheet__actions .btn--secondary:hover:not([disabled]) {
+  background: rgba(29, 26, 21, 0.06);
+}
+
+.claim-sheet .claim-sheet__actions .btn:focus-visible,
+.claim-sheet__report:focus-visible {
+  outline: 2px solid var(--paper-ink);
+  outline-offset: 3px;
+}
